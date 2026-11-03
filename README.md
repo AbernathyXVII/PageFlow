@@ -1126,6 +1126,43 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🆕 v0.153 — 04/11/2026 · 00:20 — PageFlow starts on the PC: the code shared by phone and Windows
+*(Claude Code on the PC; tested on the phone; 1090 tests passed)*
+
+- **[New feature]** **[💻 PC]** **PageFlow's first window on the PC**: for
+  now it shows the Patch Notes, the list of versions and the page of each,
+  with the same code and the same colours as the phone. It can't be
+  downloaded yet: it is tried from the project with `gradle :desktop:run`.
+  The PC's settings are in `%APPDATA%\PageFlow` (on the Mac in
+  `~/Library/Application Support/PageFlow`)
+- **[Project]** **Three modules**: `shared` (Kotlin Multiplatform, the
+  code shared by phone and PC), `app` (the Android app) and `desktop`
+  (Compose Multiplatform 1.11.1, for Windows and Mac). In `shared`, with
+  the same packages as before: the database entities (`data/entity`),
+  formulas, the texts in 8 languages (except the widgets'), the theme,
+  formats, `AppSettings`, buttons, the Patch Notes with their screen and
+  the screens' top bar (`WorkspaceTopBar`). The database (DAOs and
+  `AppDatabase`) stays in `app`, and Room reads the entities from the
+  other module. Since phone and PC are both JVM, the common code uses
+  `java.time` and the rest of Java as before
+- **[Project]** What changes between phone and PC is in `androidMain` and
+  `desktopMain` (`expect`/`actual`): `PlatformContext` (on the phone it is
+  exactly Android's `Context`, so whoever passed it didn't change),
+  `LocalPlatformContext`, where settings are saved (`SettingsStore`: on
+  the phone the usual `SharedPreferences`, on the PC a `.properties` file)
+  and where the Patch Notes are read from (the phone's assets, the PC's
+  resources: the `patchNotes` task of `desktop/build.gradle.kts` copies
+  them from the README like the app's). Split in two: from
+  `EmojiCatalog.kt` the categories, from `ButtonRunner.kt`
+  `ButtonProblem`, from `ProofingLanguage.kt` the dictionaries
+  (`SpellDictionaries.kt`), from `ScreenParts.kt` the top bar. The
+  `internal` declarations of the moved files became public (the app is
+  another module), and in five places a value has to be put in a variable
+  before using it: Kotlin doesn't trust the check made on a property
+  coming from another module. Test: `DesktopScreensTest` draws the PC's
+  screens in `desktop/build/desktop-screenshots`, without opening windows
+  and without touching the real settings folder
+
 ### 🔧 v0.152.3.1 — 04/11/2026 · 00:01 — Kotlin 2 and Compose 1.11: the first step towards Windows and Mac
 *(Claude Code on the PC; tested on the phone; 1088 tests passed)*
 
