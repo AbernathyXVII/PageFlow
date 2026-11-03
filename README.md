@@ -1126,6 +1126,21 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.152.3 — 03/11/2026 · 20:51 — "Sort groups" in the "Group" page too
+*(Claude Code on the PC; tested on the phone; 1088 tests passed)*
+
+- **[Change]** **[📱 Mobile]** **"Sort groups" in the "Group" page too** of
+  a database, under the list of groupings: Manual, Ascending, Descending
+  and the groups to drag with ≡, without first having to tap the
+  property's name. With several groupings there is one for each, with
+  the name of its property ("Sort groups · Done"). Dates have their order
+  in "Date by" ("Newest first"), in their page
+- **[Project]** `GroupSortSection` in `GroupRulesUi.kt`, used by the
+  rule's page and by `GroupRulesPage` (which receives each rule's groups
+  from `DatabaseViewScreen`). Test: `GroupRulesScreenTest` (the "Group"
+  page has "Sort groups" and Descending is saved; with two rules, the
+  property's name)
+
 ### ✏️ v0.152.2 — 03/11/2026 · 20:04 — The user's requests stay on their phone
 *(Claude Code on the PC; tested on the phone; 1086 tests passed)*
 
