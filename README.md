@@ -1126,6 +1126,38 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🔧 v0.152.3.1 — 04/11/2026 · 00:01 — Kotlin 2 and Compose 1.11: the first step towards Windows and Mac
+*(Claude Code on the PC; tested on the phone; 1088 tests passed)*
+
+- **[Bug fix]** **[📱 Mobile]** **The caret no longer goes off by itself
+  when the on-screen keyboard doesn't open**, for example with a real
+  keyboard connected to the phone: after half a second the app thought the
+  keyboard had been closed, and removed the caret. Now it removes it only
+  when a keyboard that had opened closes. It will also be needed on
+  Windows and Mac, where there is no on-screen keyboard
+- **[Project]** **The tools updated, first step towards Windows and Mac**:
+  the PC app will be made with Compose Multiplatform, which wants Kotlin 2
+  and a recent Compose. Kotlin 1.9.24 → 2.4.21 (the Compose compiler is
+  the `org.jetbrains.kotlin.plugin.compose` plugin, no longer
+  `kotlinCompilerExtensionVersion`), KSP 2.3.13, Compose 1.6.8 → 1.11.4
+  (BOM 2026.06.01; material3 1.2.1 → 1.4.0), Room 2.6.1 → 2.8.5,
+  kotlinx.serialization 1.6.3 → 1.9.0, Android plugin 8.5.2 → 8.13.2 with
+  Gradle 8.14.3 (8.7 is no longer enough), Robolectric 4.13 → 4.17.
+  Compose 1.12 asks for Android plugin 9.1 and compileSdk 37: that will
+  come later
+- **[Project]** What changed in the code with Compose 1.11:
+  `beyondBoundsPageCount` is called `beyondViewportPageCount`;
+  `CaretInView.kt` says where the caret is with `focusProperties {
+  focusRect }` (the internal Compose 1.6 hook it used is gone); fields
+  copy and paste from the new clipboard (`LocalClipboard`), which
+  `LinkClipboard` now implements: the paste arrives as plain text and
+  `formatPaste` puts back links, styles and line types;
+  `ClearFocusWhenKeyboardCloses` turns off the caret only if the keyboard
+  had been seen (the bug fix above). In the tests: `enterTouchMode`
+  (`TouchMode.kt`) puts Robolectric in touch mode like the phone (without
+  it, with the caret removed, Android gave it back to the first field),
+  and material3 1.4's bottom sheet is a dialog, no longer a popup
+
 ### ✏️ v0.152.3 — 03/11/2026 · 20:51 — "Sort groups" in the "Group" page too
 *(Claude Code on the PC; tested on the phone; 1088 tests passed)*
 
