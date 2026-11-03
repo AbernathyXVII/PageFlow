@@ -1126,6 +1126,34 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.1 — 04/11/2026 · 00:38 — The database in the common code: the same on the phone and on the PC
+*(Claude Code on the PC; tested on the phone; 1091 tests passed)*
+
+- **[Project]** **The database is in `shared`**: the DAOs and
+  `AppDatabase` (the 14 tables, version 70), with Room writing its code
+  for phone and PC (`kspAndroid` and `kspDesktop` in
+  `shared/build.gradle.kts`; the app no longer has KSP).
+  `@ConstructedBy(AppDatabaseConstructor::class)`: an `expect object` that
+  Room completes by itself. The file is opened by `buildAppDatabase`,
+  different for each: on the phone `notion_local.db` as always, with the
+  65 migrations from 5 to 70 (moved from the `companion object` to
+  `PhoneMigrations`, in `AppDatabase.android.kt`: they are written with
+  `SupportSQLiteDatabase`, which exists only on Android); on the PC
+  `notion_local.db` in the data folder, with SQLite inside the app
+  (`androidx.sqlite:sqlite-bundled` 2.6.2), where it is born already at
+  version 70. The schema fingerprint Room saves in the file is the same as
+  before (`13d967df…`), on the phone and on the PC: the phone's data opens
+  as always, and the phone's file and the PC's are the same. **Migrations
+  from now on** must be written with Room's `SQLiteConnection`, which
+  works for both
+- **[Project]** With the DAOs `data/notify/Reminders.kt` and
+  `NotificationCommand.kt` (the reminder rows two DAOs return) also moved
+  into `shared`. The repositories stay in the app, for now: they use
+  `withTransaction`, which exists only on Android (on the PC there is
+  `useWriterConnection`). Test: `DesktopDatabaseTest` writes a page on the
+  PC in a temporary folder, closes the database, reopens it and finds it
+  again
+
 ### 🆕 v0.153 — 04/11/2026 · 00:20 — PageFlow starts on the PC: the code shared by phone and Windows
 *(Claude Code on the PC; tested on the phone; 1090 tests passed)*
 
