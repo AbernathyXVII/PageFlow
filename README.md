@@ -1126,6 +1126,32 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.3 — 04/11/2026 · 08:54 — Page images in the common code, read on the PC too
+*(Claude Code on the PC; tested on the phone; 1097 tests passed)*
+
+- **[Project]** **`PageImageStore` is in `shared`**: icons, covers and
+  block files, with the usual rules (the file name in the database, a copy
+  for every duplicated page, what isn't an image doesn't stay, at most six
+  megapixels in memory). What changes between phone and PC is at the
+  bottom of the file: `PlatformBitmap` (Android's `Bitmap`, Skia's on the
+  PC), the folder, the sizes, the photo's orientation (EXIF) and the
+  shrunk reading. On the phone it is the code from before, in
+  `PageImageStore.android.kt`; taking a file from the gallery
+  (`saveFromGallery`, `saveFile`, with Android's `Uri`) is an extension
+  there, on top of the common `saveFromStream`. On the PC images are in
+  `page-images` in the data folder, and Skia reads them, turns them as a
+  portrait photo should be looked at (`encodedOrigin`) and shrinks them in
+  a single draw. Skia's `toMatrix` wants the sizes of the photo already
+  turned: with the file's ones the photo ended up out of the frame, and
+  the test found it
+- **[Project]** `BlockFiles` stays in the app: it is all Android (opening a
+  file with another app, saving it to the gallery, the name the phone
+  gives it); the PC's will come with its screens. Test:
+  `DesktopImageStoreTest` makes a red and blue photo with the EXIF label
+  "turn it 90 degrees" and checks that on the PC it is measured and seen
+  upright, that what isn't an image doesn't stay, and that a copy has its
+  own file
+
 ### ✏️ v0.153.2 — 04/11/2026 · 08:29 — Repositories in the common code: pages and databases are read and written the same way on the PC
 *(Claude Code on the PC; tested on the phone; 1094 tests passed)*
 
