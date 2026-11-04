@@ -1126,6 +1126,32 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.10 — 04/11/2026 · 14:30 — Clipboard, fonts, spell checker and Web Clipper towards the common code
+*(Claude Code on the PC; tested on the phone; 1107 tests passed)*
+
+- **[Project]** **The editor's clipboard in the common code**: the paste
+  modes, the marks of pasted links and styles, the type of copied lines
+  and the formatting HTML (`PasteLinks.kt`). `LinkClipboard` is a class
+  per system: on the phone the usual one, which reads Android's clipboard
+  with its HTML; on the PC, for now, the plain clipboard. The copy, paste
+  and cut buttons of the bar above the keyboard also go through a common
+  action (`rememberEditShortcuts`), and the selected page's "Copy" through
+  `copyRichText` (on the PC the text and the HTML in the Windows or Mac
+  clipboard)
+- **[Project]** **The pages' fonts**: names, look-alikes and groups in the
+  common code (`PageFontNames.kt`); the family to draw is per system: on
+  the phone the included fonts and Google's ones as before, on the PC for
+  now the most similar system font
+- **[Project]** The spell checker reads the dictionaries with
+  `openAppAsset` (on the PC from the program's resources), and the content
+  of pages saved with the Web Clipper ("Text and Images") is read with
+  Kotlin's JSON library instead of Android's. Six more files in the common
+  code: now there are 254 (66,000 lines) and 67 only for the phone
+  (35,000)
+- **[Project]** `DesktopTextTest`: on the PC the Italian dictionary is
+  read from the resources and recognises the words, the Web Clipper JSON
+  is read, and every font has a name and a family
+
 ### ✏️ v0.153.9 — 04/11/2026 · 14:11 — The sidebar with the widgets, notebooks, icons and password lock in the common code
 *(Claude Code on the PC; tested on the phone; 1104 tests passed)*
 
