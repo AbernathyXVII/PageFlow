@@ -1126,6 +1126,29 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.2 — 04/11/2026 · 08:29 — Repositories in the common code: pages and databases are read and written the same way on the PC
+*(Claude Code on the PC; tested on the phone; 1094 tests passed)*
+
+- **[Project]** **`PageRepository`, `DatabaseRepository` and
+  `NotebookRepository` are in `shared`**, with what they use that doesn't
+  need Android: `TextStats`, `DatabaseChanges` (automations), `PageExport`,
+  the pages' history (`data/history`), `InkGeometry`, `SyncedBlocks` and
+  `AppLock`, which now saves the password through `SettingsStore` like
+  `AppSettings` (on the phone in the same `app_lock` file as always;
+  `SettingsStore` can also remove a key)
+- **[Project]** **Transactions**: the repositories use `withTransaction`
+  from `com.gabriele.notionlocal.data` (`Transactions.kt`). On the phone it
+  is exactly Room's for Android, as before; on the PC, where it doesn't
+  exist, Room's write connection (`useWriterConnection`) with an
+  `IMMEDIATE` transaction. **The reminders' alarms**: after a write the
+  repositories call `ReminderAlarms.reschedule()`, and on the phone
+  `NoteAlarms` answers, registering at start (before that, as before,
+  nothing happens); on the PC nobody for now. One more place where Kotlin
+  doesn't trust the check on a property coming from another module
+  (`DuplicateSheet`). Test: `DesktopRepositoryTest` duplicates a page with
+  Undo and Redo, throws it in the trash and restores it, and searches the
+  text, on the PC's database
+
 ### ✏️ v0.153.1 — 04/11/2026 · 00:38 — The database in the common code: the same on the phone and on the PC
 *(Claude Code on the PC; tested on the phone; 1091 tests passed)*
 
