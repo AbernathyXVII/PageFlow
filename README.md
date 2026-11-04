@@ -1126,6 +1126,30 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.8 — 04/11/2026 · 13:26 — More knots untied towards the editor: "back", photos, export and notifications per platform
+*(Claude Code on the PC; tested on the phone; 1101 tests passed)*
+
+- **[Project]** **Each system's things the editor and the database use**
+  are declared in the common code: the "back" gesture (`BackHandler`, on
+  the phone Android's), choosing an image for icon and cover
+  (`rememberImagePicker`: on the phone the system photo picker, on the PC
+  choosing a file), export to a file (`exportToFile`: on the phone
+  `PageExporter`, on the PC it will come), a button's notification
+  (`postButtonNotification`), a link's site and scheme (`urlHost`,
+  `urlScheme`: on the phone Android's `Uri`), the view's height
+  (`rememberRootHeight`, for the day calendar). `LocalContext` became
+  `LocalPlatformContext` in 28 files (on the phone it is the same
+  `Context`); `ExportedFile` and `ExportOptions` are in the common code
+- **[Project]** Six more files in the common code (the buttons' code,
+  code blocks, page mentions, export from the page, notification
+  requests, link sites); out of the editor into `EditorParts.kt` went the
+  cover, the icon and cover picker, the "/" menu catalogue and list
+  numbers, and out of notifications reading the `Intent`
+  (`NotificationIntents.kt`). Colour written as text goes through
+  `parseColorString` in buttons, calendar and numbers too. Still to untie:
+  the widgets (`WidgetStore`), Samsung's date and time pickers and
+  Android's keyboard measurements
+
 ### ✏️ v0.153.7 — 04/11/2026 · 10:10 — The first knots untied: search, favorites, trash and templates in the common code
 *(Claude Code on the PC; tested on the phone; 1101 tests passed)*
 
