@@ -1126,6 +1126,38 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.9 — 04/11/2026 · 14:11 — The sidebar with the widgets, notebooks, icons and password lock in the common code
+*(Claude Code on the PC; tested on the phone; 1104 tests passed)*
+
+- **[Project]** **The sidebar widgets in the common code**, with
+  `WidgetStore`: it saves with `SettingsStore` (on the phone the same
+  "widgets" preferences as always, on the PC the `widgets.properties` file
+  in the data folder). Timer notifications, the end alert and the alarm go
+  through `WidgetEffects`: on the phone they are `TimerNotifications`,
+  `Notifier` and `NoteAlarms` as before, on the PC nothing for now. The
+  "once only" sound of pomodoros and notifications is `RingtonePlayer`, on
+  the phone
+- **[Project]** **More actions per system**: the open keyboard and where
+  it is going (`isKeyboardVisible`, `keyboardTargetInsets`), the date and
+  time pickers' window at the bottom of the screen (`PlaceDialogAtBottom`),
+  the cache folder and images from bytes (`cacheDirOf`,
+  `decodeImageBitmap`, for the crests), the files that travel with the app
+  (`readAppAsset`: on the PC the phone's assets are among the program's
+  resources) and the emoji the system can draw, the choice of the
+  pomodoro's sounds (`rememberSoundPicker`), the counter's sounds and the
+  fingerprint (`Biometrics`: on the PC there is only the password). The
+  image as the icon of a page or a notebook is chosen with
+  `rememberImagePicker`
+- **[Project]** **44 more files in the common code**: the sidebar with all
+  the widgets, notebooks, the icon picker and the emoji, the password lock,
+  the date and time pickers, the spell checker, many database cells and
+  menus. Now there are 247 common files (65,000 lines) and 70 only for the
+  phone (36,000), almost all of the editor and the database. Unused
+  imports removed from the editor and the database
+- **[Project]** `DesktopWidgetsTest`: on the PC a counter is saved in the
+  widgets file, the picker's emoji are read from the program's resources,
+  and the cache folder and images from bytes work
+
 ### ✏️ v0.153.8 — 04/11/2026 · 13:26 — More knots untied towards the editor: "back", photos, export and notifications per platform
 *(Claude Code on the PC; tested on the phone; 1101 tests passed)*
 
