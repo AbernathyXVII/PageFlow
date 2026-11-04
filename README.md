@@ -1126,6 +1126,39 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.7 — 04/11/2026 · 10:10 — The first knots untied: search, favorites, trash and templates in the common code
+*(Claude Code on the PC; tested on the phone; 1101 tests passed)*
+
+- **[Project]** **30 more files in the common code** (now 184, 43,500
+  lines; on the phone's side 105 remain, 57,000 lines, almost all the
+  editor and the database): the search, favorites, trash, templates and
+  start screens, the pieces of the database views (`DatabaseViews`,
+  "Group", "Date by", relations, tag order, the arrows between rows),
+  mentions, ink (`InkLayer`, `InkTools`), the page's bookmarks, "back to
+  top", the screens' common parts (`ScreenParts`) and a page's image
+  (`PageImageView`)
+- **[Project]** **The knots untied**: the pieces all screens use that were
+  inside `DatabaseViewScreen` (`SheetGroup`, `SettingsRow`,
+  `SheetTextField`, `TagChip`, row groups, date names…) are now in
+  `DatabaseParts.kt`; out of the editor went `PageImage` and `LinePrefix`,
+  out of other files the choice of how a link looks, the name of the
+  "Name" column, the counter's sounds, the Web Clipper modes, the
+  notification permission requests. The 50 `Toast`s go through
+  `showMessage` (on the phone they are still `Toast`s, long ones too),
+  screen sizes through `screenWidthDp`/`screenHeightDp` (on the phone the
+  previous ones), tag colours through `parseColorString` (the same colours
+  as Android's `Color.parseColor`, checked by `ColorParseTest` on the tag
+  colours), the image to draw through `toImageBitmap`. Dropping the caret
+  when the keyboard goes down is the phone's (on the PC there is no
+  on-screen keyboard), and the ink tools are remembered with the common
+  settings (on the phone in the usual `ink` file)
+- **[Project]** How it is done: one tool removes from a file the
+  declarations needed elsewhere (with those they use), another cleans up
+  the imports, and the usual round moves into the common code everything
+  that builds both for the phone and for the PC. A "sealed" class of the
+  common code can't have heirs in the phone's code: that is why
+  `Widgets.kt` stays with the widgets, until they all move together
+
 ### ✏️ v0.153.6 — 04/11/2026 · 09:44 — The whole phone app in the shared module, next to the PC's code
 *(Claude Code on the PC; tested on the phone; 1099 tests passed)*
 
