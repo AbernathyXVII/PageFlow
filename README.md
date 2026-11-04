@@ -1126,6 +1126,31 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.6 — 04/11/2026 · 09:44 — The whole phone app in the shared module, next to the PC's code
+*(Claude Code on the PC; tested on the phone; 1099 tests passed)*
+
+- **[Project]** **The `app` module now has only `MainActivity`,
+  `ShareActivity` and the quick note widget** (which uses the app's layout
+  and texts). Everything else, 115 files (the editor, databases, the other
+  screens, notifications, backups, the Web Clipper, recording…), is in
+  `shared/src/androidMain`, with the same libraries as before: on the phone
+  the code is the same. The pages' fonts and the notification icon are
+  resources of `shared` (`com.gabriele.notionlocal.shared.R`);
+  notifications open `MainActivity` by name (`mainActivityIntent`),
+  because the class isn't visible from `shared`
+- **[Project]** **Why**: the screens use one another, and on their own
+  they didn't move to the common code. Now they are in the same module
+  and can move one piece at a time, with the same round as before (they
+  all move, those that don't build for the PC go back): `UpdatesScreen` is
+  the first. A count says where the knots are: the pieces all screens use
+  that are inside `DatabaseViewScreen` (`SheetGroup`, `SettingsRow`,
+  `SheetTextField`, `TagChip`…), the widgets (`WidgetStore`), the ink tools
+  (`InkTools`) and some Android-free functions locked in Android files.
+  The common code also has the multiplatform libraries of
+  `collectAsStateWithLifecycle` and `viewModel(...)` (on the phone the
+  usual 2.9.4); `AutoCapsTest` looks for text fields in the sources of
+  `shared` too
+
 ### ✏️ v0.153.5 — 04/11/2026 · 09:23 — The first screens in the common code, and each system's actions
 *(Claude Code on the PC; tested on the phone; 1099 tests passed)*
 
