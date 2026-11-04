@@ -1126,6 +1126,31 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.4 — 04/11/2026 · 09:06 — ViewModels in the common code: screens move the same way on the PC
+*(Claude Code on the PC; tested on the phone; 1099 tests passed)*
+
+- **[Project]** **The ViewModels are in `shared`**: the editor's, the
+  databases', search's, the sidebar's, notebooks', ink's and the other
+  screens' (the multiplatform ViewModel library 2.9.5, which on the phone
+  is Google's 2.9.4, the same as before). `ViewModelFactory` stays in the
+  app: the PC will have its own. With them moved `LinkPreviews` and
+  `NaturalOrder`, and some pieces taken out of Android files: `EraserMode`
+  (from `InkTools`), `linkUri` (from `CellText`), `runGroupKey` and the
+  bullet list marks (from `PageEditorScreen`, now `RunGroups.kt` and
+  `BulletMarkers.kt`), the default, minimum and maximum text size (from
+  `PageFonts`, now `PageFontSizes.kt`) and `QuickNotes` (reading the
+  request from the `Intent`, `takeFrom`, stays in `Incoming.kt`)
+- **[Project]** What was Android in the editor: export to a file is an
+  extension in the app (`PageEditorExport.kt`, called as before); the text
+  of photos is asked of `PhotoTextRequests`, where on the phone
+  `ImageTexts` registers; the pages of a scanned document arrive with the
+  function that saves them (on the phone, from the scanner's `Uri`); the
+  time of the moved block is Java's (it only served to tell one move from
+  the next). On the PC the ViewModels' "main thread" is the window's
+  (`kotlinx-coroutines-swing`): without it, the first test on the PC
+  stopped right away. Test: `DesktopViewModelTest` (the editor opens a
+  page and search finds it, on the PC's database)
+
 ### ✏️ v0.153.3 — 04/11/2026 · 08:54 — Page images in the common code, read on the PC too
 *(Claude Code on the PC; tested on the phone; 1097 tests passed)*
 
