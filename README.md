@@ -1126,6 +1126,39 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.5 — 04/11/2026 · 09:23 — The first screens in the common code, and each system's actions
+*(Claude Code on the PC; tested on the phone; 1099 tests passed)*
+
+- **[Project]** **25 files in `shared`**, among them the first screens:
+  the colour picker (`ColorPickerSheet`), date reminders, "Full line
+  view", resizing images, "Move to", the page's history, the page's scroll
+  bar, the panels' text bar (`SheetTextToolbar`), code colours, Material
+  icons (`MaterialIconSet`), synced blocks (`SyncedBlockUi`), frozen
+  tables, and then the spell checker (dictionaries and suggestions),
+  Markdown export, the backup archive, navigation routes and other pieces.
+  Which files move is decided by the compiler: a round moves all those
+  without Android, those that don't build go back as they were, and it
+  repeats until the common code builds
+- **[Project]** **Each system's actions** (`platform/PlatformActions.kt`):
+  a short notice, opening a link, copying and reading the clipboard, the
+  names of Cut/Copy/Paste/Select all. On the phone they are Android's from
+  before (the `Toast`, the `Intent` for the browser, Android's clipboard,
+  the command names in the phone's language); on the PC the browser and
+  the clipboard of Windows and Mac, and notices at the bottom of the
+  window (`DesktopMessages`). `BlockFiles.openUrl`, cell links
+  (`CellText`) and the panels' text bar already use them; `ScreenParts`
+  takes the common context. `AutoCaps` (the phone keyboard's capital at
+  the start of a sentence) is declared in the common code: on the phone it
+  is the one from before, on the PC it leaves the field as it is.
+  `ViewModelFactory` is in `shared`, and asks for ViewModels by Kotlin
+  class (`KClass`), as the library does
+- **[Project]** **What remains**: the screens use one another, and many
+  pieces they all use (`SheetGroup`, `SettingsRow`, `PageImage`,
+  `NoteBottomSheet`…) are inside the two biggest files, the editor
+  (`PageEditorScreen`) and the database (`DatabaseViewScreen`). The next
+  step moves them together, with the Android parts (videos, the Web
+  Clipper, the camera, choosing files) separated per platform
+
 ### ✏️ v0.153.4 — 04/11/2026 · 09:06 — ViewModels in the common code: screens move the same way on the PC
 *(Claude Code on the PC; tested on the phone; 1099 tests passed)*
 
