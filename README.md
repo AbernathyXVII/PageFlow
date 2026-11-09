@@ -1126,6 +1126,30 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.14 — 09/11/2026 · 17:50 — On the PC a phone backup opens: your notes on Windows
+*(Claude Code on the PC; tested on the PC with a real backup and on the phone; 1118 tests passed)*
+
+- **[Project]** **Your notes on the PC**: in the PC window's "Backup"
+  there is "Restore from a file…", which opens a backup made on the phone
+  (the same zip file, read with the same code). As on the phone it goes
+  in two steps: first it is extracted from the zip and checked, then
+  PageFlow closes and, reopening it, the database, the images and the
+  settings (theme, widgets, drawing, the locked pages' password) take
+  their place. **Nothing is lost**: what the PC had goes into the
+  `before-restore-<time>` folder of its data. Tested with a real backup:
+  the PC has everything the phone has. For now it is a copy: what is
+  written afterwards on one doesn't reach the other (sync will be for
+  that)
+- **[Project]** The PC opens only backups of its own database version
+  (`DATABASE_VERSION`, 70): the migrations of old databases are in the
+  phone's code, and an older database would no longer open. An older
+  backup says so ("update the app on the phone, make a new backup"), so
+  does a newer one. The settings that go into the backup (`PREF_NAMES`)
+  are now the same for phone and PC
+- **[Project]** `DesktopBackupTest`: a backup made with the phone's code
+  takes the place of the PC's data, and the previous data stays aside; an
+  older backup and a file that isn't a backup touch nothing
+
 ### ✏️ v0.153.13 — 09/11/2026 · 17:21 — Navigation in the common code: on the PC the app opens, from home to the pages
 *(Claude Code on the PC; tested on the phone; 1115 tests passed)*
 
