@@ -1126,6 +1126,27 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.12 — 09/11/2026 · 17:05 — The page editor and databases in the common code: the first page drawn on the PC
+*(Claude Code on the PC; tested on the phone; 1114 tests passed)*
+
+- **[Project]** **The page editor and databases are in the common code**
+  (`PageEditorScreen`, `DatabaseViewScreen`, the buttons and the day
+  calendar): they are the same files for phone and PC. What stays only
+  the phone's goes through each system's functions: the Web Clipper
+  (`WebClipperFlow`, the whole round from choosing the site to the result
+  in the page), the document scanner, the "Export" window and the
+  editor's test log. On the PC, for now, Web Clipper and export close
+  right away and the scanner does nothing
+- **[Project]** Now there are 276 common files (90,800 lines) and 60 only
+  for the phone (10,900): notifications, alarms, backup, settings, Web
+  Clipper, players, export and navigation between screens
+- **[Project]** **More memory to build**: the editor in the common code
+  didn't build for the phone with 2 GB ("Java heap space"); now Gradle
+  and the Kotlin compiler have 4 (`gradle.properties`)
+- **[Project]** `DesktopEditorTest`: on the PC the editor draws a real
+  page — icon, title, lines — and loads its lines from the database. It
+  is the first PageFlow page drawn on Windows
+
 ### 🔧 v0.153.11.1 — 09/11/2026 · 16:41 — The name of images downloaded on the PC, and "Save a copy" checked by the tests
 *(Claude Code on the PC; installed on the phone, the phone's code doesn't change; 1113 tests passed)*
 
