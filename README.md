@@ -1126,6 +1126,23 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.15 — 09/11/2026 · 18:01 — PageFlow installs on Windows: Start menu, icon, desktop shortcut
+*(Claude Code on the PC; installed on Windows by the user; installed on the phone, its code doesn't change; 1118 tests passed)*
+
+- **[Project]** **The Windows installer** (`gradle :desktop:packageExe`,
+  `PageFlow-<version>.exe`): it installs for the user, without
+  administrator rights, with the entry in the Start menu, the shortcut on
+  the desktop and PageFlow's icon (`branding/pageflow.ico`). Java is
+  inside too, so nothing else needs to be installed. The data stays in
+  `%APPDATA%\PageFlow`: installing it, the notes already opened on the PC
+  are found again. Installed and tested by the user
+- **[Project]** The version number for Windows comes from the README's
+  last entry, with the three numbers Windows wants: 0.153.14 becomes
+  0.153.1400, 0.153.11.1 becomes 0.153.1101, so it always grows and a new
+  installer updates the old one. Among the Java modules brought into the
+  program there are also dates in the eight languages, secure connections
+  (weather, sports, stocks) and web page encodings
+
 ### ✏️ v0.153.14 — 09/11/2026 · 17:50 — On the PC a phone backup opens: your notes on Windows
 *(Claude Code on the PC; tested on the PC with a real backup and on the phone; 1118 tests passed)*
 
