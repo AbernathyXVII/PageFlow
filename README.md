@@ -1126,6 +1126,26 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.18 — 09/11/2026 · 21:36 — Settings on the PC too: theme, language, formats, spell checker, password
+*(Claude Code on the PC; tested on the PC by the user and on the phone; 1122 tests passed)*
+
+- **[Project]** **Settings in the common code**: on the PC they are the
+  same as the phone's — theme, start window, title, full line, paragraph,
+  animations, number, date and time formats, language, spell checker,
+  time zone, locked pages' password, cache, Patch Notes — except the
+  "Notifications" section, which isn't on the PC until there are Windows
+  notifications. Before, on the PC, they were an empty page. Tested by
+  the user on the PC
+- **[Project]** What was only the phone's goes through each system's
+  functions: the app version (on the PC the one at the top of the Patch
+  Notes), the restart after "Delete all content" (on the PC PageFlow
+  closes) and emptying the tables (on the PC one by one, in a
+  transaction). `AppCleanup` (emptying the cache, deleting everything) is
+  in the common code; the cache size is written like the files' one
+- **[Project]** In `DesktopEditorTest`: Settings are drawn on the PC
+  (photo in `settings.png`), and "Delete all content" leaves only an
+  empty My Space
+
 ### ✏️ v0.153.17 — 09/11/2026 · 18:28 — On the PC right-click opens the menus, like a long press on the phone
 *(Claude Code on the PC; tested on the PC by the user and on the phone; 1120 tests passed)*
 
