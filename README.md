@@ -1126,6 +1126,30 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.11 — 04/11/2026 · 15:07 — Images, videos, audio and files of blocks in the common code
+*(Claude Code on the PC; tested on the phone; 1111 tests passed)*
+
+- **[Project]** **The Image, Video, Audio, File and Web bookmark blocks in
+  the common code.** Choosing an image or a file, copying it into the app
+  and saving a copy of it goes through each system's actions
+  (`rememberImageImporter`, `rememberFileImporter`, `rememberSaveCopy`):
+  on the phone the usual pickers, on the PC the Windows or Mac window.
+  `BlockFiles` is split the same way: on the PC a file opens with the
+  computer's program and a downloaded image goes into Pictures/PageFlow
+- **[Project]** **The players** of videos and audio (`MediaSource`: an app
+  file or a link), YouTube and Vimeo inside the page, very tall images and
+  the recorder of audio blocks are each system's actions: on the phone the
+  usual ones, on the PC for now a line that opens the video or the audio
+  with the computer's program, the whole image shrunk, and no recording.
+  The recording bar is in the common code
+- **[Project]** In the common code also the icon and cover window, the
+  databases' image cells and the block actions menu: now there are 268
+  files (70,000 lines) and 63 only for the phone (31,600). From the editor
+  the Web Clipper, the scanner, export and notifications are still missing
+- **[Project]** `DesktopFilesTest`: on the PC an image's type is read from
+  its first bytes, YouTube and Vimeo links are recognised as on the phone,
+  and the recorder says no
+
 ### ✏️ v0.153.10 — 04/11/2026 · 14:30 — Clipboard, fonts, spell checker and Web Clipper towards the common code
 *(Claude Code on the PC; tested on the phone; 1107 tests passed)*
 
