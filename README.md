@@ -1126,6 +1126,36 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.20 — 09/11/2026 · 22:25 — The full Backup on the PC, and a PC backup opens on the phone too
+*(Claude Code on the PC; tested on the PC by the user (backup and upload) and on the phone (a PC backup restored); restoring on the PC not yet; 1127 tests passed)*
+
+- **[Project]** **The phone's Backup page on the PC too**, the same one
+  (moved into the common code): "Back up now", "Upload to Proton Drive"
+  (on the PC a "Save as" window, to be pointed the first time at the
+  Proton Drive folder or at a USB stick: the next time it opens there),
+  the daily backup, the reminder to upload one (a Windows notification
+  that opens the Backup page), the list of backups with the upload /
+  restore / delete menu, and "Restore from a file…". On the PC backups
+  are in Documents/PageFlow backup and the last 7 are kept; the daily one
+  is made a minute after opening, and then every hour it checks whether
+  it has already been made, while PageFlow is open
+- **[Project]** **Restoring on the PC as on the phone**: first a backup
+  of how it was (in the list, "Before a restore"), then PageFlow closes
+  and reopens by itself with the backup in its place. Before, it closed
+  and had to be reopened by hand. After "Delete all content" it now
+  reopens by itself too
+- **[Bug fix]** **[📱 Mobile]** **A backup made on the PC opens on the
+  phone**: the PC keeps all settings as text, and the phone, finding
+  "true" written as text where it expected a yes/no, closed at every
+  start. Now it reads them anyway. Tested by the user: everything is on
+  the phone, even an event created on the PC
+- **[Project]** Navigation opens Settings and Backup directly, the same
+  on both systems (via `PlatformRoutes`); the PC's backups are in
+  `Backups` (instead of `DesktopBackups`). Tests: `DesktopBackupTest` (a
+  PC backup comes back as it was: pages, images, settings), the Backup
+  page drawn on the PC (`backup.png`), `BackupTest` (a backup with the
+  settings as text is read on the phone)
+
 ### ✏️ v0.153.19 — 09/11/2026 · 21:58 — Windows notifications: reminders, timers, pomodoro and buttons on the PC too
 *(Claude Code on the PC; tested on the PC by the user and on the phone; 1124 tests passed)*
 
