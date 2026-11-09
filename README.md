@@ -1126,6 +1126,23 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.17 — 09/11/2026 · 18:28 — On the PC right-click opens the menus, like a long press on the phone
+*(Claude Code on the PC; tested on the PC by the user and on the phone; 1120 tests passed)*
+
+- **[Project]** **Right-click like a long press** (`onRightClick`): where
+  holding a finger opens a menu, on the PC right-click opens it — database
+  rows and cards (list, table, board, gallery, calendar, timeline),
+  notebooks, image, video, audio, file, bookmark and button blocks, page
+  mentions, list numbers, the sidebar widgets. The right-click stops
+  there, so the normal click (opening the row) doesn't fire with it.
+  Inside text the usual menu stays (cut, copy, paste). With the finger
+  nothing changes; tested by the user on the PC
+- **[Project]** `DesktopRightClickTest` (right-click opens the menu and
+  not the row, the left one stays the usual click); `SubGroupTest` waits
+  for both choices of a grouping before checking them (between the two
+  writes there is an instant with only the first, and sometimes it
+  failed)
+
 ### ✏️ v0.153.16 — 09/11/2026 · 18:14 — On the PC: the page in the centre, Esc to go back, Ctrl+F to search
 *(Claude Code on the PC; tested on the PC by the user and on the phone; 1118 tests passed)*
 
