@@ -1126,6 +1126,23 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.16 — 09/11/2026 · 18:14 — On the PC: the page in the centre, Esc to go back, Ctrl+F to search
+*(Claude Code on the PC; tested on the PC by the user and on the phone; 1118 tests passed)*
+
+- **[Project]** **The PC window on a wide screen**: the app sits in the
+  centre, at most as wide as a page (900 points), and the background
+  remains at the sides; before, with the window maximized, the page stuck
+  to the left
+- **[Project]** **Esc is the PC's "back" gesture**: it closes the sidebar,
+  removes the caret from the line being typed in, and then goes back to
+  the previous screen, like the phone's gesture (the PC's `BackHandler`,
+  which goes through Compose's)
+- **[Project]** **Ctrl+F opens search** from any screen, even without a
+  caret in a field (`AppShortcuts`: the window receives the key,
+  navigation opens "Search")
+- **[Project]** Tested by the user on the PC with the updated installer
+  over the previous one: the update keeps the notes
+
 ### ✏️ v0.153.15 — 09/11/2026 · 18:01 — PageFlow installs on Windows: Start menu, icon, desktop shortcut
 *(Claude Code on the PC; installed on Windows by the user; installed on the phone, its code doesn't change; 1118 tests passed)*
 
