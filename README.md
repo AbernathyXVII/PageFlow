@@ -1126,6 +1126,22 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🔧 v0.153.11.1 — 09/11/2026 · 16:41 — The name of images downloaded on the PC, and "Save a copy" checked by the tests
+*(Claude Code on the PC; installed on the phone, the phone's code doesn't change; 1113 tests passed)*
+
+- **[Bug fix]** **[💻 PC]** **The name of an image downloaded on the PC**
+  (found reviewing v0.153.11): it came from the block's name, which for
+  Web Clipper images is the web page's descriptive text. One ending with
+  a dot ("A chart of the emissions.") gave a file without an extension,
+  one with `:` or `?` wasn't saved, and one with `..\` could end up
+  outside Pictures/PageFlow. Now only the last piece of the name is kept,
+  without the characters Windows doesn't want or the final dots, and with
+  the image's real extension
+- **[Project]** `SaveCopyTest`: a file block's "Save a copy" passes the
+  proposed name to the system's "Save to…" and copies the file where the
+  user chose (the test's "Save to…" is fake and answers right away). In
+  the PC's `DesktopFilesTest`, the names of downloaded images
+
 ### ✏️ v0.153.11 — 04/11/2026 · 15:07 — Images, videos, audio and files of blocks in the common code
 *(Claude Code on the PC; tested on the phone; 1111 tests passed)*
 
