@@ -1126,6 +1126,26 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.19 — 09/11/2026 · 21:58 — Windows notifications: reminders, timers, pomodoro and buttons on the PC too
+*(Claude Code on the PC; tested on the PC by the user and on the phone; 1124 tests passed)*
+
+- **[Project]** **Notifications on the PC**, as Windows notifications:
+  the reminders of pages ("/notification") and of database dates with
+  "Include notification", the end of a timer, the pomodoro phases and
+  the buttons' "Send notification", with the same texts as the phone.
+  Clicking one opens the page, the row or the widgets sidebar, and the
+  window comes back in front even if it was minimized. At the first
+  notification PageFlow's icon appears next to the clock; with the window
+  closed, it disappears. They arrive only with PageFlow open: one missed
+  with the PC off arrives at reopening, if no more than 12 hours have
+  passed, and none arrives twice. Tested by the user on the PC
+- **[Project]** On the PC the "Notifications" section of Settings isn't
+  there yet: sound, priority and "turn them off for a while" belong to the
+  phone
+- **[Project]** `DesktopRemindersTest`: a reminder arrives only once and
+  when it is time, at the first opening the past doesn't all arrive
+  together, one missed for more than 12 hours no longer arrives
+
 ### ✏️ v0.153.18 — 09/11/2026 · 21:36 — Settings on the PC too: theme, language, formats, spell checker, password
 *(Claude Code on the PC; tested on the PC by the user and on the phone; 1122 tests passed)*
 
