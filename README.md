@@ -1126,6 +1126,27 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.13 — 09/11/2026 · 17:21 — Navigation in the common code: on the PC the app opens, from home to the pages
+*(Claude Code on the PC; tested on the phone; 1115 tests passed)*
+
+- **[Project]** **Navigation between screens in the common code**
+  (`AppNavHost`): instead of Android's navigation (navigation-compose
+  2.7.7) there is JetBrains' multiplatform one (2.9.1), with the same
+  routes and the same commands; on the phone it is Google's
+  navigation-compose 2.9. Route arguments are read the common way
+  (`read { getStringOrNull(…) }`). "Settings" and "Backup", still only the
+  phone's, go through `SettingsRoute` and `BackupRoute`: on the PC for now
+  they are an empty page with the back arrow
+- **[Project]** **The PC window opens the app**: home, sidebar, pages and
+  databases, with the same code as the phone, instead of the Patch Notes
+  alone. At start it does what the phone does for the common parts
+  (settings, widgets, drawing, password, formats). The PC's database is
+  still its own and empty: the phone's data will arrive with the backup
+  and then with sync
+- **[Project]** `DesktopEditorTest`: on the PC the whole app reaches home
+  (drawn on the window's thread, like the real window); the photo stays
+  in `build/desktop-screenshots/app_home.png`
+
 ### ✏️ v0.153.12 — 09/11/2026 · 17:05 — The page editor and databases in the common code: the first page drawn on the PC
 *(Claude Code on the PC; tested on the phone; 1114 tests passed)*
 
