@@ -1126,6 +1126,26 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.21 — 09/11/2026 · 22:45 — "Export" on the PC too, in Markdown
+*(Claude Code on the PC; tested on the PC by the user (installer 0.153.2000) and on the phone; 1129 tests passed)*
+
+- **[Project]** **"Export" on the PC**, from the three dots of a page or a
+  database: the same Markdown as the phone (a page alone is an .md; with
+  images, subpages or databases a .zip with the folder next to it).
+  "Save" opens Windows' "Save as" window with the name already written.
+  On the PC "Share" isn't there (there is no choice of apps to send it
+  to) and PDF not yet: the phone draws it with Android's tools, and on the
+  PC it has to be redone. Before, on the PC, the window closed right
+  away. Tested by the user on the PC
+- **[Project]** `PageExporter` (preparing the files) and the "Export"
+  window in the common code; per system `pdfWriter` (null on the PC for
+  now), "Save", "Share" and "Print" (`ExportActions` on the phone, with
+  the usual gestures). `exportToFile` is a common function, no longer one
+  per system
+- **[Project]** `DesktopExportTest`: on the PC a page with an image and a
+  subpage becomes the same .zip as the phone, and the PDF isn't made; the
+  "Export" window drawn on the PC (`export.png`)
+
 ### ✏️ v0.153.20 — 09/11/2026 · 22:25 — The full Backup on the PC, and a PC backup opens on the phone too
 *(Claude Code on the PC; tested on the PC by the user (backup and upload) and on the phone (a PC backup restored); restoring on the PC not yet; 1127 tests passed)*
 
