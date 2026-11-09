@@ -1126,6 +1126,31 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.22 — 09/11/2026 · 23:07 — PDF on the PC too, with real text, and "Print"
+*(Claude Code on the PC; tested on the PC by the user (installer 0.153.2100) and on the phone (the PDF is prepared and printing opens; the preview didn't, the printer was off); 1130 tests passed)*
+
+- **[Project]** **"Export" to PDF on the PC**, as on the phone: the text
+  is real text (it can be selected and searched), with bold, italic,
+  colours, highlight, underline, strikethrough, superscripts and
+  subscripts, lists, checkboxes, quotes, callouts, code, tables,
+  databases, buttons, images, hand drawings ("Include drawings") and
+  "1 / 5" at the bottom of the sheets. "Print" sends it to Windows'
+  printing (if it can't, it opens it in the PDF program). The fonts are
+  Windows' ones embedded in the file: Segoe UI, Consolas for code and,
+  for the missing letters, Segoe UI Symbol, Segoe UI Emoji (emoji come out
+  in black and white), Malgun Gothic for Korean, Microsoft YaHei for
+  Chinese and Japanese. Lines wrap a bit differently from the phone
+  (Segoe UI isn't Roboto). Tested by the user on the PC
+- **[Project]** **The PDF layout in the common code** (`PdfExport`): it
+  is the same on phone and PC; the text is measured and the sheets drawn
+  by each system's tools (`PdfBackend`): on the phone the usual Android
+  ones (`StaticLayout`, `PdfDocument`), on the PC PDFBox 3.0.5, a new
+  library (the installer grows by about 4 MB)
+- **[Project]** `DesktopPdfTest`: a page with a bit of everything becomes
+  on the PC a PDF of several sheets in which the text can be found, even
+  the Korean (photo of the first sheet in `pdf_page1.png`); the phone's
+  PDF tests draw the sheets as before
+
 ### ✏️ v0.153.21 — 09/11/2026 · 22:45 — "Export" on the PC too, in Markdown
 *(Claude Code on the PC; tested on the PC by the user (installer 0.153.2000) and on the phone; 1129 tests passed)*
 
