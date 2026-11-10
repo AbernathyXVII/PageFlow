@@ -1126,6 +1126,27 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.23 — 10/11/2026 · 07:44 — On the PC the window reopens as it was, the app uses the whole window and the sidebar pins and widens, as in Notion
+*(Claude Code on the PC; tested with the PC tests (installer 0.153.2200) and on the phone (the usual sidebar); 1131 tests passed)*
+
+- **[Project]** **The PC window reopens as it was**: size, position and
+  whether it was maximized ("window" file in the data folder). The first
+  time 1200 × 800, centred; before it always opened narrow like a phone.
+  If the screen it was on is no longer there, it opens centred
+- **[Project]** **The app uses the whole window**: no more 900-point
+  column in the centre; the sidebar opens from the window's left edge and
+  the page is as wide as the remaining space (chosen by the user: "Full
+  width")
+- **[Project]** **The pinned sidebar, as in Notion**: the pin at the top
+  of the sidebar fixes it next to the page, where it stays until it is
+  closed again with the two arrows («); dragging its right edge widens or
+  narrows it (from 220 to 480). Pinned and width are remembered at
+  reopening too. When pinned, pages don't show the button to open it, and
+  the page tree updates by itself when pages and rows change. Nothing
+  changes on the phone
+- **[Project]** In `DesktopEditorTest` the whole app drawn in a 1200 ×
+  800 window with the sidebar pinned (photo in `app_pinned.png`)
+
 ### ✏️ v0.153.22 — 09/11/2026 · 23:07 — PDF on the PC too, with real text, and "Print"
 *(Claude Code on the PC; tested on the PC by the user (installer 0.153.2100) and on the phone (the PDF is prepared and printing opens; the preview didn't, the printer was off); 1130 tests passed)*
 
