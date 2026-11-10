@@ -1126,6 +1126,27 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.26 — 10/11/2026 · 10:11 — Sounds on the PC too: the counter, the alarm of timers and pomodoro
+*(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1137 tests passed)*
+
+- **[Project]** **Sounds on the PC**, with Java Sound: the clicks of the
+  counter widget (the same sounds as the phone, with its volume) and the
+  **alarm** when a timer ends or the pomodoro changes phase: the sound
+  chosen for that phase or, if there is none, a PageFlow ringtone (three
+  bell notes, twice). With notifications off the alarm is silent, as on
+  the phone. In the pomodoro settings, on the PC, "sound" opens Windows'
+  "Open" for a .wav file (also .aiff and .au; Java doesn't play mp3s); a
+  sound chosen on the phone becomes, on the PC, the PageFlow ringtone.
+  Reminders have no extra sound: they already ring with Windows'
+  notification sound. Before, on the PC, everything was silent. Not yet
+  tested by the user
+- **[Project]** The waves of the counter's sounds (`CounterSoundWaves`)
+  in the common code: the phone plays them as before, the PC with
+  `DesktopSounds`. Tests: `DesktopSoundsTest` (the alarm lasts two and a
+  half seconds, can be heard and is silent between the two rounds; the
+  counter's WAVs open with Java Sound); the phone's `CounterSoundsTest` on
+  the common waves
+
 ### ✏️ v0.153.25 — 10/11/2026 · 10:03 — The Web Clipper on the PC too, with a hidden Edge
 *(Claude Code on the PC; tested on the PC by the user (installer 0.153.2400), the final sharpness not yet; not installed on the phone (not connected); 1135 tests passed)*
 
