@@ -1126,6 +1126,36 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.36 — 10/11/2026 · 22:10 — On the PC several blocks with the mouse, Ctrl+A, dividers and table cells
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1157 tests passed)*
+
+- **[Project]** **Several blocks with the mouse, as in Notion**: dragging
+  inside a field selects text as always; going out towards other blocks
+  (past a heading, an image, a table) whole blocks are chosen, veiled in
+  blue, with Copy, Cut and Delete at the bottom. Del or Backspace delete
+  them (it can be undone), Ctrl+C and Ctrl+X copy and cut them, Esc or a
+  click elsewhere lets them go. Subpages and databases stay, as when
+  emptying the whole page
+- **[Project]** **Ctrl+A selects the whole page**, not just the piece of
+  text with the caret: the same veil as the phone's "Select all", and the
+  keys above (Del asks before emptying the page). In the title and in
+  database cells Ctrl+A stays the field's
+- **[Project]** **A click on a divider chooses it**, and Del or Backspace
+  delete it
+- **[Project]** **Several cells of a simple table**: dragging from one
+  cell to another chooses the rectangle of cells; Del empties them, and
+  with all of them chosen the whole table goes away. Ctrl+C copies them
+  (one line per row, tabs between columns), Ctrl+A chooses them all.
+  Inside a cell text is selected as before. Not yet tested by the user
+- **[Project]** Only with the mouse: with the finger on the phone nothing
+  changes. `BlockSelection.kt` (who is where, the gesture, the keys), the
+  veil line by line in multi-line fields, `pageCopyLines` and
+  `deletePageContent` with the chosen blocks. Tests:
+  `DesktopBlockSelectionTest` (a real page drawn and driven with the
+  mouse: dragging past the large heading and Del three blocks go away,
+  click on the divider and Backspace, Ctrl+A veils the page and Esc lets
+  it go, two cells emptied, all the cells and the table goes away)
+
 ### ✏️ v0.153.35 — 10/11/2026 · 22:08 — Selecting a large heading the lines below no longer widen
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1152 tests passed)*
 
