@@ -1126,6 +1126,23 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.34 — 10/11/2026 · 21:22 — On the PC the "Sync with the phone" button
+*(Claude Code on the PC; installed on the phone after publishing; tested by the user with the phone and the PC on 10/11/2026; 1151 tests passed)*
+
+- **[Project]** **"Sync with the phone" on the PC too**, in Connections,
+  under "Wait for the phone": the PC asks the paired phone (at last
+  time's address and on the whole home network), and the phone, with
+  PageFlow open, starts by itself as with its own button — it always
+  decides what goes where. On the PC a spinner until it has finished and
+  then the notification; on the phone, on any screen, how it went at the
+  bottom. If the phone doesn't answer the PC says so. Before, syncing
+  could only start from the phone. Tested by the user on 10/11/2026
+- **[Project]** The phone listens on port 47391 while PageFlow is open,
+  only if it is paired with a PC, and a request from an unknown PC does
+  nothing (`WifiSync.listenForPc`, `SyncServer.askPhones`). Test:
+  `DesktopSyncTest` (the PC asks, the phone starts and brings home the
+  PC's new page)
+
 ### ✏️ v0.153.33 — 10/11/2026 · 19:47 — Sync: a page changed on both sides is merged line by line
 *(Claude Code on the PC; installed on the phone; tested by the user with the phone and the PC on 10/11/2026; 1150 tests passed)*
 
