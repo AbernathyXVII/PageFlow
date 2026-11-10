@@ -1126,6 +1126,33 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.37 — 10/11/2026 · 22:33 — With a divider removed the lines stay tight, and selecting with the mouse scrolls the page
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1160 tests passed)*
+
+- **[Bug fix]** **[📱 Mobile]** **[💻 PC]** **With a divider deleted, the
+  lines below no longer take the space of a heading.** The lines before
+  and after a divider are two groups; with it removed they become one,
+  and the first piece of the group below had no boundary of its own: it
+  ended up in the same field as the large heading above the divider, with
+  its line height, and stayed that way while typing. Now a group that
+  starts different from the line above the divider already has its
+  boundary. It also applies to the second Backspace under a divider on
+  the phone. Not yet tested by the user
+- **[Bug fix]** **[💻 PC]** **Dragging the selection towards the top or
+  bottom edge, the page scrolls by itself**, faster the closer you are to
+  the edge or beyond; while it scrolls, the selection follows the page by
+  whole blocks (as in Notion). The wheel, while holding the button, is no
+  longer taken by the selection. Not yet tested by the user
+- **[Project]** `rechunk` gives a piece to the first of a group that looks
+  different from the line above the island (`lookAboveIsland`);
+  `mouseBlockSelection` scrolls with `scrollBy` near the edges, and the
+  field leaves the selected text when moving to blocks. Tests:
+  `DividerRemovedChunksTest` (with the divider under a large heading
+  removed, the lines below stay in a field of their own: without the fix
+  it fails), `DesktopBlockSelectionTest` (+2: the wheel while selecting,
+  and dragging to the edge, which scrolls the page and brings the
+  selection there)
+
 ### ✏️ v0.153.36 — 10/11/2026 · 22:10 — On the PC several blocks with the mouse, Ctrl+A, dividers and table cells
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1157 tests passed)*
 
