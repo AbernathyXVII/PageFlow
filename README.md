@@ -1126,6 +1126,20 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🔧 v0.153.23.1 — 10/11/2026 · 09:05 — On the PC the sidebar just pinned responds to the first click
+*(Claude Code on the PC; tested on the PC by the user (installer 0.153.2300) and installed on the phone; 1132 tests passed)*
+
+- **[Bug fix]** **[💻 PC]** **The sidebar just pinned responded only from
+  the second click**: to scroll it or close it again with the arrows you
+  first had to click once into nothing. Pinning it, the drawer the sidebar
+  opens from stayed empty and zero wide, and so "closed" and "open" were
+  the same point: the drawer thought it was still open, and its invisible
+  veil over the window took the first click and the wheel. Now the drawer
+  closes before pinning the sidebar and, empty, stays as wide as it. The
+  `DesktopEditorTest` does the same thing (opens the sidebar, pins it, a
+  single click on the arrows closes it again): before the fix it failed.
+  Tested by the user on the PC
+
 ### ✏️ v0.153.23 — 10/11/2026 · 07:44 — On the PC the window reopens as it was, the app uses the whole window and the sidebar pins and widens, as in Notion
 *(Claude Code on the PC; tested with the PC tests (installer 0.153.2200) and on the phone (the usual sidebar); 1131 tests passed)*
 
