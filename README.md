@@ -1126,6 +1126,34 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.32 — 10/11/2026 · 17:53 — Wi‑Fi sync between phone and PC
+*(Claude Code on the PC; tested by the user with the phone and the PC on 10/11/2026; 1149 tests passed)*
+
+- **[Project]** **Phone and PC sync over the home network**, without a
+  cloud: in the sidebar "Connections" (the entry that was already there,
+  greyed out). On the PC you turn on "Wait for the phone"; on the phone
+  "Sync with the PC" finds the PC by itself. The first time the two
+  screens show the same six-digit code to confirm (the pairing), and both
+  make a backup. Pages, databases (row by row), notebooks, files,
+  history, "Updates", the text of photos and the spell checker's words go
+  both ways; settings and widgets stay per device. Only what changed:
+  changed on one side goes to the other; deleted on one side goes to the
+  trash on the other; changed on both sides the last change wins, and the
+  other stays in the page's history ("Before syncing"). New pages made on
+  both sides in the same page don't lose their place. Tested by the user
+  on 10/11/2026: a word written in a page on the PC arrived on the phone,
+  and another written afterwards on the phone arrived on the PC
+- **[Project]** Everything encrypted: pairing with ECDH (P-256) and the
+  code to compare, then AES-GCM with new keys at every sync. Rows are
+  copied as they are with SQL (`SyncDatabase`), by column name; the plan
+  (`SyncPlan`) compares the fingerprints here, there and of the last
+  time. On the PC, Windows asks the first time whether PageFlow can use
+  the network. Tests: `DesktopSyncTest` (two PageFlows with their own
+  folder, on a real connection: pairing, new pages and files, changes,
+  conflict, trash, the PC's search on the network, new pages in the same
+  menu), `SyncPhoneTest` (the same rows with the phone's database), the
+  photo of "Connections" with the code question
+
 ### ✏️ v0.153.31 — 10/11/2026 · 17:30 — On the PC Ctrl+N makes a new page
 *(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1144 tests passed)*
 
