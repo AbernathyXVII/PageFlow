@@ -1126,6 +1126,26 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.30 — 10/11/2026 · 17:25 — On the PC locked pages open with Windows Hello
+*(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1143 tests passed)*
+
+- **[Project]** **Windows Hello for locked pages**, like the fingerprint
+  on the phone: opening a locked page the Windows Hello window (face,
+  fingerprint or Windows PIN) opens in front of PageFlow, and if it is
+  cancelled the password remains. With "Forgot password?" Windows Hello
+  confirms it's you and then a new password is chosen, as with the
+  phone's screen lock. On the PC the labels say "Windows Hello" instead of
+  "fingerprint"; the "Also unlock with Windows Hello" switch is in the
+  locked pages' password, in Settings. Before, on the PC, there was only
+  the password. Not yet tested by the user
+- **[Project]** A PowerShell script asks for it
+  (`IUserConsentVerifierInterop`, the way for desktop apps, with
+  PageFlow's window), the same helper as the text of photos
+  (`WinRtScript`). Tested on 10/11 with the PC locked: Windows' window
+  starts; cancelling it from PageFlow doesn't close it, so PageFlow waits
+  for the answer. Test: `DesktopHelloTest` (the script compiles and
+  Windows answers if Windows Hello is ready)
+
 ### ✏️ v0.153.29 — 10/11/2026 · 17:20 — On the PC pasting keeps links (and formatting), as on the phone
 *(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1142 tests passed)*
 
