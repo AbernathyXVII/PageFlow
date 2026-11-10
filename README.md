@@ -1126,6 +1126,23 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.29 — 10/11/2026 · 17:20 — On the PC pasting keeps links (and formatting), as on the phone
+*(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1142 tests passed)*
+
+- **[Project]** **Pasting with links on the PC too**: text copied from a
+  browser, from Word or from PageFlow arrives with its links on the right
+  words; with "Keep Source Formatting" also bold, italic, sizes, lists and
+  tables, and with "Keep Text Only" none of it, as on the phone. Copying
+  from PageFlow, the HTML with the style and type of the lines also goes
+  to the Windows clipboard, so pasting into another page (or into Word)
+  the formatting stays. Before, on the PC, only the text was pasted. Not
+  yet tested by the user
+- **[Project]** On the PC the clipboard is read from Windows' HTML with
+  the same functions as the phone (`parseClipHtml`, `matchAnchors`,
+  `htmlStyleRuns`). Tests: `DesktopPasteTest` (a link from a web page
+  arrives on the right word; copying some bold text the HTML also goes to
+  the clipboard)
+
 ### ✏️ v0.153.28 — 10/11/2026 · 10:26 — On the PC Notifications in Settings: the test, turning them off, turning them off for a while
 *(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1140 tests passed)*
 
