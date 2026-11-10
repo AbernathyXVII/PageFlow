@@ -1126,6 +1126,38 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.25 — 10/11/2026 · 10:03 — The Web Clipper on the PC too, with a hidden Edge
+*(Claude Code on the PC; tested on the PC by the user (installer 0.153.2400), the final sharpness not yet; not installed on the phone (not connected); 1135 tests passed)*
+
+- **[Project]** **The Web Clipper on the PC**, from a page's three dots:
+  the same window as the phone (link, Full Page, Region, Bookmark,
+  Article, Text and Images, Dark mode, title, note). Instead of the
+  browser inside the app, PageFlow uses **a hidden Microsoft Edge** (or
+  Chrome), driven with its developer tools protocol: it opens the site
+  like a laptop (1440 wide), removes the banners and makes the images
+  arrive with the same scripts as the phone, then photographs the page in
+  strips or reads its article. "Region": first the photo of the whole
+  page, then with the mouse you drag the rectangle to keep. Edge has its
+  own profile, in the data folder: it doesn't see the history or the
+  logins of the everyday Edge. Without Edge or Chrome it says so. Tested
+  by the user on the PC
+- **[Project]** **Sharper photos on the PC**: the page is really drawn at
+  2 pixels per CSS pixel (before the browser shot it at 1 and enlarged it)
+  and the JPEG has quality 94; in the PC's pages long images are read as
+  big as their box on the screen (before always 1200 pixels) and all of
+  them, shrunk, with the quality filter (before the edges were jagged).
+  The final sharpness has not been tested by the user yet
+- **[Project]** The Web Clipper window, its link with the page, the
+  selection veil, the download of the "Text and Images" images and the
+  constants (width, user agent, scripts) in the common code; the phone
+  keeps its capture windows with the WebView. The installer includes
+  `java.net.http` (needed to talk to Edge); `-PinstallerVersion` gives a
+  number to test installers (with the same number as the installed one,
+  Windows' installer didn't start)
+- **[Project]** `DesktopWebClipTest`, with a real Edge on a page written
+  there: the photo of the whole page (2880 wide, full height, blue at the
+  bottom), the "Region" crop, the article read by "Text and Images"
+
 ### ✏️ v0.153.24 — 10/11/2026 · 09:21 — On the PC audio is recorded from the microphone, in audio blocks
 *(Claude Code on the PC; tested on the PC by the user (installer 0.153.2301) and installed on the phone; 1134 tests passed)*
 
