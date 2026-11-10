@@ -1126,6 +1126,20 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.31 — 10/11/2026 · 17:30 — On the PC Ctrl+N makes a new page
+*(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1144 tests passed)*
+
+- **[Project]** **Ctrl+N on the PC**: a new page, with the link at the
+  bottom of the open page (from the main menu, or from a screen that is
+  not a page, at the bottom of the main menu), and you enter it with the
+  caret on the first line. Like the phone's quick note: left empty it
+  goes away, and without a title it takes its first line. It also works
+  while typing in another page. Not yet tested by the user
+- **[Project]** The shortcut is received by the window (`AppShortcuts`,
+  like Ctrl+F) and the page is born with `createQuickNote`. Test: in
+  `DesktopEditorTest`, Ctrl+N from the main menu leaves the link at the
+  bottom of the menu and enters the new page
+
 ### ✏️ v0.153.30 — 10/11/2026 · 17:25 — On the PC locked pages open with Windows Hello
 *(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1143 tests passed)*
 
