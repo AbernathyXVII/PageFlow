@@ -1126,6 +1126,25 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.35 — 10/11/2026 · 22:08 — Selecting a large heading the lines below no longer widen
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1152 tests passed)*
+
+- **[Bug fix]** **[📱 Mobile]** **[💻 PC]** **The lines under a large
+  heading no longer take its space.** Selecting the end of a larger text
+  (the title of a page taken with the Web Clipper, a heading with the size
+  chosen in the Aa bar), all the normal lines below moved apart as if they
+  were large too, until the selection disappeared. It happened because a
+  selection that reaches the end of a field brings the next one along
+  (since 19/10/2026), and a field has a single line height, that of the
+  largest text. Now it brings along only a field with lines that look the
+  same, as for scrolling (v0.131.0.2). To select past a heading, on the
+  PC there are whole blocks with the mouse (v0.153.36). Not yet tested by
+  the user
+- **[Project]** `PageEditorViewModel.joinChunkAfter` looks at
+  `lineLookOf`. Test: `LineLookChunksTest` (+1: the selection at the end
+  of the large heading doesn't join the lines below, which stay as tall
+  as the others)
+
 ### ✏️ v0.153.34 — 10/11/2026 · 21:22 — On the PC the "Sync with the phone" button
 *(Claude Code on the PC; installed on the phone after publishing; tested by the user with the phone and the PC on 10/11/2026; 1151 tests passed)*
 
