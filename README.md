@@ -1126,6 +1126,25 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.33 — 10/11/2026 · 19:47 — Sync: a page changed on both sides is merged line by line
+*(Claude Code on the PC; installed on the phone; tested by the user with the phone and the PC on 10/11/2026; 1150 tests passed)*
+
+- **[Project]** **The same page changed on the phone and on the PC no
+  longer picks the whole page**: it is looked at line by line (and the
+  title, the drawings, a database's columns). A line changed on one side
+  only takes that side, one deleted on one side and unchanged on the
+  other goes away, a new one stays; two new lines in the same place go
+  one after the other. Only a line changed on both sides is a conflict:
+  the last change wins, and the earlier version stays in the page's
+  history ("Before syncing"). So two new pages made on either side in the
+  same menu both stay too. The first time, without a "before" to compare,
+  nothing is deleted. Tested by the user on 10/11/2026
+- **[Project]** `SyncMerge`; the phone remembers the fingerprints of every
+  line after syncing (`SyncPeer.elements`, in `sync.json`). Tests in
+  `DesktopSyncTest`: the shopping list changed on both sides (a line
+  changed and one deleted here, another changed and a new one there),
+  and the two menus with a new page each
+
 ### ✏️ v0.153.32 — 10/11/2026 · 17:53 — Wi‑Fi sync between phone and PC
 *(Claude Code on the PC; tested by the user with the phone and the PC on 10/11/2026; 1149 tests passed)*
 
