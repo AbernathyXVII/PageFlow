@@ -1126,6 +1126,21 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.28 — 10/11/2026 · 10:26 — On the PC Notifications in Settings: the test, turning them off, turning them off for a while
+*(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1140 tests passed)*
+
+- **[Project]** **The "Notifications" section of Settings on the PC
+  too**: "Send a test notification", "Turn off notifications" and "Turn
+  off for a while" (an hour, eight hours, a day, a week, and "Turn back
+  on"), as on the phone, with a line saying how they arrive on the PC
+  (with PageFlow open, with Windows' sound; when off, timers and pomodoro
+  are silent too). Sound, vibration, priority and badge stay the phone's:
+  on the PC notifications are Windows' ones. Before, on the PC, the
+  section wasn't there and notifications couldn't be turned off. Not yet
+  tested by the user
+- **[Project]** Via `hasNotificationSettings`: the section is on both.
+  The Settings page drawn on the PC (`settings.png`) shows it
+
 ### ✏️ v0.153.27 — 10/11/2026 · 10:18 — On the PC the text in photos is read, to find them by searching
 *(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1140 tests passed)*
 
