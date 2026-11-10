@@ -1126,6 +1126,26 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.24 — 10/11/2026 · 09:21 — On the PC audio is recorded from the microphone, in audio blocks
+*(Claude Code on the PC; tested on the PC by the user (installer 0.153.2301) and installed on the phone; 1134 tests passed)*
+
+- **[Project]** **Recording on the PC**, from an empty audio block as on
+  the phone: "Record" turns on Windows' microphone, the recording bar
+  shows the time and how loud the voice is, "Stop" puts the file in the
+  block ("Recording…"), "Discard" throws it away. The file is a .wav
+  (about 2.6 MB per minute, at 22 kHz): Java can't write the phone's
+  .m4a; both the phone and Windows play it. Closing PageFlow while
+  recording, the recording stops and goes into its block before exiting.
+  If Windows denies the microphone to desktop apps, the recording stays
+  silent. Before, on the PC, "Record" said the microphone couldn't be
+  used. Tested by the user on the PC
+- **[Project]** Putting the finished recording into its block
+  (`placeRecording`) is in the common code: the phone uses it, as before,
+  and so does the PC. Test: `DesktopRecordingTest` (how loud the sound
+  is, the .wav written without knowing how long it will be that opens
+  whole at the end, the file that goes into the block or, discarded, goes
+  away); the old test that wanted the PC's recorder off is gone
+
 ### 🔧 v0.153.23.1 — 10/11/2026 · 09:05 — On the PC the sidebar just pinned responds to the first click
 *(Claude Code on the PC; tested on the PC by the user (installer 0.153.2300) and installed on the phone; 1132 tests passed)*
 
