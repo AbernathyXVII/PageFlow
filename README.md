@@ -1126,6 +1126,24 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.27 — 10/11/2026 · 10:18 — On the PC the text in photos is read, to find them by searching
+*(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1140 tests passed)*
+
+- **[Project]** **The text of photos on the PC too**: the block photos
+  added on the PC (images, scans, Web Clipper captures) are read in the
+  background, one at a time, with Windows' text reader (the Snipping
+  Tool's, called from PowerShell), and search finds what is written, as
+  on the phone. It reads Windows' languages and Japanese, Korean and
+  Chinese (for these only the lines with their characters are kept,
+  without the spaces Windows puts between ideograms); very tall photos are
+  read in pieces, shrunk as on the phone. Those that came from the phone
+  already had their text. Not yet tested by the user
+- **[Project]** Choosing the photos to read and saving their text
+  (`ImageTextScan`) in the common code: the phone uses it as before with
+  Google's reader. Test: `DesktopImageTextsTest` (a text drawn there read
+  by the real Windows reader and saved, the lines cleaned up, a photo
+  20000 pixels tall read in three pieces)
+
 ### ✏️ v0.153.26 — 10/11/2026 · 10:11 — Sounds on the PC too: the counter, the alarm of timers and pomodoro
 *(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1137 tests passed)*
 
