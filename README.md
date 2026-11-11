@@ -1126,6 +1126,20 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.57 — 11/11/2026 · 17:21 — On the PC the full-page database with Notion's margins
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1178 tests passed)*
+
+- **[Project]** **[💻 PC]** **The database opened full page has the
+  pages' margins**, as in Notion: name, views and rows start at 66 from
+  the edge on both sides, aligned with a database inside a page. Before
+  they were at 16 from the edge. With the wheel on the margins the rows
+  don't scroll: the pointer has to be over the database. Nothing changes
+  on the phone. Not yet tested by the user
+- **[Project]** `PAGE_INSET` of `PageEditorScreen.kt` used by
+  `DatabaseViewScreen` too. Tests: in `DesktopNotionSizesTest` the
+  database name starts after the margin; `DesktopDatabaseTableTest` with
+  the clicks moved and the right margin empty
+
 ### ✏️ v0.153.56 — 11/11/2026 · 17:05 — On the PC a long title wraps
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1178 tests passed)*
 
