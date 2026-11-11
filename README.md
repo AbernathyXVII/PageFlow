@@ -1126,6 +1126,20 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.40 — 11/11/2026 · 08:55 — Favorites and pages right under "Main menu"
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1161 tests passed)*
+
+- **[Project]** **[📱 Mobile]** **[💻 PC]** **The sidebar is now: "Main
+  menu", "Favorite pages", the page tree, then "Notebooks", the widgets
+  and the other entries** (Search, Templates, Backup, Trash, Connections,
+  Settings). Before, favorites and pages were under the widgets
+- **[Project]** **[💻 PC]** **No grey background behind the main page in
+  the tree on the PC too**, as on the phone since 0.153.39. Not yet tested
+  by the user
+- **[Project]** `SidebarContent` in the new order, without
+  `rootBackground` anymore. The photo of the sidebar on the PC
+  (`app_pinned.png`) shows it
+
 ### ✏️ v0.153.39 — 11/11/2026 · 08:41 — "Main menu" at the top of the sidebar, the PC's pin in a circle
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1161 tests passed)*
 
