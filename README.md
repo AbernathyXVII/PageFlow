@@ -1126,6 +1126,20 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🔧 v0.153.57.1 — 11/11/2026 · 17:38 — A tag in an empty select cell
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1179 tests passed)*
+
+- **[Bug fix]** **[📱 Mobile]** **[💻 PC]** **In an empty select or
+  multi-select cell a tag couldn't be added**: the click opened nothing,
+  while on a cell with a tag the picker opened. The clickable part was as
+  tall as the tags, and when empty it was zero tall. Now the whole cell
+  is clickable, like the date. It applies to the phone and to the PC. In
+  a row's window the empty property now has a strip to click (not
+  tested). Found by the user; not yet tested by the user
+- **[Project]** `TagCell` in `DatabaseViewScreen.kt`: `fillMaxHeight` and
+  a minimum of 18. Test: in `DesktopDatabaseTableTest` the click on an
+  empty "Day" cell opens the tag picker; before the fix it failed
+
 ### ✏️ v0.153.57 — 11/11/2026 · 17:21 — On the PC the full-page database with Notion's margins
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1178 tests passed)*
 
