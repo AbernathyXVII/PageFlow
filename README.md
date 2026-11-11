@@ -1126,6 +1126,28 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.46 — 11/11/2026 · 13:12 — On the PC the six dots straight, halfway up the letters and the databases' title
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1167 tests passed)*
+
+- **[Project]** **[💻 PC]** **The six dots are straight**: they sit
+  halfway up the letters of the first line, not of the whole line (which
+  also includes the space between blocks: they were a couple of pixels
+  higher), and they are drawn on whole pixels, all the same size (the
+  shrunk icon fell between one pixel and the next). Not yet tested by the
+  user
+- **[Project]** **[💻 PC]** **Database inside a page: the six dots next
+  to the title**, halfway up its line and right to the left of the icon
+  (or of the name, if there is no icon); before they were higher. With
+  the title hidden they go next to the view row. The six dots that were
+  in the view row, before "Table" or "List", are gone on the PC; on the
+  phone they stay. Not yet tested by the user
+- **[Project]** `runLineBounds` measures from the baseline up as much as a
+  capital letter (0.7 of the size); `FirstLine` / `reportsFirstLine`: the
+  database title tells the dots where it is; `BlockHandle` draws the six
+  dots itself. Tests in `DesktopBlockSelectionTest`: on a line in capitals
+  and on a database title the dots are halfway within a pixel and a half,
+  and to the left of the title without touching it
+
 ### ✏️ v0.153.45 — 11/11/2026 · 10:38 — On the PC the page sits a bit more to the right, with the six dots in the margin
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1166 tests passed)*
 
