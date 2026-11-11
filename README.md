@@ -1126,6 +1126,25 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.55 — 11/11/2026 · 16:53 — On the PC zoom like in a browser: Ctrl +, Ctrl − and Ctrl with the wheel
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1177 tests passed)*
+
+- **[Project]** **[💻 PC]** **Zoom, like in a browser**: Ctrl + (also
+  Ctrl = and the keypad "+") zooms in, Ctrl − zooms out, and so does the
+  wheel with Ctrl held (up zooms in). The steps are Chrome's, from 50% to
+  300%. It doesn't enlarge an image: the whole app gets bigger (text,
+  lines, sidebar, boxes) and the page lays itself out again, with the
+  text wrapping sooner and wider margins. With "Full line view" on (as it
+  is by default) long lines stay on one line and scroll sideways, as
+  always. The zoom stays even when closing and reopening PageFlow.
+  Nothing changes on the phone. Not yet tested by the user
+- **[Project]** `PcZoom`, `zoomKeyOf` and `ctrlWheelZoom` in
+  `ui/theme/PcZoom.kt`; `AppSettings.zoom`; the PC theme multiplies the
+  density by the zoom; `Main.kt` takes the keys and the wheel. Tests:
+  `DesktopZoomTest` (the keys, the steps, at 150% the same text wraps
+  more times, Ctrl with the wheel zooms without scrolling and without
+  Ctrl the wheel scrolls)
+
 ### ✏️ v0.153.54 — 11/11/2026 · 16:39 — On the PC the sports widget's full standings, with all the teams
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1174 tests passed)*
 
