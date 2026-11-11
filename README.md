@@ -1126,6 +1126,38 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.44 — 11/11/2026 · 10:17 — On the PC small windows open next to the click, and blocks have the six dots
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1165 tests passed)*
+
+- **[Project]** **[💻 PC]** **Small windows no longer rise from the
+  bottom**: a database's settings, "Property visibility", filters,
+  sorting, colours, icons, a page's menu and all the others open in a box
+  that starts from the point that was clicked, like Notion's menus. It
+  always stays inside the window (above the click if there is no room
+  below) and doesn't darken the page; Esc or a click outside closes it. A
+  window opened from another (a colour from a block's menu) takes its
+  place. Nothing changes on the phone. Not yet tested by the user
+- **[Project]** **[💻 PC]** **Notion's six dots**: moving the mouse over a
+  block they appear in the left margin, at the height of its first line,
+  and follow the mouse (scrolling with the wheel too). A click opens that
+  block's menu, in the box next to it, with the entries of its type: a
+  text line (Turn into, Color, Duplicate…), a database (Lock database,
+  Open as page, Move to trash…), a divider, an image, a button. It is the
+  same menu that on the phone opens from the bar above the keyboard. They
+  aren't there in locked pages or while drawing. Dragging them to move the
+  block isn't there yet. Not yet tested by the user
+- **[Project]** All small windows go through `NoteBottomSheet`: on the PC
+  it calls `PcPanel` (`PcPanel.desktop.kt`, a `Popup` next to the last
+  click, recorded by `notePresses` on the window). The dots:
+  `BlockHandle.kt` (`blockHover` watches the mouse on the page,
+  `BlockHandle` draws them) and `BlockPicker.lineAt` (where a block's
+  first line is). Tests: `DesktopDatabaseTableTest` (the three dots open
+  the box under the click, not the bottom panel; Esc closes it) and
+  `DesktopBlockSelectionTest` (the dots appear next to the line and the
+  divider, stay with the mouse over them, the click opens the divider's
+  menu and "Delete" removes it; with the wheel they move to the line that
+  comes under the mouse)
+
 ### ✏️ v0.153.43 — 11/11/2026 · 09:36 — Database tables like Notion: lines all the way, and the three dots next to "+"
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1163 tests passed)*
 
