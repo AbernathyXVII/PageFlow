@@ -1126,6 +1126,22 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.53 — 11/11/2026 · 16:27 — On the PC "Players" with the cards, on its own, and "Show less"
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1174 tests passed)*
+
+- **[Project]** **[💻 PC]** **The sports widget's "Players"**: besides
+  goals and assists there are again the yellow and red cards, as on the
+  phone, complete too (the top ten and then all). The box opened from
+  "Players" shows only the players, and the one opened from "Standings"
+  only the standings: no more "Matches", "Standings" and "Players" tabs
+  at the top. "Show all" is in the title row of each ranking and, when
+  open, becomes "Show less". Nothing changes on the phone. Not yet tested
+  by the user
+- **[Project]** `CompetitionSheet` with `single`; on the PC
+  `SportsApi.leaders` asks for all four complete rankings;
+  `WidgetStrings.showLess`. Test: in `DesktopSportsWidgetTest` the
+  standings box has no tabs
+
 ### ✏️ v0.153.52 — 11/11/2026 · 16:12 — On the PC the sports widget with "Today", the arrows, "Standings" and "Players" under the name
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1174 tests passed)*
 
