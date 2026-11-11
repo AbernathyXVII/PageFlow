@@ -1126,6 +1126,23 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.43 — 11/11/2026 · 09:36 — Database tables like Notion: lines all the way, and the three dots next to "+"
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1163 tests passed)*
+
+- **[Project]** **[📱 Mobile]** **[💻 PC]** **The lines between a table's
+  rows go all the way**: in a window (or a page) wider than the columns,
+  before they stopped after the last column; now they go to the edge, as
+  in Notion. It applies to open databases and to those inside a page
+- **[Project]** **[📱 Mobile]** **[💻 PC]** **The three dots to the right
+  of the columns' "+"**, in the table header: they open "Property
+  visibility", where columns are shown and hidden (before it could only
+  be reached from the view settings). On PageFlow it is the panel that
+  rises from the bottom. Not yet tested by the user
+- **[Project]** The table measures the space it has (`onSizeChanged`) and
+  the lines are at least that wide; `AddPropertyCell` with the dots.
+  Tests: `DesktopDatabaseTableTest` (in a wide window the lines reach the
+  right edge, and the three dots open the panel)
+
 ### ✏️ v0.153.42 — 11/11/2026 · 09:20 — On the PC the pin's circle shows only with the mouse over it
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1162 tests passed)*
 
