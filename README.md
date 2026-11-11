@@ -1126,6 +1126,19 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.56 — 11/11/2026 · 17:05 — On the PC a long title wraps
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1178 tests passed)*
+
+- **[Project]** **[💻 PC]** **A page's title wraps** when it is longer
+  than the line, as in Notion: before it stayed on a single line and was
+  cut at the margin (and with zoom it happened sooner). Line breaks stay
+  out of the name, and Enter leaves the title as before. Nothing changes
+  on the phone. Not yet tested by the user
+- **[Project]** `TitleField` in `PageEditorScreen.kt`: `singleLine` only on
+  the phone, Enter handled by hand on the PC. Test: in
+  `DesktopNotionSizesTest` a long title takes several lines in a narrow
+  window, and Enter doesn't change it
+
 ### ✏️ v0.153.55 — 11/11/2026 · 16:53 — On the PC zoom like in a browser: Ctrl +, Ctrl − and Ctrl with the wheel
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1177 tests passed)*
 
