@@ -1126,6 +1126,20 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.50 — 11/11/2026 · 15:13 — On the PC the top bar on databases opened full page too
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1171 tests passed)*
+
+- **[Project]** **[💻 PC]** **The database opened full page has the same
+  top bar as the pages** (found by the user: it still had the old
+  buttons): back and the sidebar flat and grey, the path (for example
+  "Workspace / Notes", a click opens the page) and on the right the three
+  dots and the padlock of protected databases. Nothing changes on the
+  phone. Not yet tested by the user
+- **[Project]** `PcTopBar` and `PcBarButton` (in `PageBreadcrumb.kt`)
+  instead of the `TopAppBar` on the PC. Test: in `DesktopNotionSizesTest`
+  a database linked inside "Madre" has "Madre / Registro" at the top and
+  the click on "Madre" opens it
+
 ### ✏️ v0.153.49 — 11/11/2026 · 14:58 — On the PC the top bar with the page's path, and Notion's margins
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1170 tests passed)*
 
