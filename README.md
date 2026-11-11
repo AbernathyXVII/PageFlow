@@ -1126,6 +1126,22 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.45 — 11/11/2026 · 10:38 — On the PC the page sits a bit more to the right, with the six dots in the margin
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1166 tests passed)*
+
+- **[Project]** **[💻 PC]** **The whole page moves 30 points to the
+  right**: text, title, icon, embedded databases, tables, images and also
+  hand drawings, which stay over the text where they were. In the margin
+  that is freed the six dots sit, away from the text and from a database's
+  icon (before they touched it). The cover stays edge to edge. Nothing
+  changes on the phone. Not yet tested by the user
+- **[Project]** `PAGE_INSET` (30 dp on the PC, 0 on the phone) as the
+  margin of the page's list; the cover widens to the left (`bleedStart`);
+  `inkLayer` and `inkInput` have `originX`, so strokes are drawn and saved
+  relative to the moved page. Tests in `DesktopBlockSelectionTest`: the
+  text starts after the dots' margin, and the cover touches both edges
+  (without `bleedStart` it fails)
+
 ### ✏️ v0.153.44 — 11/11/2026 · 10:17 — On the PC small windows open next to the click, and blocks have the six dots
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1165 tests passed)*
 
