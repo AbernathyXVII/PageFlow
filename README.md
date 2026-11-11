@@ -1126,6 +1126,29 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.58 — 11/11/2026 · 18:07 — Closed groups stay closed, and on the PC the six dots a bit further away
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1181 tests passed)*
+
+- **[Change]** **[📱 Mobile]** **[💻 PC]** **A closed group in a database
+  stays closed**: in the table and in the board's bands, closed or opened
+  with the arrow, it stays that way when changing page and closing the
+  app. Before, it was remembered only while the page stayed open. Every
+  view has its own closed groups, and they go into backups too. **Block
+  toggles** were already remembered: a test confirms it (closed, page
+  left and entered again, it is still closed). Not yet tested by the user
+- **[Change]** **[💻 PC]** **The blocks' six dots a bit more to the
+  left**: there are 3 more points between the dots and the text, so they
+  are no longer stuck to it. Not yet tested by the user
+- **[Project]** `GroupRuleSpec.collapsed` (the keys of the closed groups,
+  in the rules' JSON: no migration) and `GroupLevel.collapsed`;
+  `DatabaseViewModel.setGroupCollapsed`; table and board no longer keep
+  the closed groups only in memory. `HANDLE_GAP` from 2 to 5 in
+  `BlockHandle.kt`. Tests: `DesktopDatabaseTableTest` (a closed group,
+  left and entered again, is still closed; saved in the view),
+  `DesktopToggleMemoryTest` (the same for a toggle),
+  `DesktopBlockSelectionTest` (the dots further from the title);
+  `BoardLayoutTest` keeps the closed bands itself, like the view
+
 ### 🔧 v0.153.57.1 — 11/11/2026 · 17:38 — A tag in an empty select cell
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1179 tests passed)*
 
