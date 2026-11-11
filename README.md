@@ -1126,6 +1126,29 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.48 — 11/11/2026 · 14:38 — On the PC lines, menus and sidebar dense as in Notion
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1169 tests passed)*
+
+- **[Project]** **[💻 PC]** **Second phase of the Notion look: the
+  sizes**, taken from the user's photos of Notion. The sidebar entries
+  (pages, notebooks, Main menu) are 28 tall as in Notion (before 36–40),
+  with smaller icons and tighter margins; the "Notebooks" band is half as
+  tall. Table rows are 32 tall (before 44), those of the List view about
+  28; the view row ("Table ⌄" and the icons on the right) is lower. In
+  menus and boxes (the six-dots menu, a database's settings, "Property
+  visibility"…) the entries are about 28 tall (before 48), without the
+  grey boxes and without the lines between one entry and the next, and
+  the box is 320 wide (before 380). Material buttons no longer widen to
+  48 for the finger. Nothing changes on the phone. Not yet tested by the
+  user
+- **[Project]** `pcOr(pc, phone)` for the sizes; `NoRowLinesOnPc` makes
+  the lines inside groups transparent (`OptionsGroup`, `SheetGroup`);
+  `LocalMinimumInteractiveComponentSize` turned off on the PC by the
+  theme. Tests: in `DesktopNotionSizesTest` a tree row is 28 tall, two
+  menu entries between 52 and 61 with no line in between, a settings row
+  between 26 and 30; in `DesktopDatabaseTableTest` the table rows are 33
+  apart (32 plus the line)
+
 ### ✏️ v0.153.47 — 11/11/2026 · 14:19 — On the PC the text is as big as in Notion
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1168 tests passed)*
 
