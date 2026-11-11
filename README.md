@@ -1126,6 +1126,23 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.39 — 11/11/2026 · 08:41 — "Main menu" at the top of the sidebar, the PC's pin in a circle
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1161 tests passed)*
+
+- **[Project]** **[📱 Mobile]** **[💻 PC]** **"Main menu" is the first
+  entry of the sidebar**, above "Notebooks"; before it was under the
+  widgets
+- **[Project]** **[💻 PC]** **The button to pin or hide the sidebar is to
+  the right of "Main menu", in a circle**, so it isn't confused with the
+  entries' icons; before it was on its own, at the top right
+- **[Project]** **[📱 Mobile]** **In the page tree, no more grey
+  background behind the main page** (the first one at the top) when it
+  is the open one; the other open pages keep it, and on the PC it stays
+  there too. Not yet tested by the user
+- **[Project]** `SidebarContent` with `rootBackground`; the circle's
+  colour is `SidebarPinCircle` (with the light theme too). The photos of
+  the sidebar on the PC (`app_pinned.png`) show it
+
 ### ✏️ v0.153.38 — 11/11/2026 · 08:25 — On the PC Ctrl+Z and Ctrl+Y are the page's Undo and Redo
 *(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1161 tests passed)*
 
