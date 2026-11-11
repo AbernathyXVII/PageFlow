@@ -1126,6 +1126,23 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.38 — 11/11/2026 · 08:25 — On the PC Ctrl+Z and Ctrl+Y are the page's Undo and Redo
+*(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1161 tests passed)*
+
+- **[Bug fix]** **[💻 PC]** **Ctrl+Z undoes like the page's Undo
+  button**, and Ctrl+Y (or Ctrl+Shift+Z) redoes. Before, inside a line,
+  Ctrl+Z used the text field's undo, which only knows the field's text: it
+  put back an old text of the group of lines, which the page then
+  rewrote onto the blocks (lines joined or split), and it knew nothing of
+  dividers, tables or deleted blocks. Now it works in lines, code blocks
+  and the page's other fields, and also after deleting blocks chosen with
+  the mouse. In the title, in table cells and in database cells the
+  field's undo stays. Not yet tested by the user
+- **[Project]** `undoKeyOf` in `BlockSelection.kt`, taken by the page's
+  fields before the text field. Test: in `DesktopBlockSelectionTest`, with
+  a divider removed and the caret in a line, Ctrl+Z puts it back and
+  Ctrl+Y removes it again (without the fix it fails)
+
 ### ✏️ v0.153.37 — 10/11/2026 · 22:33 — With a divider removed the lines stay tight, and selecting with the mouse scrolls the page
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1160 tests passed)*
 
