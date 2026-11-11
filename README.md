@@ -1126,6 +1126,26 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.51 — 11/11/2026 · 15:37 — On the PC "OPEN", "⋯" and "+" appear with the mouse, as in Notion
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1172 tests passed)*
+
+- **[Project]** **[💻 PC]** **Fourth phase of the Notion look: the
+  mouse.** In database tables "OPEN" shows only with the mouse over the
+  name cell (its place stays, so the name doesn't move). In the sidebar,
+  with the mouse over a page of the tree "⋯" and "+" appear on the right:
+  "+" puts a new page inside that one and opens it (like Ctrl+N), "⋯"
+  opens a menu to add it to favorites or remove it, rename it or throw it
+  in the trash (with the same confirmation as the page menu; throwing
+  away the open one goes back to the main menu). On databases there is
+  only "⋯". Clickable rows light up with the mouse over them, as before.
+  Nothing changes on the phone. Not yet tested by the user
+- **[Project]** `NameCell` watches the mouse (`hoverable`); `TreeRow` has
+  `onMore` and `onAddInside`; `SidebarPageActions` (in `AppNavHost`, only
+  on the PC) and `SidebarPageMenu`. Tests: in `DesktopDatabaseTableTest`
+  OPEN isn't there without the mouse and is there with the mouse over the
+  name; in `DesktopNotionSizesTest` the tree row shows "⋯" and "+" with
+  the mouse over it, and the clicks do their things
+
 ### ✏️ v0.153.50 — 11/11/2026 · 15:13 — On the PC the top bar on databases opened full page too
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1171 tests passed)*
 
