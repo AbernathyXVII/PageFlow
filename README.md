@@ -1126,6 +1126,28 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.49 — 11/11/2026 · 14:58 — On the PC the top bar with the page's path, and Notion's margins
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1170 tests passed)*
+
+- **[Project]** **[💻 PC]** **Third phase of the Notion look: the page's
+  frame.** Instead of the round buttons floating over the page there is a
+  top bar 40 tall, as in Notion: on the left back and the sidebar, small,
+  flat and grey, and the page's path (the pages that contain it, with
+  icon and name, separated by "/"; a click opens one); on the right the
+  three dots, the padlock of protected pages and the arrows between the
+  rows of a database. The page starts below the bar, and so does the
+  cover. The text has Notion's full-width margins: it starts at 86 from
+  the left (before 50), and the same space stays on the right; the cover
+  still goes from edge to edge. Nothing changes on the phone. Not yet
+  tested by the user
+- **[Project]** `PageRepository.ancestorsOf` climbs up from the links like
+  the sidebar tree (a row's page is in its database); `PageBreadcrumb`;
+  `PC_TOP_BAR`; `PAGE_INSET` at 66 on both sides, `bleedSides` for the
+  cover. Tests: in `DesktopNotionSizesTest` a page linked inside another
+  has "Madre / Figlia" at the top and the click on "Madre" opens it; in
+  `DesktopBlockSelectionTest` the text starts at 86 and the six dots are
+  in the margin
+
 ### ✏️ v0.153.48 — 11/11/2026 · 14:38 — On the PC lines, menus and sidebar dense as in Notion
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1169 tests passed)*
 
