@@ -1126,6 +1126,17 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.42 — 11/11/2026 · 09:20 — On the PC the pin's circle shows only with the mouse over it
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1162 tests passed)*
+
+- **[Project]** **[💻 PC]** **The grey circle behind the button to pin
+  or hide the sidebar appears only with the mouse over it**; without, only
+  the icon shows. Not yet tested by the user
+- **[Project]** `SidebarPinButton` watches the mouse (`hoverable`). Test: in
+  `DesktopEditorTest`, behind the pin there is the sidebar's colour, with
+  the mouse over it the circle, and after that the sidebar again (with
+  the circle always on it fails)
+
 ### ✏️ v0.153.41 — 11/11/2026 · 09:06 — A divider between "Favorite pages" and the pages
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1161 tests passed)*
 
