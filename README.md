@@ -1126,6 +1126,31 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.52 — 11/11/2026 · 16:12 — On the PC the sports widget with "Today", the arrows, "Standings" and "Players" under the name
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1174 tests passed)*
+
+- **[Project]** **[💻 PC]** **The sports widget as the user wants it on
+  the PC.** With the mouse over it only the match lights up, no longer
+  the big box of the whole matchday, which is no longer clickable. The
+  calendar icon at the top is gone: under the competition's name there is
+  "Today" (the same thing) with arrows on the left and right to move from
+  one matchday to another (with the mouse matchdays aren't dragged), and
+  on the right "Standings" and "Players" (in tennis "Ranking"), which open
+  the standings and the players in a wider box, where the team names fit.
+  In "Players" the complete goal and assist rankings: the top ten, and
+  "Show all" shows them all (in Serie A, on 11/11, 171 scorers and 150
+  assist makers; the first time it takes a few seconds, then the names
+  stay in memory). Nothing changes on the phone. Not yet tested by the
+  user
+- **[Project]** `PcRoundBar` in `SidebarSports.kt`; `CompetitionSheet` with
+  `initialTab`; on the PC `SportsApi.leaders` asks ESPN for `limit=500`
+  (up to 8 MB) and `parseLeaderRefs` keeps goals and assists above zero,
+  with the names in memory. Tests: `DesktopSportsWidgetTest` (the row
+  under the name, with the mouse over a match the matchday title doesn't
+  change, the arrows change matchday and come back, "Standings" opens the
+  standings) and in `SportsTest` the complete ranking without those at
+  zero
+
 ### ✏️ v0.153.51 — 11/11/2026 · 15:37 — On the PC "OPEN", "⋯" and "+" appear with the mouse, as in Notion
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1172 tests passed)*
 
