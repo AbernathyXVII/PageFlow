@@ -1126,6 +1126,26 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.153.59 — 12/11/2026 · 08:07 — The README and the Patch Notes in English, without personal data
+*(Claude Code on the PC; not yet tested by the user; phone not connected, APK ready to install; 1181 tests passed)*
+
+- **[Change]** **[📱 Mobile]** **[💻 PC]** **The Patch Notes in English**:
+  Settings → Patch Notes shows the whole changelog in English, whatever
+  language the app is set to (a translation for each language may come
+  later). The labels are now [New feature], [Change], [Removed], [Bug fix],
+  [Project], [Note] and 🔴 [To review]. Not yet tested by the user
+- **[Change]** **[📱 Mobile]** **[💻 PC]** **No personal data in the
+  changelog**: the entries that named the user's own databases and pages,
+  or the import of their own data, now tell the same changes in general
+  terms. No version was removed and the numbers didn't change
+- **[Project]** The README, the GitHub project page (`.github/README.md`)
+  and the Release notes are in English, and so are the commit messages from
+  now on; the code comments stay in Italian. The section is now
+  "## Changelog": `PatchNotesTask` in `app/build.gradle.kts` and the
+  `patchNotes` task in `desktop/build.gradle.kts` look for it.
+  `UNKNOWN_TIME` is "time not recorded", `REVIEW_TAG` is "[To review]", and
+  `PatchNotesTest` checks the English labels and platforms (🌍 All)
+
 ### ✏️ v0.153.58 — 11/11/2026 · 18:07 — Closed groups stay closed, and on the PC the six dots a bit further away
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1181 tests passed)*
 
