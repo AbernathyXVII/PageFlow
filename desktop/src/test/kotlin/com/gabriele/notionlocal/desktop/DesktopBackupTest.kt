@@ -4,6 +4,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import com.gabriele.notionlocal.data.AppDatabase
 import com.gabriele.notionlocal.data.DATABASE_VERSION
+import com.gabriele.notionlocal.data.PC_OLDEST_DATABASE_VERSION
 import com.gabriele.notionlocal.data.PageImageStore
 import com.gabriele.notionlocal.data.backup.BackupArchive
 import com.gabriele.notionlocal.data.backup.BackupException
@@ -112,11 +113,11 @@ class DesktopBackupTest {
         val old = File(phoneDir, "vecchio.db")
         BundledSQLiteDriver().open(old.path).use { db ->
             db.execSQL("CREATE TABLE t (x INTEGER)")
-            db.execSQL("PRAGMA user_version = ${DATABASE_VERSION - 1}")
+            db.execSQL("PRAGMA user_version = ${PC_OLDEST_DATABASE_VERSION - 1}")
         }
         val zip = File(phoneDir, "vecchio.zip")
         zip.outputStream().use {
-            BackupArchive.write(it, BackupManifest(createdAt = 1L, databaseVersion = DATABASE_VERSION - 1), old, File(phoneDir, "niente"), emptyMap())
+            BackupArchive.write(it, BackupManifest(createdAt = 1L, databaseVersion = PC_OLDEST_DATABASE_VERSION - 1), old, File(phoneDir, "niente"), emptyMap())
         }
         try {
             runBlocking { Backups.prepareRestore { zip.inputStream() } }

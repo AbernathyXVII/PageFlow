@@ -90,6 +90,8 @@ import com.gabriele.notionlocal.ui.i18n.NotebookStrings
 import com.gabriele.notionlocal.ui.i18n.Strings
 import com.gabriele.notionlocal.ui.i18n.HistoryStrings
 import com.gabriele.notionlocal.ui.i18n.WebClipStrings
+import com.gabriele.notionlocal.ui.i18n.CommentStrings
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import com.gabriele.notionlocal.ui.theme.DarkSheet
 import com.gabriele.notionlocal.ui.theme.DarkSurface
 import com.gabriele.notionlocal.ui.theme.FavoriteStar
@@ -205,7 +207,13 @@ fun PageOptionsSheet(
      * sito nella pagina, come OneNote Web Clipper. Null per i database e le
      * pagine nel cestino: allora la voce non c'è.
      */
-    onWebClipper: (() -> Unit)? = null
+    onWebClipper: (() -> Unit)? = null,
+    /**
+     * **"Add a comment"** (dal 30/11/2026, chiesto dall'utente, come su Notion): il campo per un commento sotto il
+     * titolo (vedi `PageComments`). Null nei peek, sui database dentro una pagina, sulla pagina principale di un
+     * Workspace e dove non si può scrivere: allora la voce non c'è.
+     */
+    onAddComment: (() -> Unit)? = null
 ) {
     // Anche la pagina principale di un altro Workspace (dal 24/11/2026): non si sposta e non si butta.
     val isRoot = page.isWorkspaceRoot
@@ -231,9 +239,11 @@ fun PageOptionsSheet(
                 modifier = Modifier.padding(bottom = 12.dp)
             )
 
-            if (onAddCover != null) {
+            if (onAddCover != null || onAddComment != null) {
                 OptionsGroup {
-                    OptionRow(icon = Icons.Filled.Image, label = EditorStrings.addCover, onClick = onAddCover)
+                    if (onAddCover != null) OptionRow(icon = Icons.Filled.Image, label = EditorStrings.addCover, onClick = onAddCover)
+                    if (onAddCover != null && onAddComment != null) HorizontalDivider()
+                    if (onAddComment != null) OptionRow(icon = Icons.Outlined.ChatBubbleOutline, label = CommentStrings.addComment, onClick = onAddComment)
                 }
                 Spacer(modifier = Modifier.size(12.dp))
             }

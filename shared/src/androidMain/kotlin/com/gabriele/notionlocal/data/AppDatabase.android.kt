@@ -841,6 +841,13 @@ private object PhoneMigrations {
      * `AutomationEntity`), vuota.
      */
     /** Il testo letto nelle foto, per la ricerca (dal 03/11/2026): vedi `ImageTextEntity`. */
+    /** I commenti delle pagine (dal 30/11/2026): vedi `PageEntity.commentsJson` e `MIGRATION_70_71_SQL`. */
+    private val MIGRATION_70_71 = object : Migration(70, 71) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(MIGRATION_70_71_SQL)
+        }
+    }
+
     private val MIGRATION_69_70 = object : Migration(69, 70) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL(
@@ -1056,6 +1063,7 @@ private object PhoneMigrations {
         MIGRATION_66_67,
         MIGRATION_67_68,
         MIGRATION_68_69,
-        MIGRATION_69_70
+        MIGRATION_69_70,
+        MIGRATION_70_71
     )
 }

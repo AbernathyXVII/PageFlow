@@ -1,6 +1,7 @@
 package com.gabriele.notionlocal.ui.screen
 
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import androidx.compose.runtime.snapshotFlow
 import kotlin.math.abs
 import kotlinx.coroutines.delay
@@ -27,84 +28,86 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import kotlinx.coroutines.launch
 
 // ---------------------------------------------------------------------------
-// **"Back" quando si è scesi molto** (dal 27/10/2026, chiesto dall'utente):
-// in una pagina qualsiasi, scendendo per più di un paio di schermate compare
-// in basso al centro lo stesso "Back" dell'indice (`LinkBackButton`), con la
-// freccia in su; toccandolo si torna in cima. "Ovviamente l'app deve capire
-// che, se vado manualmente verso l'alto, l'icona non deve apparire": conta
-// l'ultimo verso in cui il dito ha fatto scorrere la pagina, e salendo se ne
-// va. Mentre si scrive (tastiera aperta) non c'è: coprirebbe il testo.
+// **"Back" mentre si scorre** (dal 27/10/2026, chiesto dall'utente): in basso al
+// centro lo stesso "Back" dell'indice (`LinkBackButton`), con la freccia in su;
+// toccandolo si torna in cima. **Dal 30/11/2026** (chiesto dall'utente) compare
+// a ogni scorrimento, in giù o in su, anche di poco e anche in cima, e se ne va
+// un secondo dopo che la pagina si è fermata; prima solo scendendo, oltre una
+// schermata e mezza e i due terzi della pagina. Mentre si scrive (tastiera
+// aperta) non c'è: coprirebbe il testo.
 // ---------------------------------------------------------------------------
 
 const val BACK_TO_TOP_TAG = "backToTop"
 
-/** Da quante schermate sotto la cima compare. */
-const val BACK_TO_TOP_SCREENS = 1.5f
+/** Fermi da tanto (ms), il pulsante se ne va (dal 30/11/2026 un secondo, prima due). */
+const val BACK_TO_TOP_IDLE_MS = 1_000L
+
+/** Lo scorrimento deve essere almeno di tanto (px): un tremolio non conta. */
+private const val SCROLL_SLOP_PX = 1f
 
 /**
- * **E solo oltre i due terzi della pagina** (dal 13/11/2026, chiesto
- * dall'utente): il fondo di quello che si vede deve aver passato questa parte
- * della pagina, che in una pagina molto lunga è molto più giù.
- */
-const val BACK_TO_TOP_SHARE = 2f / 3f
-
-/** Fermi da tanto (ms), il pulsante se ne va (dal 13/11/2026, chiesto dall'utente: "dopo due secondi"). */
-const val BACK_TO_TOP_IDLE_MS = 2_000L
-
-/** Il dito deve muoversi almeno di tanto (px) per cambiare verso: un tremolio non conta. */
-private const val DIRECTION_SLOP_PX = 1f
-
-/**
- * Il verso in cui il dito sta facendo scorrere la pagina, e quanto si è
- * scesi. Lo scorrimento arriva da `connection`, messa sulla lista: lì passa
- * solo quello del dito (trascinamento e lancio), non quello che fa l'app da
- * sé — il cursore portato in vista, il salto di un collegamento.
+ * Quante volte la pagina è scorsa col dito, la rotella o il trackpad, e con lo
+ * slancio che ne segue. Lo scorrimento arriva da `connection`, messa sulla
+ * lista, e conta solo col dito sulla pagina o nel suo slancio; la rotella e il
+ * trackpad li vede `pointer`. Non conta quello che fa l'app da sé: il cursore
+ * portato in vista (la tastiera che si apre, una riga nuova in fondo), il salto
+ * di un collegamento, il "Back" stesso.
  */
 @Stable
-class BackToTop(private val list: LazyListState) {
-    private val sizes = ItemSizes()
-
-    /** L'ultimo verso del dito: true = si scende nella pagina. */
-    var goingDown by mutableStateOf(false)
-
-    /** Quante volte la pagina è scorsa col dito, la rotella o il trackpad: ogni volta il conto dei due secondi riparte. */
+class BackToTop {
     var moves by mutableIntStateOf(0)
 
-    val connection = object : NestedScrollConnection {
-        override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-            // Il dito che sale porta giù la pagina (y negativa), e viceversa.
-            if (available.y < -DIRECTION_SLOP_PX) goingDown = true
-            else if (available.y > DIRECTION_SLOP_PX) goingDown = false
-            if (abs(available.y) > DIRECTION_SLOP_PX) moves++
-            return Offset.Zero
+    /** Un dito sulla pagina. */
+    private var touching = false
+
+    /** Dentro lo slancio di uno scorrimento col dito: anche lui conta. */
+    private var flinging = false
+
+    /** Il dito che tocca e lascia la pagina, e la rotella (o il trackpad), che conta subito. */
+    val pointer: Modifier = Modifier.pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                when (event.type) {
+                    PointerEventType.Scroll -> if (abs(event.changes.firstOrNull()?.scrollDelta?.y ?: 0f) > 0f) moves++
+                    PointerEventType.Press, PointerEventType.Release -> touching = event.changes.any { it.pressed }
+                }
+            }
         }
     }
 
-    /**
-     * Lontano dalla cima: più di [BACK_TO_TOP_SCREENS] schermate, e col fondo di
-     * quello che si vede oltre [BACK_TO_TOP_SHARE] della pagina, con la stima
-     * della barretta (`ItemSizes`).
-     */
-    fun farFromTop(): Boolean {
-        val info = list.layoutInfo
-        val viewport = (info.viewportEndOffset - info.viewportStartOffset).toFloat()
-        if (viewport <= 0f || !list.canScrollBackward) return false
-        sizes.record(info)
-        val (scrolled, total) = sizes.extent(info.totalItemsCount, list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset)
-        return scrolled > viewport * BACK_TO_TOP_SCREENS && scrolled + viewport >= total * BACK_TO_TOP_SHARE
+    val connection = object : NestedScrollConnection {
+        override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+            if ((touching || flinging) && abs(available.y) > SCROLL_SLOP_PX) moves++
+            return Offset.Zero
+        }
+
+        override suspend fun onPreFling(available: Velocity): Velocity {
+            flinging = true
+            return Velocity.Zero
+        }
+
+        override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+            flinging = false
+            return Velocity.Zero
+        }
     }
 }
 
 @Composable
-fun rememberBackToTop(list: LazyListState): BackToTop = remember(list) { BackToTop(list) }
+fun rememberBackToTop(list: LazyListState): BackToTop = remember(list) { BackToTop() }
 
 /**
- * Il pulsante, quando serve: lontani dalla cima, l'ultimo movimento del dito
- * verso il basso, la tastiera chiusa e [allowed] (niente selezione della
- * pagina, niente "Back" di un collegamento, niente disegno).
+ * Il pulsante, mentre si scorre e per un secondo dopo; con la tastiera chiusa e
+ * [allowed] (niente selezione della pagina, niente "Back" di un collegamento,
+ * niente disegno).
  */
 @Composable
 fun BackToTopButton(state: BackToTop, list: LazyListState, allowed: Boolean, modifier: Modifier = Modifier) {
@@ -112,20 +115,19 @@ fun BackToTopButton(state: BackToTop, list: LazyListState, allowed: Boolean, mod
     val ime = WindowInsets.ime
     // Solo quando cambia sì/no: letta così la tastiera non ridisegna niente mentre sale.
     val keyboardOpen by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
-    val far by remember(state) { derivedStateOf { state.farFromTop() } }
     val scope = rememberCoroutineScope()
-    // Fermi da due secondi, se ne va; riscorrendo torna (dal 13/11/2026).
-    // Il conto si legge qui dentro, non nel disegno: a ogni passo il pulsante non si rifà.
-    var resting by remember(state) { mutableStateOf(false) }
+    // Il conto si legge qui dentro, non nel disegno: a ogni passo il pulsante non si rifà. Il primo valore è
+    // quello di quando la pagina si apre: lì non si è ancora scorso niente.
+    var scrolling by remember(state) { mutableStateOf(false) }
     LaunchedEffect(state) {
-        snapshotFlow { state.moves }.collectLatest {
-            resting = false
+        snapshotFlow { state.moves }.drop(1).collectLatest {
+            scrolling = true
             delay(BACK_TO_TOP_IDLE_MS)
-            resting = true
+            scrolling = false
         }
     }
     AnimatedVisibility(
-        visible = allowed && far && state.goingDown && !keyboardOpen && !resting,
+        visible = allowed && scrolling && !keyboardOpen,
         enter = fadeIn() + slideInVertically { it / 2 },
         exit = fadeOut() + slideOutVertically { it / 2 },
         modifier = modifier
@@ -134,7 +136,7 @@ fun BackToTopButton(state: BackToTop, list: LazyListState, allowed: Boolean, mod
             upward = true,
             tag = BACK_TO_TOP_TAG,
             onClick = {
-                state.goingDown = false
+                scrolling = false
                 scope.launch { list.animateScrollToItem(0) }
             }
         )

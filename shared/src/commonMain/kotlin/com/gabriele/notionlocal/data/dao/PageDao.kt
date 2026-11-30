@@ -262,4 +262,16 @@ interface PageDao {
     /** Il "Paragraph" di una pagina (vedi `PageParagraph`): come il correttore, la data resta. */
     @Query("UPDATE pages SET paragraphJson = :paragraphJson WHERE id = :pageId")
     suspend fun setParagraph(pageId: String, paragraphJson: String?)
+
+    /** Tutte le pagine, anche nel cestino, i template e le viste: vedi `measurePages`. */
+    @Query("SELECT * FROM pages")
+    suspend fun getAllPagesOnce(): List<PageEntity>
+
+    /** Le pagine (anche nel cestino) col "Paragraph" che contiene [marker]: vedi `PageRepository.deleteWorkspace`. */
+    @Query("SELECT * FROM pages WHERE paragraphJson LIKE '%' || :marker || '%'")
+    suspend fun getPagesWithParagraph(marker: String): List<PageEntity>
+
+    /** I commenti di una pagina (vedi `PageEntity.commentsJson`): la data cambia, così la sincronizzazione li porta. */
+    @Query("UPDATE pages SET commentsJson = :commentsJson, updatedAt = :now WHERE id = :pageId")
+    suspend fun setComments(pageId: String, commentsJson: String?, now: Long)
 }
