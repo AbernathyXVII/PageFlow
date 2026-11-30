@@ -115,6 +115,11 @@ data class PageParagraph(
     val workspace: Boolean? = null,
     val workspaceId: String? = null,
     /**
+     * **"Display as" della scheda di una vista** (dal 30/11/2026, chiesto dall'utente come su Notion): "TEXT" solo
+     * il nome, "ICON" solo l'icona del layout; null = tutti e due.
+     */
+    val viewTabDisplay: String? = null,
+    /**
      * **La copertina sul PC** (dal 13/11/2026, chiesto dall'utente: le
      * modifiche fatte sul PC non devono cambiarla sul telefono): l'altezza in
      * dp, scelta trascinandone il bordo di sotto, e ingrandimento e

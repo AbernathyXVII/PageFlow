@@ -872,7 +872,20 @@ object DbStrings {
     val columnSpoiler get() = t("Spoiler", "Spoiler", "Spoiler", "Spoiler", "Spoiler", "剧透", "스포일러", "ネタバレ")
     val cellSpoiler get() = t("Cell spoiler", "Spoiler delle celle", "Zellen-Spoiler", "Spoiler des cellules", "Spoiler de celdas", "单元格剧透", "셀 스포일러", "セルのネタバレ")
     val freezeFirstRow get() = t("Freeze Properties Row", "Blocca la riga delle proprietà", "Eigenschaftenzeile fixieren", "Figer la ligne des propriétés", "Fijar la fila de propiedades", "冻结属性行", "속성 행 고정", "プロパティ行を固定")
-    val editView get() = t("Edit view", "Modifica la vista", "Ansicht bearbeiten", "Modifier la vue", "Editar vista", "编辑视图", "보기 편집", "ビューを編集")
+    // Il menu della scheda di una vista sul PC (dal 30/11/2026).
+    val displayAs get() = t("Display as", "Mostra come", "Anzeigen als", "Afficher comme", "Mostrar como", "显示为", "표시 방식", "表示形式")
+    val textAndIcon get() = t("Text and icon", "Testo e icona", "Text und Symbol", "Texte et icône", "Texto e icono", "文字和图标", "텍스트와 아이콘", "テキストとアイコン")
+    val textOnly get() = t("Text only", "Solo testo", "Nur Text", "Texte seul", "Solo texto", "仅文字", "텍스트만", "テキストのみ")
+    val iconOnly get() = t("Icon only", "Solo icona", "Nur Symbol", "Icône seule", "Solo icono", "仅图标", "아이콘만", "アイコンのみ")
+    val onlyAppliesToYou get() = t("Only applies to you", "Vale solo per te", "Gilt nur für dich", "S'applique seulement à vous", "Solo se aplica a ti", "仅对你生效", "나에게만 적용", "自分にのみ適用")
+    val source get() = t("Source", "Sorgente", "Quelle", "Source", "Fuente", "来源", "소스", "ソース")
+    val addViewToSidebar get() = t("Add view to sidebar", "Aggiungi la vista alla barra laterale", "Ansicht zur Seitenleiste hinzufügen", "Ajouter la vue à la barre latérale", "Añadir la vista a la barra lateral", "将视图添加到侧边栏", "사이드바에 보기 추가", "ビューをサイドバーに追加")
+    val addedToSidebar get() = t("Added to the sidebar, at the bottom of the main menu", "Aggiunta alla barra laterale, in fondo al menu principale", "Zur Seitenleiste hinzugefügt, unten im Hauptmenü", "Ajoutée à la barre latérale, en bas du menu principal", "Añadida a la barra lateral, al final del menú principal", "已添加到侧边栏（主菜单底部）", "사이드바의 메인 메뉴 맨 아래에 추가됨", "サイドバーのメインメニューの最後に追加しました")
+    val alreadyInSidebar get() = t("It's already in the sidebar", "È già nella barra laterale", "Sie ist schon in der Seitenleiste", "Elle est déjà dans la barre latérale", "Ya está en la barra lateral", "已在侧边栏中", "이미 사이드바에 있습니다", "すでにサイドバーにあります")
+    val hideDataSourceTitles get() = t("Hide data source titles", "Nascondi i titoli della sorgente", "Titel der Datenquelle ausblenden", "Masquer les titres des sources", "Ocultar títulos de la fuente", "隐藏数据源标题", "데이터 소스 제목 숨기기", "データソースのタイトルを隠す")
+    val showDataSourceTitles get() = t("Show data source titles", "Mostra i titoli della sorgente", "Titel der Datenquelle anzeigen", "Afficher les titres des sources", "Mostrar títulos de la fuente", "显示数据源标题", "데이터 소스 제목 표시", "データソースのタイトルを表示")
+    val duplicateView get() = t("Duplicate view", "Duplica la vista", "Ansicht duplizieren", "Dupliquer la vue", "Duplicar vista", "复制视图", "보기 복제", "ビューを複製")
+    val editView get() =t("Edit view", "Modifica la vista", "Ansicht bearbeiten", "Modifier la vue", "Editar vista", "编辑视图", "보기 편집", "ビューを編集")
     val deleteView get() = t("Delete view", "Elimina la vista", "Ansicht löschen", "Supprimer la vue", "Eliminar vista", "删除视图", "보기 삭제", "ビューを削除")
     val deleteViewMessage get() = t(
         "The view goes away with its settings. The pages stay in the database.",

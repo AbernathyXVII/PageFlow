@@ -723,7 +723,8 @@ class PageRepository(private val db: AppDatabase) {
     private suspend fun nodeFor(page: PageEntity): PageTreeNode = PageTreeNode(
         pageId = page.id,
         rowId = null,
-        title = page.title,
+        // Una vista messa nella barra laterale ("Add view to sidebar", dal 30/11/2026): il database e il suo nome.
+        title = if (page.viewHostId != null && page.viewName != null) "${page.title} · ${page.viewName}" else page.title,
         emoji = page.icon,
         iconImage = page.iconImage,
         iconSymbol = page.iconSymbol,
@@ -3240,6 +3241,87 @@ class PageRepository(private val db: AppDatabase) {
         )
         pageDao.delete(next)
         true
+    }
+
+    /**
+     * **"Duplicate view"** (dal 30/11/2026, chiesto dall'utente come su Notion): una vista in più con tutte le
+     * impostazioni di [viewId] (layout, filtro, ordinamento, gruppi, colonne, calcoli, grafico…), col nome [name]
+     * (quello della vista con " (copy)"), e la si mette davanti. Anche della vista di partenza, che è il database stesso: le sue colonne
+     * nascoste, che lì sono le colonne, diventano la lista della vista. Restituisce l'id, o null.
+     */
+    suspend fun duplicateView(hostId: String, viewId: String, name: String): String? = db.withTransaction {
+        val host = pageDao.getById(hostId)?.takeIf { it.isDatabase } ?: return@withTransaction null
+        val source = pageDao.getById(viewId) ?: return@withTransaction null
+        val own = host.sourceDatabaseId ?: host.id
+        val hidden = if (viewId == host.id && host.sourceDatabaseId == null) {
+            db.databaseDao().getColumnsForPageOnce(host.id).filter { it.hidden }.joinToString(",") { it.id }.ifEmpty { null }
+        } else {
+            source.viewHiddenColumnIds
+        }
+        val now = System.currentTimeMillis()
+        val copy = source.copy(
+            id = UUID.randomUUID().toString(),
+            title = host.title,
+            sourceDatabaseId = if (viewId == host.id) own else source.sourceDatabaseId,
+            viewHostId = host.id,
+            viewName = name.trim().ifEmpty { null },
+            viewHiddenColumnIds = hidden,
+            activeViewId = null,
+            isFavorite = false,
+            favoritedAt = null,
+            commentsJson = null,
+            orderIndex = (pageDao.getViewsOnce(hostId).maxOfOrNull { it.orderIndex } ?: -1) + 1,
+            createdAt = now,
+            updatedAt = now
+        )
+        pageDao.insert(copy)
+        pageDao.setActiveView(host.id, copy.id)
+        copy.id
+    }
+
+    /**
+     * **"Source" di una vista** (dal 30/11/2026): le righe di un altro database ([sourceId]), o di nuovo quelle del
+     * suo. Le impostazioni ripartono da zero, come per una vista nuova: filtri, ordinamenti e gruppi parlavano delle
+     * colonne dell'altro database. Restano nome e layout. Solo per le viste in più: la vista di partenza è il
+     * database.
+     */
+    suspend fun setViewSource(viewId: String, sourceId: String) = db.withTransaction {
+        val view = pageDao.getById(viewId)?.takeIf { it.viewHostId != null } ?: return@withTransaction
+        val source = pageDao.getById(sourceId)?.takeIf { it.isDatabase && it.trashedAt == null } ?: return@withTransaction
+        if (view.sourceDatabaseId == source.id) return@withTransaction
+        pageDao.update(
+            PageEntity(
+                id = view.id,
+                title = view.title,
+                isDatabase = true,
+                sourceDatabaseId = source.sourceDatabaseId ?: source.id,
+                viewHostId = view.viewHostId,
+                viewName = view.viewName,
+                databaseLayout = view.databaseLayout,
+                paragraphJson = view.paragraphJson,
+                orderIndex = view.orderIndex,
+                createdAt = view.createdAt,
+                updatedAt = System.currentTimeMillis()
+            )
+        )
+    }
+
+    /** "Display as" della scheda di una vista (dal 30/11/2026): vedi `PageParagraph.viewTabDisplay`. */
+    suspend fun setViewTabDisplay(viewId: String, display: String?) {
+        val page = pageDao.getById(viewId) ?: return
+        pageDao.setParagraph(viewId, PageParagraph.encode(PageParagraph.parse(page.paragraphJson).copy(viewTabDisplay = display)))
+    }
+
+    /**
+     * **"Add view to sidebar"** (dal 30/11/2026, chiesto dall'utente): un collegamento alla vista in fondo al menu
+     * principale del Workspace aperto, che nella barra laterale è l'albero. Aperta da lì, è la vista da sola, coi
+     * suoi layout e impostazioni. Falso se c'era già.
+     */
+    suspend fun addViewToSidebar(viewId: String): Boolean {
+        val home = validHomeId()
+        if (blockDao.getBlocksLinkingTo(viewId).any { it.pageId == home }) return false
+        appendLink(home, viewId, isDatabase = false)
+        return true
     }
 
     /** Toglie una vista in più; se era davanti, torna quella del database. */
