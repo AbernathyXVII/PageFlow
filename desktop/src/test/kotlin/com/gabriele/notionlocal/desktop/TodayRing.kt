@@ -15,7 +15,8 @@ fun todayRing(bitmap: Bitmap, fromY: Int): Triple<Int, Int, Int>? {
     for (y in fromY until bitmap.height) {
         for (x in 0 until bitmap.width) {
             if (!bright(x, y)) continue
-            for (diameter in 16..26) {
+            // Fino a 40: a densità 1 il cerchio è di 36 (01/12/2026: attorno a un "1" solo non si trovava).
+            for (diameter in 16..40) {
                 val r = diameter / 2
                 val cx = x + r
                 // I lati, la cima e il fondo; e dentro, a metà raggio sopra e sotto il centro, niente (non un numero pieno).

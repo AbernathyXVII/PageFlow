@@ -2729,7 +2729,8 @@ private fun TableLayout(
     // quanto il suo contenuto, quindi si misurano tutte.
     val widen = cellOverflow == CellOverflow.WIDEN
     val fitKeys = if (widen) shownColumns.mapTo(mutableSetOf(NAME_COLUMN_KEY)) { it.id } else fitColumns
-    val fitted = fitWidths(state, shownColumns, fitKeys, calculations, calculationSubRows)
+    val fitRows = remember(state, groupLevels) { openGroupRows(state, groupLevels) }
+    val fitted = fitWidths(state, shownColumns, fitKeys, calculations, calculationSubRows, fitRows)
     // Se c'è almeno una sotto-riga, ogni nome lascia il posto della freccia:
     // così i nomi restano in colonna, con o senza sotto-righe.
     val treeShown = hasSubRows(state.rows)
@@ -3164,7 +3165,9 @@ private fun fitWidths(
     keys: Set<String>,
     /** Anche il calcolo in fondo alla colonna sta nella colonna: si legge tutto anche lui. */
     calculations: Map<String, Calculation> = emptyMap(),
-    subRowKeys: Set<String> = emptySet()
+    subRowKeys: Set<String> = emptySet(),
+    /** Le righe da misurare: quelle che si vedono (vedi [openGroupRows]). */
+    rows: List<DatabaseRowEntity> = state.rows
 ): Map<String, Dp> {
     val measurer = rememberTextMeasurer()
     val typography = MaterialTheme.typography
@@ -3175,7 +3178,7 @@ private fun fitWidths(
     val related = LocalRelated.current
     val nameLabel = nameColumnLabel()
     val nameIconHidden = LocalPropertyIcons.current?.nameHidden == true
-    return remember(state, columns, keys, calculations, subRowKeys, typography, density, simple, icons, linkedPages, related, nameLabel, nameIconHidden) {
+    return remember(state, columns, keys, calculations, subRowKeys, rows, typography, density, simple, icons, linkedPages, related, nameLabel, nameIconHidden) {
         if (keys.isEmpty()) return@remember emptyMap()
         val measure: (String, ComposeTextStyle) -> Dp = { text, style ->
             if (text.isEmpty()) {
@@ -3196,7 +3199,7 @@ private fun fitWidths(
                     fitClamp(calculationWidth(it, nameCalculationText(it, rowsForCalculation(state.rows, NAME_CALCULATION_KEY in subRowKeys))))
                 } ?: 0.dp
                 // Le sotto-righe rientrano, e con l'albero ogni nome ha il posto della freccia.
-                val tree = rowTree(state.rows)
+                val tree = rowTree(rows)
                 val depths = tree.associate { it.row.id to it.depth }
                 val slot = if (hasSubRows(state.rows)) SUB_ROW_ARROW_SLOT + 4.dp else 0.dp
                 val names = nameFitWidth(tree.map { it.row }, simple, icons.keys, typography, measure, nameLabel, nameIconHidden) { row ->
@@ -3208,7 +3211,7 @@ private fun fitWidths(
                 // L'icona e il suo spazio, se non è nascosta ("Hide icon").
                 val icon = if (column.hideIcon) 0.dp else 16.dp + 8.dp
                 val header = 12.dp + icon + measure(DbStrings.columnName(column.name), typography.labelLarge) + 12.dp
-                val cells = state.rows.maxOfOrNull { row ->
+                val cells = rows.maxOfOrNull { row ->
                     cellFitWidth(
                         column, row, state.cellValues[row.id to column.id].orEmpty(), typography, measure,
                         pageTitle = { linkedPages[it]?.title },
@@ -3222,6 +3225,25 @@ private fun fitWidths(
                 put(column.id, fitClamp(maxOf(header, cells, calc)))
             }
         }
+    }
+}
+
+/**
+ * **Le righe che si vedono**, per "Fit to content": non quelle dei gruppi chiusi (01/12/2026, trovato
+ * dall'utente: una riga del gruppo "Checked", chiuso, con l'ora e la campanella teneva larga una colonna
+ * di date).
+ */
+fun openGroupRows(
+    state: DatabaseTableState,
+    levels: List<GroupLevel>,
+    rows: List<DatabaseRowEntity> = state.rows,
+    depth: Int = 0,
+    path: List<String> = emptyList()
+): List<DatabaseRowEntity> {
+    val level = levels.getOrNull(depth) ?: return rows
+    return buildLevelGroups(state, level, rows).flatMap { group ->
+        val keys = path + group.key
+        if (keys.joinToString(SUB_GROUP_KEY_SEPARATOR) in level.collapsed) emptyList() else openGroupRows(state, levels, group.rows, depth + 1, keys)
     }
 }
 

@@ -1126,6 +1126,15 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🔧 v0.156.20.1 — 01/12/2026 · 00:22 — "Fit to content" measures only the rows you see
+*(Claude Code on the PC; not yet tested by the user; not installed on the phone, which was disconnected; 1424 tests passed)*
+
+- **[Bug fix]** **[📱 Mobile · 💻 PC]** **"Fit to content" leaves out the rows of closed groups**: a
+  column was as wide as a cell nobody could see, in a group closed with its
+  arrow; opening the group widens the column again if a cell there needs it
+- **[Project]** `openGroupRows`, given to `fitWidths` by `TableLayout`
+  (also for "Widen the column"). Test: `GroupOrderTest`
+
 ### ✏️ v0.156.20 — 30/11/2026 · 22:27 — The menu of a view tab, as in Notion
 *(Claude Code on the PC; not yet tested by the user; not installed on the phone, which was disconnected; 1423 tests passed)*
 
