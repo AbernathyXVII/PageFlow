@@ -1126,6 +1126,18 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.18 — 30/11/2026 · 17:44 — A × in the Table of contents takes the flag away
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1417 tests passed)*
+
+- **[Change]** **[📱 Mobile]** **[💻 PC]** **A × next to each name of the
+  Table of contents on the right of a page**: it takes the flag away from
+  its line, wherever it is, and the name leaves the list. On the PC it shows
+  with the mouse over the name, on the phone always. The flags were on lines
+  further down the page, not on the lines with the same names in a list at
+  its top, and the right click on those offered to flag them
+- **[Project]** `PageContentsRail(onUnflag)`, with `UnflagButton`; null on a
+  locked page. Test: `DesktopPageContentsTest`
+
 ### 🔧 v0.156.17.1 — 30/11/2026 · 17:07 — Notifications arriving from the other device ring on time
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1416 tests passed)*
 

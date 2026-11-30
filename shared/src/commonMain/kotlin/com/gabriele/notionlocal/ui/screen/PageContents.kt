@@ -5,6 +5,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
@@ -52,13 +58,19 @@ fun PageContentsRail(
     targets: List<LinkTarget>,
     current: String?,
     onJump: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /**
+     * **La × che toglie il Flag dall'indice** (dal 30/11/2026, chiesto dall'utente, che non trovava la riga
+     * segnata: i nomi dell'indice possono stare anche in un elenco in cima alla pagina, che però non è segnato).
+     * Null in una pagina bloccata.
+     */
+    onUnflag: ((String) -> Unit)? = null
 ) {
     var open by remember { mutableStateOf(false) }
     val dim = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
     val bright = MaterialTheme.colorScheme.onSurface
     if (!isPc) {
-        PhoneContents(targets, current, onJump, dim, bright, modifier)
+        PhoneContents(targets, current, onJump, onUnflag, dim, bright, modifier)
         return
     }
     Box(
@@ -99,20 +111,41 @@ fun PageContentsRail(
             ) {
                 Column(modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()).padding(vertical = 6.dp)) {
                     targets.forEach { target ->
-                        Text(
-                            text = target.label.ifBlank { "—" },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (target.blockId == current) bright else MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                        var hovered by remember { mutableStateOf(false) }
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .pointerInput(Unit) {
+                                    awaitPointerEventScope {
+                                        while (true) {
+                                            when (awaitPointerEvent().type) {
+                                                PointerEventType.Enter -> hovered = true
+                                                PointerEventType.Exit -> hovered = false
+                                                else -> {}
+                                            }
+                                        }
+                                    }
+                                }
                                 .clickable {
                                     open = false
                                     onJump(target.blockId)
                                 }
-                                .padding(start = (12 + 12 * target.level.coerceIn(0, 3)).dp, end = 12.dp, top = 5.dp, bottom = 5.dp)
-                        )
+                                .padding(start = (12 + 12 * target.level.coerceIn(0, 3)).dp, end = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = target.label.ifBlank { "—" },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (target.blockId == current) bright else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f).padding(vertical = 5.dp)
+                            )
+                            // Il posto c'è sempre: comparendo col mouse la × non sposta il nome.
+                            Box(modifier = Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+                                if (onUnflag != null && hovered) UnflagButton { onUnflag(target.blockId) }
+                            }
+                        }
                     }
                 }
             }
@@ -127,6 +160,7 @@ private fun PhoneContents(
     targets: List<LinkTarget>,
     current: String?,
     onJump: (String) -> Unit,
+    onUnflag: ((String) -> Unit)?,
     dim: Color,
     bright: Color,
     modifier: Modifier
@@ -159,23 +193,45 @@ private fun PhoneContents(
             )
             Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
                 targets.forEach { target ->
-                    Text(
-                        text = target.label.ifBlank { "—" },
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = if (target.blockId == current) bright else MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
                                 open = false
                                 onJump(target.blockId)
                             }
-                            .padding(start = (16 + 16 * target.level.coerceIn(0, 3)).dp, end = 16.dp, top = 12.dp, bottom = 12.dp)
-                    )
+                            .padding(start = (16 + 16 * target.level.coerceIn(0, 3)).dp, end = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = target.label.ifBlank { "—" },
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = if (target.blockId == current) bright else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f).padding(vertical = 12.dp)
+                        )
+                        if (onUnflag != null) UnflagButton { onUnflag(target.blockId) }
+                    }
                 }
             }
         }
+    }
+}
+
+/** La × di una voce dell'indice: toglie il Flag alla sua riga, che esce dall'indice. */
+@Composable
+private fun UnflagButton(onClick: () -> Unit) {
+    Box(
+        modifier = Modifier.size(if (isPc) 22.dp else 40.dp).clip(RoundedCornerShape(4.dp)).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            Icons.Filled.Close,
+            contentDescription = EditorStrings.unflagForContents,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(if (isPc) 14.dp else 20.dp)
+        )
     }
 }
 

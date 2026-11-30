@@ -41,6 +41,10 @@ import org.jetbrains.skia.Image
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
 import org.junit.Before
 import org.junit.Test
 import java.io.File
@@ -155,6 +159,78 @@ class DesktopPageContentsTest {
             }
             frames(10)
             assertEquals("in fondo la terza", listOf(false, false, true), dashes(shot("contents_end")).map { it.second })
+        } finally {
+            onWindowThread { scene.close() }
+        }
+    }
+
+    /**
+     * **La × dell'indice toglie il Flag** (30/11/2026, chiesto dall'utente, che non trovava la riga segnata):
+     * col mouse sopra un nome compare la ×, e il clic toglie il Flag alla sua riga, dovunque stia.
+     */
+    @Test
+    fun theCrossInTheListRemovesTheFlag() {
+        val factory = ViewModelFactory(context)
+        val viewModel = factory.create(PageEditorViewModel::class, CreationExtras.Empty)
+        val owner = ScreenOwner()
+        fun <T> onWindowThread(block: () -> T): T = runBlocking(Dispatchers.Main) { block() }
+        val scene = onWindowThread {
+            ImageComposeScene(width = 1000, height = 700, density = Density(1f)) {
+                CompositionLocalProvider(LocalPlatformContext provides context, LocalLifecycleOwner provides owner, LocalViewModelStoreOwner provides owner) {
+                    NotionLocalTheme {
+                        Box(Modifier.fillMaxSize()) {
+                            PageEditorScreen(
+                                pageId = "lunga", factory = factory, onBack = {}, onOpenSearch = {}, onOpenUpdates = {},
+                                onNavigateToPage = {}, onNavigateToDatabase = {}, viewModel = viewModel
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        var time = 0L
+        fun frames(count: Int) = repeat(count) {
+            onWindowThread { scene.render(time) }
+            time += 100_000_000L
+            Thread.sleep(30)
+        }
+        fun mouse(type: PointerEventType, at: Offset, pressed: Boolean = false, button: PointerButton? = null) = onWindowThread {
+            scene.sendPointerEvent(type, at, type = PointerType.Mouse, buttons = if (pressed) PointerButtons(isPrimaryPressed = true) else PointerButtons(), button = button)
+        }
+        fun node(label: String): androidx.compose.ui.geometry.Rect? = onWindowThread {
+            scene.semanticsOwners.flatMap { it.getAllSemanticsNodes(mergingEnabled = false) }.firstOrNull { node ->
+                (node.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }
+                    ?: node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString("")) == label
+            }?.boundsInRoot
+        }
+        fun flagged() = runBlocking {
+            AppDatabase.getInstance(context).blockDao().getBlocksForPageOnce("lunga").filter { "tocFlag\":true" in it.attrsJson }.map { it.id }.sorted()
+        }
+        try {
+            frames(50)
+            // Col mouse sopra le lineette si apre l'elenco; sopra "Secondo punto" compare la sua ×.
+            val picture = onWindowThread { Bitmap.makeFromImage(scene.render(time)) }
+            val railY = (100 until 400).first { y -> (950 until 990).count { x -> ((picture.getColor(x, y) shr 16) and 0xFF) > 60 } >= 8 }
+            mouse(PointerEventType.Move, Offset(975f, railY.toFloat()))
+            frames(5)
+            val second = node("Secondo punto") ?: throw AssertionError("l'elenco non si è aperto")
+            mouse(PointerEventType.Move, second.center)
+            frames(5)
+            assertNull("una × sola, quella del nome col mouse sopra", node("Remove flag (for Table of contents)")?.takeIf { it.center.y !in second.top..second.bottom })
+            val cross = node("Remove flag (for Table of contents)") ?: throw AssertionError("manca la ×")
+            File("build/desktop-screenshots").mkdirs()
+            File("build/desktop-screenshots", "contents_unflag.png").writeBytes(
+                Image.makeFromBitmap(onWindowThread { Bitmap.makeFromImage(scene.render(time)) }).encodeToData(EncodedImageFormat.PNG)!!.bytes
+            )
+            mouse(PointerEventType.Move, cross.center)
+            mouse(PointerEventType.Press, cross.center, pressed = true, button = PointerButton.Primary)
+            mouse(PointerEventType.Release, cross.center, button = PointerButton.Primary)
+            val end = System.currentTimeMillis() + 5_000
+            while (System.currentTimeMillis() < end && "r40" in flagged()) Thread.sleep(50)
+            assertEquals("la riga del secondo punto non è più segnata", listOf("r5", "r75"), flagged())
+            frames(10)
+            assertNull("e il suo nome se n'è andato dall'indice", node("Secondo punto"))
+            assertTrue("gli altri restano", node("Primo punto") != null && node("Terzo punto") != null)
         } finally {
             onWindowThread { scene.close() }
         }

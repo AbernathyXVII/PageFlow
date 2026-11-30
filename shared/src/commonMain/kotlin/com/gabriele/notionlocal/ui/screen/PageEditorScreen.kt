@@ -3515,7 +3515,11 @@ private fun PageEditorContent(
                         targets = contents,
                         current = current,
                         onJump = jumpToBlock,
-                        modifier = Modifier.align(Alignment.TopEnd).padding(top = railTop + 96.dp, end = 14.dp)
+                        modifier = Modifier.align(Alignment.TopEnd).padding(top = railTop + 96.dp, end = 14.dp),
+                        // La × dell'indice (dal 30/11/2026): toglie il Flag alla riga, dovunque stia nella pagina.
+                        onUnflag = if (readOnlyPage) null else { id ->
+                            viewModel.blocks.value.find { it.id == id }?.let { viewModel.setTocFlag(it, false) }
+                        }
                     )
                 }
             }
