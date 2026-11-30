@@ -14,6 +14,16 @@ import com.gabriele.notionlocal.data.measurePages
 import com.gabriele.notionlocal.data.repository.PageRepository
 import com.gabriele.notionlocal.data.settings.AppSettings
 import com.gabriele.notionlocal.platform.DesktopContext
+import com.gabriele.notionlocal.platform.LocalPlatformContext
+import com.gabriele.notionlocal.ui.screen.PageSizesDialog
+import com.gabriele.notionlocal.ui.theme.NotionLocalTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.Density
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -29,6 +39,7 @@ import java.nio.file.Files
 /**
  * **Eliminare un Workspace e il peso delle pagine** (30/11/2026, chiesto dall'utente).
  */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class, androidx.compose.ui.InternalComposeUiApi::class)
 class DesktopWorkspacesAndSizesTest {
     private val dir: File = Files.createTempDirectory("pageflow-workspaces").toFile()
     private val context = DesktopContext(dir)
@@ -101,5 +112,32 @@ class DesktopWorkspacesAndSizesTest {
         val small = sizes.single { it.page.id == "piccola" }
         assertEquals(0L, small.fileBytes)
         assertTrue("il testo, in byte: ${small.dataBytes}", small.dataBytes >= """[{"text":"ciao"}]""".length)
+
+        // La finestra di Settings si apre e mostra le pagine (30/11/2026, trovato dall'utente: sul PC si bloccava,
+        // "Asking for intrinsic measurements of SubcomposeLayout layouts is not supported").
+        val scene = runBlocking(Dispatchers.Main) {
+            ImageComposeScene(width = 900, height = 800, density = Density(1f)) {
+                CompositionLocalProvider(LocalPlatformContext provides context) {
+                    NotionLocalTheme { PageSizesDialog(onDismiss = {}) }
+                }
+            }
+        }
+        try {
+            var labels = emptyList<String>()
+            // Il conto si fa fuori dal disegno: con tutti i test insieme, sul PC carico, può metterci un po'.
+            val end = System.currentTimeMillis() + 30_000
+            while (System.currentTimeMillis() < end && "Grande" !in labels) {
+                labels = runBlocking(Dispatchers.Main) {
+                    scene.render(System.nanoTime())
+                    scene.semanticsOwners.flatMap { it.getAllSemanticsNodes(mergingEnabled = false) }
+                        .mapNotNull { it.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { t -> t.text } }
+                }
+                Thread.sleep(50)
+            }
+            assertTrue("le pagine nella finestra: $labels", "Grande" in labels && "Piccola" in labels)
+            assertTrue("e il loro peso: $labels", labels.any { it.endsWith("KB") || it.endsWith("B") })
+        } finally {
+            runBlocking(Dispatchers.Main) { scene.close() }
+        }
     }
 }
