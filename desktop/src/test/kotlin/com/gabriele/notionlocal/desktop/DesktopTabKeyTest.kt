@@ -15,6 +15,7 @@ import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -220,6 +221,120 @@ class DesktopTabKeyTest {
             assertEquals("Se\tcondo", text("b2"))
             assertEquals(0, block("b2").indentLevel)
             shot("tab_list")
+        } finally {
+            onWindowThread { scene.close() }
+        }
+    }
+
+    /**
+     * **Tab su più blocchi** (26/11/2026, chiesto dall'utente: "Vorrei essere in grado di indentare più blocchi se
+     * ne seleziono più di uno"): col testo selezionato su più righe Tab le sposta tutte a destra e Maiusc+Tab le
+     * riporta; lo stesso coi blocchi scelti con Ctrl+clic, che restano scelti.
+     */
+    @Test
+    fun tabMovesAllTheChosenLines() {
+        val factory = ViewModelFactory(context)
+        val viewModel = factory.create(PageEditorViewModel::class, CreationExtras.Empty)
+        val owner = ScreenOwner()
+        fun <T> onWindowThread(block: () -> T): T = runBlocking(Dispatchers.Main) { block() }
+        val scene = onWindowThread {
+            ImageComposeScene(width = 900, height = 700, density = Density(1f)) {
+                CompositionLocalProvider(LocalPlatformContext provides context, LocalLifecycleOwner provides owner, LocalViewModelStoreOwner provides owner) {
+                    NotionLocalTheme {
+                        Box(Modifier.fillMaxSize()) {
+                            PageEditorScreen(
+                                pageId = "tab", factory = factory, onBack = {}, onOpenSearch = {}, onOpenUpdates = {},
+                                onNavigateToPage = {}, onNavigateToDatabase = {}, viewModel = viewModel
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        var time = 0L
+        fun frames(count: Int) = repeat(count) {
+            onWindowThread { scene.render(time) }
+            time += 100_000_000L
+            Thread.sleep(30)
+        }
+        fun picture(): Bitmap = onWindowThread { Bitmap.makeFromImage(scene.render(time)) }
+        fun key(k: Key, shift: Boolean = false) {
+            onWindowThread {
+                scene.sendKeyEvent(KeyEvent(k, KeyEventType.KeyDown, isShiftPressed = shift))
+                scene.sendKeyEvent(KeyEvent(k, KeyEventType.KeyUp, isShiftPressed = shift))
+            }
+            frames(6)
+        }
+        fun click(at: Offset, ctrl: Boolean = false) {
+            val modifiers = PointerKeyboardModifiers(isCtrlPressed = ctrl)
+            onWindowThread {
+                scene.sendPointerEvent(PointerEventType.Move, at, type = PointerType.Mouse, keyboardModifiers = modifiers)
+                scene.sendPointerEvent(PointerEventType.Press, at, type = PointerType.Mouse, buttons = PointerButtons(isPrimaryPressed = true), keyboardModifiers = modifiers, button = PointerButton.Primary)
+                scene.sendPointerEvent(PointerEventType.Release, at, type = PointerType.Mouse, buttons = PointerButtons(), keyboardModifiers = modifiers, button = PointerButton.Primary)
+            }
+            frames(5)
+        }
+        fun bright(c: Int) = ((c shr 16) and 0xFF) > 150 && ((c shr 8) and 0xFF) > 150 && (c and 0xFF) > 150
+        fun bands(bitmap: Bitmap): List<IntRange> {
+            val rows = (60 until bitmap.height).filter { y -> (40 until 800).any { x -> bright(bitmap.getColor(x, y)) } }
+            val result = ArrayList<IntRange>()
+            for (y in rows) {
+                val last = result.lastOrNull()
+                if (last != null && y <= last.last + 3) result[result.lastIndex] = last.first..y else result += y..y
+            }
+            return result
+        }
+        fun levels() = listOf("p1", "p2", "b1", "b2").map { block(it).indentLevel }
+        fun waitLevels(what: String, wanted: List<Int>) {
+            val end = System.currentTimeMillis() + 5_000
+            while (System.currentTimeMillis() < end && levels() != wanted) Thread.sleep(50)
+            frames(6)
+            assertEquals(what, wanted, levels())
+        }
+        try {
+            frames(40)
+            val lines = bands(picture())
+            assertEquals("righe: $lines", 6, lines.size)
+            fun center(band: IntRange) = (band.first + band.last) / 2f
+
+            // Il testo selezionato da "A" alla prima lettera di "AB" (le righe di testo stanno in un campo, le voci
+            // dell'elenco in un altro): Tab le sposta tutte e due, non le voci; nel testo non va nessun Tab.
+            click(Offset(400f, center(lines[2])))
+            key(Key.MoveHome)
+            key(Key.MoveEnd, shift = true)
+            key(Key.DirectionRight, shift = true)
+            key(Key.DirectionRight, shift = true)
+            key(Key.Tab)
+            waitLevels("Tab sulle due righe selezionate", listOf(1, 1, 0, 0))
+            assertEquals("il testo resta com'era", listOf("A", "AB", "Primo", "Secondo"), listOf("p1", "p2", "b1", "b2").map(::text))
+            File("build/desktop-screenshots").mkdirs()
+            File("build/desktop-screenshots", "tab_many.png").writeBytes(org.jetbrains.skia.Image.makeFromBitmap(picture()).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+            key(Key.Tab, shift = true)
+            waitLevels("Maiusc+Tab le riporta", listOf(0, 0, 0, 0))
+
+            // Maiusc+giù fino ai blocchi interi, da "A" a "Primo" (testo ed elenco insieme): Tab li sposta tutti e tre.
+            val again = bands(picture())
+            click(Offset(400f, center(again[2])))
+            key(Key.MoveHome)
+            key(Key.DirectionDown, shift = true)
+            key(Key.DirectionDown, shift = true)
+            key(Key.DirectionDown, shift = true)
+            key(Key.Tab)
+            waitLevels("Tab sui tre blocchi scelti", listOf(1, 1, 1, 0))
+            key(Key.Tab, shift = true)
+            waitLevels("Maiusc+Tab li riporta", listOf(0, 0, 0, 0))
+            key(Key.Escape)
+
+            // I blocchi scelti con Ctrl+clic ("AB" e "Secondo"): Tab due volte, poi Maiusc+Tab.
+            val now = bands(picture())
+            click(Offset(100f, center(now[3])), ctrl = true)
+            click(Offset(100f, center(now[5])), ctrl = true)
+            key(Key.Tab)
+            waitLevels("Tab sui blocchi scelti", listOf(0, 1, 0, 1))
+            key(Key.Tab)
+            waitLevels("restano scelti: un altro Tab", listOf(0, 2, 0, 2))
+            key(Key.Tab, shift = true)
+            waitLevels("Maiusc+Tab", listOf(0, 1, 0, 1))
         } finally {
             onWindowThread { scene.close() }
         }

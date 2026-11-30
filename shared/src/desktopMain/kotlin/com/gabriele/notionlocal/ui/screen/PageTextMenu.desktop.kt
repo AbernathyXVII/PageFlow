@@ -22,6 +22,8 @@ import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalClipboardManager
+import com.gabriele.notionlocal.ui.navigation.pasteModeOf
 
 /**
  * Sul PC il campo di testo apre il suo menu del tasto destro da
@@ -47,6 +49,7 @@ private class PageTextContextMenu(private val host: PageTextMenuHost) : TextCont
     @Composable
     override fun Area(textManager: TextContextMenu.TextManager, state: ContextMenuState, content: @Composable () -> Unit) {
         val manager by rememberUpdatedState(textManager)
+        val clipboard = LocalClipboardManager.current as? LinkClipboard
         val where = remember { arrayOfNulls<LayoutCoordinates>(1) }
         val edit = remember {
             fun run(action: () -> TextContextMenu.Action?) {
@@ -76,10 +79,16 @@ private class PageTextContextMenu(private val host: PageTextMenuHost) : TextCont
                 .onPreviewKeyEvent {
                     if (it.key == Key.Escape && it.type == KeyEventType.KeyDown && host.isOpen()) {
                         host.close()
-                        true
-                    } else {
-                        false
+                        return@onPreviewKeyEvent true
                     }
+                    // **Ctrl+Maiusc+V** incolla con la formattazione di dove arriva (dal 26/11/2026, chiesto
+                    // dall'utente), come "Match Destination Formatting" del menu; e così i tasti dati a un incolla in
+                    // "Custom shortcuts". La stessa strada del menu: il modo, poi l'incolla vero del campo.
+                    val mode = pasteModeOf(it) ?: return@onPreviewKeyEvent false
+                    if (manager.paste?.enabled != true) return@onPreviewKeyEvent false
+                    clipboard?.nextPasteMode = mode
+                    edit.paste()
+                    true
                 }
         ) {
             content()
