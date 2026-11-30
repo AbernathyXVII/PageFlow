@@ -48,6 +48,7 @@ object NoteAlarms {
     /** Fin dove guardare avanti: le ripetizioni vanno contate, e senza un limite sarebbero infinite. */
     private const val HORIZON_MS = 3L * 366 * 24 * 60 * 60 * 1000L
     private const val DEBOUNCE_MS = 400L
+    private const val RETRY_MS = 60_000L
 
     private lateinit var appContext: Context
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -81,10 +82,11 @@ object NoteAlarms {
         val app = context.applicationContext
         val now = System.currentTimeMillis()
         val deliveredUpTo = deliveredUpTo(app, now)
+        // Se il database non si legge, ci si riprova fra un minuto invece di restare senza sveglia.
         val nextReminder = runCatching {
             loadReminders(AppDatabase.getInstance(app), AppSettings.zoneId, deliveredUpTo, now + HORIZON_MS, words())
                 .minOfOrNull { it.at }
-        }.getOrNull()
+        }.getOrElse { now + RETRY_MS }
         val nextWidget = WidgetStore.nextEnd()
         // Le automazioni a orario dei database (dal 03/11/2026): vedi `Automations`.
         val nextAutomation = Automations.nextAt(app)
@@ -114,9 +116,11 @@ object NoteAlarms {
         val app = context.applicationContext
         val now = System.currentTimeMillis()
         val from = deliveredUpTo(app, now)
+        // **Un errore non le dà per mandate** (dal 30/11/2026): prima si andava avanti lo stesso e le notifiche di
+        // quel momento non arrivavano più. Così restano da mandare, e la sveglia ci riprova (vedi `rescheduleNow`).
         val due = runCatching {
             loadReminders(AppDatabase.getInstance(app), AppSettings.zoneId, from, now, words())
-        }.getOrDefault(emptyList())
+        }.getOrElse { return }
             .filter { now - it.at <= MISSED_WINDOW_MS }
             .sortedBy { it.at }
         prefs(app).edit().putLong(KEY_DELIVERED_UP_TO, now).apply()

@@ -1126,6 +1126,24 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🔧 v0.156.17.1 — 30/11/2026 · 17:07 — Notifications arriving from the other device ring on time
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1416 tests passed)*
+
+- **[Bug fix]** **[📱 Mobile]** **[💻 PC]** **A notification made (or moved to
+  another time) on the other device rings here too**: arriving with the
+  Wi‑Fi sync, it did not set the alarm, which stayed on the notifications
+  already known, and it showed only opening the app, late or not at all
+- **[Bug fix]** **[💻 PC]** **The PC keeps looking for notifications every
+  minute even when none is coming**: it stopped, and one arriving later from
+  the phone showed only after a change on the PC, hours late
+- **[Bug fix]** **[📱 Mobile]** **An error reading the notifications no longer
+  loses them**: they were given as sent anyway; now they stay to send, and the
+  alarm tries again a minute later
+- **[Project]** `ReminderAlarms.reschedule()` after `SyncDatabase.apply` in
+  `SyncSession.applyHere`; `DesktopReminders` waits at most a minute also
+  with nothing ahead; `NoteAlarms.deliverDue` moves `deliveredUpTo` only after
+  reading. Test: `DesktopSyncTest`
+
 ### ✏️ v0.156.17 — 30/11/2026 · 16:36 — Styles on table cells, deleting a row or a column, Tab on many blocks, Ctrl+Shift+V and "Custom shortcuts"
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1415 tests passed)*
 

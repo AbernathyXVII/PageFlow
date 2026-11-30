@@ -3,6 +3,7 @@ package com.gabriele.notionlocal.data.sync
 import com.gabriele.notionlocal.data.AppDatabase
 import com.gabriele.notionlocal.data.DATABASE_VERSION
 import com.gabriele.notionlocal.data.entity.VersionReason
+import com.gabriele.notionlocal.data.notify.ReminderAlarms
 import com.gabriele.notionlocal.data.repository.PageRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -432,6 +433,9 @@ object SyncSession {
             if (unit.id.startsWith("p:")) runCatching { repository.saveVersion(unit.id.removePrefix("p:"), VersionReason.BEFORE_SYNC) }
         }
         SyncDatabase.apply(side.db, units, toTrash, logs)
+        // **Le notifiche arrivate dall'altro dispositivo suonano anche qui** (dal 30/11/2026, trovato dall'utente):
+        // prima la sveglia restava ferma alle notifiche che c'erano, e una nuova suonava solo riaprendo l'app.
+        ReminderAlarms.reschedule()
     }
 
     /** Le righe dei registri che ha [from] e non [to]. */
