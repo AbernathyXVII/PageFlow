@@ -11,6 +11,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -58,6 +60,8 @@ fun WorkspaceSwitcher(repository: PageRepository, onSwitch: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     var list by remember { mutableStateOf(emptyList<PageEntity>()) }
     var creating by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(open) { if (open) list = repository.workspaces() }
     Box {
@@ -110,28 +114,79 @@ fun WorkspaceSwitcher(repository: PageRepository, onSwitch: (String) -> Unit) {
                     creating = true
                 }
             )
+            // **Rinominare ed eliminare quello aperto** (dal 30/11/2026, chiesto dall'utente). Quello di sempre non
+            // si elimina: è dove finisce il cestino degli altri.
+            DropdownMenuItem(
+                text = { Text(Strings.renameWorkspace) },
+                leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
+                onClick = {
+                    open = false
+                    renaming = true
+                }
+            )
+            if (home != PageEntity.ROOT_PAGE_ID) {
+                DropdownMenuItem(
+                    text = { Text(Strings.deleteWorkspace, color = MaterialTheme.colorScheme.error) },
+                    leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                    onClick = {
+                        open = false
+                        deleting = true
+                    }
+                )
+            }
         }
     }
     if (creating) {
-        NewWorkspaceDialog(
+        WorkspaceNameDialog(
+            title = Strings.newWorkspace,
+            initial = "",
+            confirm = Strings.create,
             onDismiss = { creating = false },
-            onCreate = { name ->
+            onDone = { name ->
                 creating = false
                 scope.launch { onSwitch(repository.createWorkspace(name)) }
             }
         )
     }
+    if (renaming) {
+        WorkspaceNameDialog(
+            title = Strings.renameWorkspace,
+            initial = current?.title.orEmpty(),
+            confirm = Strings.done,
+            onDismiss = { renaming = false },
+            onDone = { name ->
+                renaming = false
+                scope.launch { repository.renamePage(home, name) }
+            }
+        )
+    }
+    if (deleting) {
+        val name = current?.title?.ifBlank { Strings.untitled }.orEmpty()
+        val main = list.firstOrNull { it.id == PageEntity.ROOT_PAGE_ID }?.title?.ifBlank { Strings.untitled } ?: Strings.untitled
+        FitAlertDialog(
+            onDismissRequest = { deleting = false },
+            title = { Text(Strings.deleteWorkspaceQuestion(name)) },
+            text = { Text(Strings.deleteWorkspaceText(main)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleting = false
+                    scope.launch { if (repository.deleteWorkspace(home)) onSwitch(PageEntity.ROOT_PAGE_ID) }
+                }) { Text(Strings.delete, color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { deleting = false }) { Text(Strings.cancel) } }
+        )
+    }
 }
 
-/** Il nome del Workspace nuovo: senza nome non si crea. */
+/** Il nome di un Workspace, nuovo o da cambiare: senza nome non si va avanti. */
 @Composable
-private fun NewWorkspaceDialog(onDismiss: () -> Unit, onCreate: (String) -> Unit) {
-    var name by remember { mutableStateOf("") }
+private fun WorkspaceNameDialog(title: String, initial: String, confirm: String, onDismiss: () -> Unit, onDone: (String) -> Unit) {
+    var name by remember { mutableStateOf(initial) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     FitAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(Strings.newWorkspace) },
+        title = { Text(title) },
         text = {
             AutoCaps {
             OutlinedTextField(
@@ -144,7 +199,7 @@ private fun NewWorkspaceDialog(onDismiss: () -> Unit, onCreate: (String) -> Unit
             }
         },
         confirmButton = {
-            TextButton(onClick = { onCreate(name.trim()) }, enabled = name.isNotBlank()) { Text(Strings.create) }
+            TextButton(onClick = { onDone(name.trim()) }, enabled = name.isNotBlank()) { Text(confirm) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(Strings.cancel) } }
     )

@@ -12,6 +12,7 @@ import com.gabriele.notionlocal.data.entity.DEFAULT_LOAD_LIMIT
 import com.gabriele.notionlocal.ui.navigation.horizontalResizeCursor
 import kotlinx.coroutines.delay
 import com.gabriele.notionlocal.ui.navigation.LocalPeekControls
+import com.gabriele.notionlocal.data.entity.isWorkspaceRoot
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.EmojiEmotions
@@ -270,6 +271,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -598,6 +600,8 @@ fun DatabaseViewScreen(
     val menuPage by menuViewModel.page.collectAsStateWithLifecycle()
 
     var showPageOptions by remember { mutableStateOf(false) }
+    // Quante volte "Add a comment" è stato scelto dai tre puntini (vedi `LocalAddCommentRequest`).
+    var commentRequest by remember { mutableIntStateOf(0) }
     var showDatabaseExport by remember { mutableStateOf(false) }
     var showAutomations by remember { mutableStateOf(false) }
     var moveExclusions by remember { mutableStateOf<PageRepository.MoveExclusions?>(null) }
@@ -741,7 +745,9 @@ fun DatabaseViewScreen(
         CompositionLocalProvider(
             LocalKeyboardCloseWatch provides keyboardWatch,
             LocalButtonRunController provides buttonRunner,
-            LocalButtonEditorEnv provides buttonEnv
+            LocalButtonEditorEnv provides buttonEnv,
+            // "Add a comment" dei tre puntini (dal 30/11/2026): il campo sotto il nome del database.
+            LocalAddCommentRequest provides commentRequest
         ) {
         ButtonRunDialogs(buttonRunner)
         DatabaseContent(
@@ -778,6 +784,14 @@ fun DatabaseViewScreen(
             PageOptionsSheet(
                 page = current,
                 onDismiss = { showPageOptions = false },
+                onAddComment = if (canComment(current) && LocalPeekControls.current == null) {
+                    {
+                        showPageOptions = false
+                        commentRequest++
+                    }
+                } else {
+                    null
+                },
                 onToggleFavorite = { menuViewModel.setFavorite(!current.isFavorite) },
                 onSearch = {
                     showPageOptions = false
@@ -1674,6 +1688,17 @@ private fun DatabaseViewBody(
             }
 
         }
+        }
+        // **I commenti del database** (dal 30/11/2026, chiesto dall'utente): solo a schermo intero, non dentro una
+        // pagina né in un peek, e sul database (le sue viste hanno gli stessi).
+        hostPage?.takeIf { !embedded && LocalPeekControls.current == null && !it.isWorkspaceRoot }?.let { shown ->
+            PageComments(
+                page = shown,
+                editable = canComment(shown),
+                repository = factory.pageRepository,
+                addRequest = LocalAddCommentRequest.current,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp)
+            )
         }
 
         val layout = page?.databaseLayout ?: DatabaseLayout.TABLE

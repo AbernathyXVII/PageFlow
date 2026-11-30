@@ -477,7 +477,10 @@ data class PageEntity(
     var trashedAt: Long? = null,
     var orderIndex: Int = 0, // per riordinare manualmente le pagine nella sidebar
     var createdAt: Long = System.currentTimeMillis(),
-    var updatedAt: Long = System.currentTimeMillis()
+    var updatedAt: Long = System.currentTimeMillis(),
+    // **I commenti della pagina** (dal 30/11/2026, versione 71 del database, chiesto dall'utente come su Notion):
+    // JSON di una lista di `PageComment`; null = nessuno. Sulle pagine e sui database a schermo intero.
+    var commentsJson: String? = null
 ) {
     companion object {
         // ID fisso invece di un UUID casuale: è l'unica vera pagina

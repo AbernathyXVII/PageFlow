@@ -10,6 +10,7 @@ import androidx.room.useWriterConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.gabriele.notionlocal.data.AppDatabase
 import com.gabriele.notionlocal.data.DATABASE_VERSION
+import com.gabriele.notionlocal.data.PC_OLDEST_DATABASE_VERSION
 import com.gabriele.notionlocal.data.PageImageStore
 import com.gabriele.notionlocal.data.notify.DesktopNotifications
 import com.gabriele.notionlocal.data.notify.NotificationTarget
@@ -265,7 +266,8 @@ actual object Backups {
             throw BackupException(BackupException.Problem.NOT_A_BACKUP, "Database che non si apre: ${e.message}")
         }
         if (version > DATABASE_VERSION) throw BackupException(BackupException.Problem.TOO_NEW, "Database $version, app $DATABASE_VERSION")
-        if (version < DATABASE_VERSION) throw BackupException(BackupException.Problem.TOO_OLD, "Database $version, app $DATABASE_VERSION")
+        // Dalla 70 in poi il PC sa aggiornarlo da sé (vedi `buildAppDatabase`).
+        if (version < PC_OLDEST_DATABASE_VERSION) throw BackupException(BackupException.Problem.TOO_OLD, "Database $version, app $DATABASE_VERSION")
     }
 
     /**

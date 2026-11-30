@@ -1,7 +1,10 @@
 package com.gabriele.notionlocal.data
 
 import androidx.room.Room
+import androidx.room.migration.Migration
+import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
 import com.gabriele.notionlocal.platform.DesktopContext
 import com.gabriele.notionlocal.platform.PlatformContext
 import kotlinx.coroutines.Dispatchers
@@ -11,10 +14,21 @@ import java.io.File
 /**
  * **Sul PC**: `notion_local.db` nella cartella dei dati di PageFlow (come sul
  * telefono, così un backup del telefono è lo stesso file), con l'SQLite
- * messo dentro l'app: su Windows non ce n'è uno di sistema da usare.
+ * messo dentro l'app: su Windows non ce n'è uno di sistema da usare. Dalla
+ * versione 70 in poi con le sue migrazioni (vedi `MIGRATION_70_71_SQL`).
  */
 actual fun buildAppDatabase(context: PlatformContext): AppDatabase =
     Room.databaseBuilder<AppDatabase>(name = File((context as DesktopContext).dataDir, "notion_local.db").absolutePath)
         .setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(Dispatchers.IO)
+        .addMigrations(PcMigrations.MIGRATION_70_71)
         .build()
+
+/** Le migrazioni del PC, dalla 70 (la prima che ha avuto): con l'SQLite di Room, come vuole il PC. */
+internal object PcMigrations {
+    val MIGRATION_70_71 = object : Migration(70, 71) {
+        override fun migrate(connection: SQLiteConnection) {
+            connection.execSQL(MIGRATION_70_71_SQL)
+        }
+    }
+}
