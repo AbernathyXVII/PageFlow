@@ -5,6 +5,8 @@ import com.gabriele.notionlocal.data.settings.OpenMode
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Spellcheck
 import com.gabriele.notionlocal.ui.i18n.ProofingStrings
+import com.gabriele.notionlocal.ui.i18n.ShortcutStrings
+import androidx.compose.material.icons.filled.Keyboard
 import com.gabriele.notionlocal.ui.i18n.ParagraphStrings
 import androidx.compose.material.icons.filled.FormatLineSpacing
 import androidx.compose.foundation.layout.Row
@@ -93,7 +95,7 @@ import com.gabriele.notionlocal.platform.showMessage
 import com.gabriele.notionlocal.platform.LocalPlatformContext
 
 /** Quale finestra di scelta è aperta. */
-private enum class SettingsDialog { THEME, TITLE_POSITION, ANIMATIONS, NUMBER, DATE, TIME, LANGUAGE, PROOFING, PARAGRAPH, OPEN_PAGES, TIME_ZONE, LOCK_PASSWORD, CLEAR_CACHE, DELETE_ALL }
+private enum class SettingsDialog { THEME, TITLE_POSITION, ANIMATIONS, NUMBER, DATE, TIME, LANGUAGE, PROOFING, PARAGRAPH, OPEN_PAGES, CUSTOM_SHORTCUTS, TIME_ZONE, LOCK_PASSWORD, CLEAR_CACHE, DELETE_ALL }
 
 /**
  * Le impostazioni. Ogni scelta si salva appena la si fa e vale subito: il
@@ -214,6 +216,15 @@ fun SettingsScreen(
                     icon = openModeIcon(AppSettings.openPagesAs),
                     value = Strings.openModeName(AppSettings.openPagesAs),
                     onClick = { dialog = SettingsDialog.OPEN_PAGES }
+                )
+                // **"Custom shortcuts"** (dal 26/11/2026, solo sul PC, chiesto dall'utente "come fa più o meno
+                // Word"): i tasti scelti per i comandi delle pagine. Vedi `ShortcutCommand`.
+                val shortcutCount = AppSettings.customShortcuts.values.sumOf { it.size }
+                SettingsItem(
+                    ShortcutStrings.customShortcuts,
+                    icon = Icons.Filled.Keyboard,
+                    value = if (shortcutCount == 0) ShortcutStrings.noneYet else ShortcutStrings.count(shortcutCount),
+                    onClick = { dialog = SettingsDialog.CUSTOM_SHORTCUTS }
                 )
             }
             SettingsItem(
@@ -376,6 +387,7 @@ fun SettingsScreen(
             onSelect = { AppSettings.openPagesAs = it },
             onDismiss = { dialog = null }
         )
+        SettingsDialog.CUSTOM_SHORTCUTS -> CustomShortcutsDialog(onDismiss = { dialog = null })
         SettingsDialog.ANIMATIONS -> ChoiceDialog(
             title = Strings.animations,
             options = AnimationLevel.entries.map { it to animationLabel(it) },

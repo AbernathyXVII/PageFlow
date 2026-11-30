@@ -15,6 +15,7 @@ import androidx.lifecycle.viewModelScope
 import com.gabriele.notionlocal.data.PageImageStore
 import com.gabriele.notionlocal.data.entity.BlockEntity
 import com.gabriele.notionlocal.data.entity.BlockAttrs
+import com.gabriele.notionlocal.data.entity.attrs
 import com.gabriele.notionlocal.data.entity.DividerStyle
 import com.gabriele.notionlocal.data.entity.LinkTarget
 import com.gabriele.notionlocal.data.entity.linkTargetsOf
@@ -1121,6 +1122,24 @@ class PageEditorViewModel(
     }
 
     /**
+     * Le righe toccate dal testo selezionato adesso (dal 26/11/2026): "Turn into" e le scorciatoie le cambiano tutte.
+     * Senza testo selezionato, la riga del cursore.
+     */
+    fun liveSelectionBlocks(): List<BlockEntity> {
+        captureSelection()
+        capturedSelectionBlocks().takeIf { it.isNotEmpty() }?.let { return it }
+        val caret = liveSelection ?: return emptyList()
+        var pos = 0
+        for (id in caret.blockIds) {
+            val block = _blocks.value.find { it.id == id } ?: continue
+            val length = spansOf(block).plainText().length
+            if (caret.start <= pos + length) return listOf(block)
+            pos += length + 1
+        }
+        return emptyList()
+    }
+
+    /**
      * **Le righe toccate dalla selezione messa da parte** (dal 14/10/2026),
      * nell'ordine della pagina: quelle di cui è selezionato almeno un
      * carattere, e quelle vuote che stanno dentro la selezione. Una
@@ -1561,6 +1580,27 @@ class PageEditorViewModel(
     private class BlocksStep(val blocks: List<BlockEntity>) : UndoStep
     private class PageStep(var change: PageRepository.PageChange) : UndoStep
 
+    /**
+     * I blocchi della pagina e le celle di una tabella semplice ([tableId]), com'erano prima di togliere una sua
+     * riga o colonna (dal 26/11/2026): le celle stanno fuori dai blocchi, e da sola la foto dei blocchi le
+     * lascerebbe spostate.
+     */
+    private class TableStep(val blocks: List<BlockEntity>, val tableId: String, val cells: List<TableCellEntity>) : UndoStep
+
+    /** Mette la pagina com'era in [step], e sulla pila [other] com'è adesso (Annulla e Ripristina di un [TableStep]). */
+    private fun applyTableStep(step: TableStep, other: ArrayDeque<UndoStep>) {
+        val blocksNow = _blocks.value
+        _restoredBlocks.tryEmit(step.blocks)
+        viewModelScope.launch {
+            historyLock.withLock {
+                other.addLast(TableStep(blocksNow, step.tableId, repository.tableCellsOnce(step.tableId)))
+                updateUndoRedoAvailability()
+                applySnapshot(step.blocks)
+                repository.replaceTableCells(step.tableId, step.cells)
+            }
+        }
+    }
+
     private val undoStack = ArrayDeque<UndoStep>()
     private val redoStack = ArrayDeque<UndoStep>()
     private var lastTextEditSnapshotBlockId: String? = null
@@ -1845,6 +1885,7 @@ class PageEditorViewModel(
                 _restoredBlocks.tryEmit(previous.blocks)
                 viewModelScope.launch { historyLock.withLock { applySnapshot(previous.blocks) } }
             }
+            is TableStep -> applyTableStep(previous, redoStack)
             is PageStep -> {
                 redoStack.addLast(previous)
                 updateUndoRedoAvailability()
@@ -1881,6 +1922,7 @@ class PageEditorViewModel(
                 _restoredBlocks.tryEmit(next.blocks)
                 viewModelScope.launch { historyLock.withLock { applySnapshot(next.blocks) } }
             }
+            is TableStep -> applyTableStep(next, undoStack)
             is PageStep -> {
                 undoStack.addLast(next)
                 updateUndoRedoAvailability()
@@ -4916,6 +4958,64 @@ class PageEditorViewModel(
         snapshotForStructuralChange()
         viewModelScope.launch {
             repository.saveBlock(block.copy(tableRows = newRows, tableCols = newCols))
+        }
+    }
+
+    /**
+     * **Grassetto, corsivo, sottolineato o barrato sulle celle scelte** (dal 26/11/2026, chiesto dall'utente): sulla
+     * cella intera, [mark] è la lettera di `BlockAttrs.tableCellStyles`. Come in Word: se lo hanno già tutte lo
+     * tolgono, altrimenti lo prendono tutte. Si può annullare.
+     */
+    fun toggleTableCellStyle(block: BlockEntity, cells: List<Pair<Int, Int>>, mark: Char) {
+        val styles = block.attrs.tableCellStyles.orEmpty()
+        val keys = cells.map { (r, c) -> "$r:$c" }
+        val allHave = keys.all { mark in styles[it].orEmpty() }
+        val next = styles.toMutableMap()
+        keys.forEach { key ->
+            val without = next[key].orEmpty().replace(mark.toString(), "")
+            val updated = if (allHave) without else without + mark
+            if (updated.isEmpty()) next.remove(key) else next[key] = updated
+        }
+        updateBlockAttrs(block.id) { it.copy(tableCellStyles = next.ifEmpty { null }) }
+    }
+
+    /**
+     * **Toglie la riga [row] o la colonna [col] di una tabella semplice** (dal 26/11/2026, chiesto dall'utente, che
+     * volendo togliere una colonna aveva cancellato la tabella intera): con lei le sue celle, la sua larghezza e i
+     * suoi stili. L'Annulla rimette anche il testo delle celle (vedi [TableStep]).
+     */
+    fun deleteTableLine(block: BlockEntity, row: Int?, col: Int?) {
+        val blocksBefore = _blocks.value
+        viewModelScope.launch {
+            historyLock.withLock {
+                val cellsBefore = repository.tableCellsOnce(block.id)
+                closeEditSession()
+                lastTextEditSnapshotBlockId = null
+                pushStep(TableStep(blocksBefore, block.id, cellsBefore))
+                val attrs = block.attrs
+                fun <T> List<T>.withoutCol() = if (col != null && col < size) toMutableList().apply { removeAt(col) } else this
+                val styles = attrs.tableCellStyles?.mapNotNull { (key, value) ->
+                    val (r, c) = key.split(':').map { it.toIntOrNull() ?: return@mapNotNull null }
+                    if (r == row || c == col) return@mapNotNull null
+                    val newR = if (row != null && r > row) r - 1 else r
+                    val newC = if (col != null && c > col) c - 1 else c
+                    "$newR:$newC" to value
+                }?.toMap()?.ifEmpty { null }
+                val newAttrs = attrs.copy(
+                    tableColWidthsDp = attrs.tableColWidthsDp?.withoutCol(),
+                    tableColWidths = attrs.tableColWidths?.withoutCol(),
+                    tableCellStyles = styles
+                )
+                repository.removeTableLine(block.id, row, col)
+                repository.saveBlock(
+                    block.copy(
+                        tableRows = block.tableRows - (if (row != null) 1 else 0),
+                        tableCols = block.tableCols - (if (col != null) 1 else 0),
+                        attrsJson = BlockAttrs.encode(newAttrs)
+                    )
+                )
+                syncedWatcher.onCellChanged(block.id, lastLoadedBlocks)
+            }
         }
     }
 

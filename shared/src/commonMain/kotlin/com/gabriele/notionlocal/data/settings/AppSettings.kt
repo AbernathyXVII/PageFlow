@@ -162,6 +162,7 @@ object AppSettings {
             ?.filter { HEX_COLOR.matches(it) }
             ?.take(RECENT_COLORS_MAX)
             .orEmpty()
+        customShortcutsState.value = decodeShortcuts(prefs.getString(KEY_CUSTOM_SHORTCUTS, null))
         favoriteColorsState.value = prefs.getString(KEY_FAVORITE_COLORS, null)
             ?.split(',')
             ?.filter { HEX_COLOR.matches(it) }
@@ -565,6 +566,26 @@ object AppSettings {
             prefs.edit().putLong(KEY_MUTED_UNTIL, value ?: 0L).apply()
         }
 
+    // --- Le scorciatoie scelte dall'utente (dal 26/11/2026, vedi `ShortcutCommand`) ---
+
+    private val customShortcutsState = mutableStateOf<Map<String, List<String>>>(emptyMap())
+
+    /** Il nome di un comando di `ShortcutCommand` → i suoi tasti, scritti come si leggono ("Ctrl+Shift+K"). */
+    var customShortcuts: Map<String, List<String>>
+        get() = customShortcutsState.value
+        set(value) {
+            customShortcutsState.value = value
+            if (::prefs.isInitialized) {
+                prefs.edit().putString(KEY_CUSTOM_SHORTCUTS, value.entries.joinToString("\n") { (name, keys) -> "$name=${keys.joinToString(",")}" }).apply()
+            }
+        }
+
+    private fun decodeShortcuts(text: String?): Map<String, List<String>> = text.orEmpty().lines().mapNotNull { line ->
+        val name = line.substringBefore('=', "").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+        val keys = line.substringAfter('=').split(',').filter { it.isNotBlank() }
+        if (keys.isEmpty()) null else name to keys
+    }.toMap()
+
     // --- I colori usati di recente (dal 05/10/2026, chiesto dall'utente) ---
 
     private val recentColorsState = mutableStateOf<List<String>>(emptyList())
@@ -771,6 +792,7 @@ object AppSettings {
     private const val KEY_PRIORITY = "notifications_priority"
     private const val KEY_BADGE = "notifications_badge"
     private const val KEY_RECENT_COLORS = "recent_colors"
+    private const val KEY_CUSTOM_SHORTCUTS = "custom_shortcuts"
     private const val KEY_FAVORITE_COLORS = "favorite_colors"
     private const val KEY_RECENT_EMOJIS = "recent_emojis"
     private const val KEY_SKIN_TONE = "skin_tone"

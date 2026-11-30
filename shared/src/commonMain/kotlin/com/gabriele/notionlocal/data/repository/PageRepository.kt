@@ -3838,6 +3838,32 @@ class PageRepository(private val db: AppDatabase) {
     fun getTableCells(blockId: String): Flow<List<TableCellEntity>> =
         tableCellDao.getCellsForBlock(blockId)
 
+    /** Le celle di una tabella semplice, una volta sola. */
+    suspend fun tableCellsOnce(blockId: String): List<TableCellEntity> = tableCellDao.getCellsForBlockOnce(blockId)
+
+    /** Le celle di una tabella semplice al posto di quelle che ha: le rimette l'Annulla di "Delete row" e "Delete column". */
+    suspend fun replaceTableCells(blockId: String, cells: List<TableCellEntity>) = db.withTransaction {
+        tableCellDao.deleteCellsForBlock(blockId)
+        cells.forEach { tableCellDao.insertCell(it) }
+    }
+
+    /**
+     * **Toglie la riga [row] o la colonna [col] di una tabella semplice** (dal 26/11/2026, chiesto dall'utente): le
+     * sue celle se ne vanno, quelle sotto salgono di uno, quelle a destra vengono a sinistra di uno.
+     */
+    suspend fun removeTableLine(blockId: String, row: Int?, col: Int?) = db.withTransaction {
+        val cells = tableCellDao.getCellsForBlockOnce(blockId)
+        tableCellDao.deleteCellsForBlock(blockId)
+        cells.filter { it.rowIndex != row && it.colIndex != col }.forEach { cell ->
+            tableCellDao.insertCell(
+                cell.copy(
+                    rowIndex = if (row != null && cell.rowIndex > row) cell.rowIndex - 1 else cell.rowIndex,
+                    colIndex = if (col != null && cell.colIndex > col) cell.colIndex - 1 else cell.colIndex
+                )
+            )
+        }
+    }
+
     suspend fun setTableCellText(blockId: String, row: Int, col: Int, text: String) {
         val existing = tableCellDao.getCell(blockId, row, col)
         if (existing != null) {
