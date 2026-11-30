@@ -6,6 +6,7 @@ import com.gabriele.notionlocal.data.entity.BlockEntity
 import com.gabriele.notionlocal.data.entity.BlockType
 import com.gabriele.notionlocal.data.entity.PageEntity
 import com.gabriele.notionlocal.data.entity.VersionReason
+import com.gabriele.notionlocal.data.notify.ReminderAlarms
 import com.gabriele.notionlocal.data.repository.PageRepository
 import com.gabriele.notionlocal.data.sync.SyncConfirm
 import com.gabriele.notionlocal.data.sync.SyncDatabase
@@ -177,6 +178,33 @@ class DesktopSyncTest {
         assertEquals(listOf("latte di soia", "pane nero", "caffè"), phone.texts("spesa"))
         assertEquals(listOf("latte di soia", "pane nero", "caffè"), pc.texts("spesa"))
         assertEquals(SyncDatabase.manifest(phone.db).mapValues { it.value.hash }, SyncDatabase.manifest(pc.db).mapValues { it.value.hash })
+    }
+
+    /**
+     * **Una notifica nata sul PC suona anche sul telefono** (30/11/2026, trovato dall'utente: "Download Kiwix data"
+     * non è arrivata): arrivata con la sincronizzazione, la sveglia si rimette (`ReminderAlarms`); prima restava
+     * ferma alle notifiche di prima. Un giro senza novità non la tocca.
+     */
+    @Test
+    fun aNotificationFromThePcSetsTheAlarmHere() = runBlocking<Unit> {
+        sync()
+        var reschedules = 0
+        ReminderAlarms.register { reschedules++ }
+        try {
+            pc.repo.createPage(PageEntity(id = "kiwix", title = "Kiwix"))
+            pc.repo.saveBlock(
+                BlockEntity(id = "kiwix-n", pageId = "kiwix", type = BlockType.NOTIFICATION, textJson = """[{"text":"Download Kiwix data"}]""",
+                    orderIndex = 0, notifyAt = System.currentTimeMillis() + 3_600_000)
+            )
+            sync()
+            assertEquals(BlockType.NOTIFICATION, phone.db.blockDao().getBlocksForPageOnce("kiwix").single().type)
+            assertTrue("la sveglia rimessa dopo la sincronizzazione", reschedules >= 1)
+            val before = reschedules
+            sync()
+            assertEquals("niente di nuovo, niente sveglia", before, reschedules)
+        } finally {
+            ReminderAlarms.register {}
+        }
     }
 
     @Test
