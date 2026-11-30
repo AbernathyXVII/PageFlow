@@ -1126,6 +1126,16 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🔧 v0.156.19.1 — 30/11/2026 · 19:31 — "Page sizes" opens on the PC
+*(Claude Code on the PC; not yet tested by the user; not installed on the phone, which was disconnected; 1422 tests passed)*
+
+- **[Bug fix]** **[💻 PC]** **"Page sizes" in Settings opens with its list**:
+  on the PC the window stopped with an error, because it measured how wide
+  its scrolling list was, and that list can't be measured like that
+- **[Project]** `PageSizesDialog` with `fitContent = false`, as
+  `FitAlertDialog` asks for a `LazyColumn`. Test: `DesktopWorkspacesAndSizesTest`
+  opens the window
+
 ### ✏️ v0.156.19 — 30/11/2026 · 18:53 — Comments on pages, renaming and deleting workspaces, "Back" while scrolling, "Page sizes"
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1422 tests passed)*
 

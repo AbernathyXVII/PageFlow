@@ -47,6 +47,9 @@ fun PageSizesDialog(onDismiss: () -> Unit) {
     }
     FitAlertDialog(
         onDismissRequest = onDismiss,
+        // Con la lista che scorre (`LazyColumn`) la finestra del PC non può chiedere quanto è larga (30/11/2026,
+        // trovato dall'utente: "Asking for intrinsic measurements of SubcomposeLayout layouts is not supported").
+        fitContent = false,
         title = { Text(Strings.pageSizes) },
         text = {
             val list = sizes
