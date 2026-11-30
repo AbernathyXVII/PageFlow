@@ -9,6 +9,7 @@ import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
+import com.gabriele.notionlocal.data.entity.BlockType
 import com.gabriele.notionlocal.ui.theme.PcZoom
 import com.gabriele.notionlocal.ui.theme.zoomKeyOf
 import com.gabriele.notionlocal.viewmodel.FormatType
@@ -25,6 +26,12 @@ interface SelectionShortcuts {
 
     /** Il corpo del testo selezionato di uno scatto più grande ([bigger]) o più piccolo; falso senza testo selezionato. */
     fun resize(bigger: Boolean): Boolean
+
+    /**
+     * Le righe scelte (o quella col cursore) diventano del tipo [type], da una scorciatoia di "Custom shortcuts"
+     * (dal 26/11/2026); falso se la pagina non ha righe da cambiare.
+     */
+    fun turnInto(type: BlockType): Boolean = false
 }
 
 /**
@@ -96,8 +103,32 @@ open class Shortcuts {
     /** Vero se una pagina aveva del testo selezionato e ne ha cambiato il corpo. */
     fun resizeSelection(bigger: Boolean): Boolean = selection.asReversed().any { it.resize(bigger) }
 
+    /** Mentre "Custom shortcuts" aspetta i tasti nuovi (dal 26/11/2026): la finestra non ne fa niente. */
+    var capturing = false
+
+    /** Una scorciatoia dell'utente (non un incolla: quelli li fa il campo, vedi `pasteModeOf`). */
+    private fun runCustom(command: ShortcutCommand) {
+        command.format?.let { formatSelection(it) }
+        command.blockType?.let { type -> selection.asReversed().any { it.turnInto(type) } }
+        when (command) {
+            ShortcutCommand.NEW_PAGE -> newPage
+            ShortcutCommand.SEARCH -> openSearch
+            ShortcutCommand.NEW_TAB -> newTab
+            ShortcutCommand.CLOSE_TAB -> closeTab
+            else -> null
+        }?.invoke()
+    }
+
     /** Un tasto arrivato alla finestra del PC, prima di tutti: vero se era una scorciatoia ed è stata fatta. */
     fun windowKey(event: KeyEvent): Boolean {
+        if (capturing) return false
+        // Prima quelle scelte dall'utente in "Custom shortcuts" (dal 26/11/2026): valgono più di quelle di sempre.
+        // I tasti dati a un comando non fanno più quello di sempre; quelli di un incolla vanno al campo col cursore.
+        customCommandOf(event)?.let { command ->
+            if (command.pasteMode != null) return false
+            runCustom(command)
+            return true
+        }
         // Lo zoom come nei browser: Ctrl + e Ctrl − (vedi `PcZoom`). Con del testo
         // selezionato in una pagina, invece, il suo corpo (dal 16/11/2026).
         zoomKeyOf(event)?.let { bigger ->

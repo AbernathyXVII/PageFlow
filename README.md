@@ -1126,6 +1126,50 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.17 — 30/11/2026 · 16:36 — Styles on table cells, deleting a row or a column, Tab on many blocks, Ctrl+Shift+V and "Custom shortcuts"
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1415 tests passed)*
+
+- **[Change]** **[💻 PC]** **Ctrl+B, Ctrl+I, Ctrl+U and Ctrl+S on the cells
+  chosen in a simple table** (with the mouse, or with Esc and the arrows):
+  bold, italic, underlined or struck through, on the whole cell. As in Word,
+  pressed again when all of them have it, it goes away
+- **[Change]** **[💻 PC]** **Right click on a cell of a simple table**: Cut,
+  Copy and Paste as before, then "Delete row", "Delete column" and "Delete
+  table". The cells after it move up or to the left, with their widths and
+  styles; Ctrl+Z puts everything back, text of the cells included
+- **[Change]** **[📱 Mobile]** **[💻 PC]** **"− Row" and "− Column"** next to
+  "+ Row" and "+ Column" while writing in a simple table: they delete the row
+  or the column of the cell with the cursor. The last one left goes with the
+  bin, as the whole table
+- **[Bug fix]** **[📱 Mobile]** **[💻 PC]** **A simple table shows the text that
+  changes under it**: after Undo, or arriving from the other device, the
+  cells kept the text they had when the page was opened
+- **[Change]** **[💻 PC]** **Tab and Shift+Tab move all the chosen blocks**:
+  the ones chosen with the mouse, with Ctrl+click or with Shift and the
+  arrows, and the lines of a text selected over more than one line. Before,
+  only the one with the cursor moved (or a Tab went into the text)
+- **[Change]** **[💻 PC]** **"Turn into" of the right click changes all the
+  selected lines**, not only the one with the cursor; Ctrl+B and the other
+  styles reach all the blocks chosen with the mouse too
+- **[Change]** **[💻 PC]** **Ctrl+Shift+V pastes with the formatting of where
+  it arrives**, as "Match Destination Formatting" of the menu
+- **[Change]** **[💻 PC]** **"Custom shortcuts" in Settings**, under "Open
+  pages", more or less as in Word: the styles of the text, the kinds of
+  block of "Turn into", the three ways to paste, a new page, search, new and
+  close tab. The + of a command waits for the new keys (Ctrl or Alt with a
+  key, or F1–F12), says which command or usual shortcut had them, and
+  "Assign" gives them; a command can have more than one. They work before
+  the usual ones, and the × takes them away
+- **[Project]** `BlockAttrs.tableCellStyles`; `PageRepository.removeTableLine`
+  and `replaceTableCells`; `PageEditorViewModel.deleteTableLine`,
+  `toggleTableCellStyle`, the undo step `TableStep` (blocks and cells
+  together) and `liveSelectionBlocks`; the cells inside `PageTextMenuArea`
+  with their own menu; `ShortcutCommand`, `comboOf` and `pasteModeOf` in
+  `CustomShortcuts.kt`, `AppSettings.customShortcuts`, `Shortcuts.capturing`
+  and `SelectionShortcuts.turnInto`; `CustomShortcutsDialog`. The PDF and
+  Markdown still show the cells without styles. Tests: `DesktopSimpleTableTest`,
+  `DesktopTabKeyTest`, `DesktopCustomShortcutsTest`
+
 ### ✏️ v0.156.16 — 26/11/2026 · 15:04 — The caption of an image also on its left or right, aligned as you choose
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1409 tests passed)*
 

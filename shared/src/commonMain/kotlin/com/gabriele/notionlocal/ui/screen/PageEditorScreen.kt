@@ -82,6 +82,9 @@ import com.gabriele.notionlocal.ui.theme.DEFAULT_PAGE_FONT_SIZE
 import com.gabriele.notionlocal.ui.theme.nextFontSize
 import com.gabriele.notionlocal.ui.navigation.LocalShortcuts
 import com.gabriele.notionlocal.ui.navigation.SelectionShortcuts
+import com.gabriele.notionlocal.ui.navigation.selectionFormatOf
+import androidx.compose.material.icons.filled.TableRows
+import androidx.compose.material.icons.filled.ViewColumn
 import com.gabriele.notionlocal.ui.navigation.RowArrows
 import androidx.compose.material3.OutlinedButton
 import com.gabriele.notionlocal.ui.theme.MIN_PAGE_FONT_SIZE
@@ -2017,9 +2020,15 @@ private fun PageEditorContent(
     // barra Aa, il corpo per quella della finestrella. Senza testo selezionato: niente.
     val windowShortcuts = LocalShortcuts.current
     val focusedNow by rememberUpdatedState(focusedBlockId)
+    val readOnlyNow by rememberUpdatedState(readOnlyPage)
     val selectionShortcuts = remember(viewModel) {
         object : SelectionShortcuts {
             override fun format(type: FormatType): Boolean {
+                // **I blocchi scelti prendono lo stile tutti** (dal 26/11/2026), come da "Text formatting" del loro menu.
+                selectedBlocks.value.takeIf { it.isNotEmpty() }?.let { chosen ->
+                    if (!readOnlyNow) viewModel.formatBlocks(chosen, type)
+                    return true
+                }
                 val id = focusedNow ?: return false
                 if (!viewModel.hasLiveSelection()) return false
                 viewModel.requestFormat(id, type)
@@ -2034,6 +2043,21 @@ private fun PageEditorContent(
                     viewModel.captureSelection()
                     viewModel.applySizeToCapturedSelection(next)
                 }
+                return true
+            }
+
+            // "Turn into" da una scorciatoia di "Custom shortcuts" (dal 26/11/2026): i blocchi scelti, le righe del
+            // testo selezionato o quella col cursore.
+            override fun turnInto(type: BlockType): Boolean {
+                if (readOnlyNow || type !in TURN_INTO_MANY) return false
+                val chosen = selectedBlocks.value
+                val targets = when {
+                    chosen.isNotEmpty() -> viewModel.blocks.value.filter { it.id in chosen }
+                    focusedNow == null -> return false
+                    else -> viewModel.liveSelectionBlocks()
+                }
+                if (targets.isEmpty()) return false
+                viewModel.updateBlockTypes(targets, type)
                 return true
             }
         }
@@ -3531,7 +3555,13 @@ private fun PageEditorContent(
                                 currentSize = selectionTypography.size ?: DEFAULT_PAGE_FONT_SIZE,
                                 onKind = { kind -> pcMenu = open.copy(kind = kind) },
                                 onClose = { pcMenu = null },
-                                onTurnInto = applyTurnInto,
+                                // **Più righe selezionate cambiano tutte** (dal 26/11/2026, chiesto dall'utente: prima solo
+                                // quella col cursore), come dal pulsante del tipo della barra.
+                                onTurnInto = { block, entry ->
+                                    val type = (entry.action as? SlashAction.Type)?.type
+                                    val lines = if (type != null && type in TURN_INTO_MANY) viewModel.liveSelectionBlocks() else emptyList()
+                                    if (type != null && lines.size > 1) viewModel.updateBlockTypes(lines, type) else applyTurnInto(block, entry)
+                                },
                                 onBlockStep = { block, step ->
                                     focusManager.clearFocus()
                                     blockMenuStep = step
@@ -3626,6 +3656,17 @@ private fun PageEditorContent(
                                 val inOrder = latestRenderItems.value.flatMap { renderItemBlockIds(it) }.filter { it in chosen }
                                 val atEnd = event.key == Key.DirectionDown || event.key == Key.DirectionRight
                                 (if (atEnd) inOrder.lastOrNull() else inOrder.firstOrNull())?.let { viewModel.arriveAtEdge(it, atEnd) }
+                            }
+                            return@onKeyEvent true
+                        }
+                        // **Tab e Maiusc+Tab sui blocchi scelti** (dal 26/11/2026, chiesto dall'utente): tutti insieme,
+                        // come "Indent" e "Outdent" del loro menu. Restano scelti, per un altro Tab.
+                        if (chosenBlocks != null && event.type == KeyEventType.KeyDown && event.key == Key.Tab &&
+                            !event.isCtrlPressed && !event.isAltPressed
+                        ) {
+                            if (!readOnlyPage) {
+                                val order = latestRenderItems.value.flatMap { renderItemBlockIds(it) }
+                                viewModel.indentBlocks(order.filter { it in chosenBlocks }, inward = !event.isShiftPressed)
                             }
                             return@onKeyEvent true
                         }
@@ -6807,6 +6848,14 @@ private fun MergedTextRunField(
         val lineStart = body.lastIndexOf('\n', from - 1) + 1
         fun isList(block: BlockEntity) = block.type == BlockType.BULLET_LIST_ITEM || block.type == BlockType.NUMBERED_LIST_ITEM
         val here = runBlocks.getOrNull(first) ?: return false
+        // **Più righe selezionate: Tab le sposta tutte** (dal 26/11/2026, chiesto dall'utente), e Maiusc+Tab tutte
+        // indietro, di qualunque tipo siano, come "Indent" dei blocchi scelti. Una riga presa solo fino all'inizio
+        // (la selezione finisce dopo il suo a capo) non conta.
+        val last = lineIndexAt(body, if (to > from && body.getOrNull(to - 1) == '\n') to - 1 else to)
+        if (last > first) {
+            viewModel.indentBlocks((first..last).mapNotNull { runBlocks.getOrNull(it)?.id }, inward = !event.isShiftPressed)
+            return true
+        }
         if (isList(here) && from == lineStart) {
             (first..lineIndexAt(body, to)).mapNotNull { runBlocks.getOrNull(it) }.filter(::isList).forEach {
                 if (event.isShiftPressed) viewModel.outdentBlock(it) else viewModel.indentBlock(it)
@@ -9230,6 +9279,21 @@ fun TableBlockContent(
     // (vedi sopra): qui e non dentro la casella, così svuotare più celle
     // insieme le svuota anche sullo schermo.
     val texts = remember(block.id, loaded) { mutableStateMapOf<Pair<Int, Int>, String>().apply { putAll(cellMap) } }
+    // La cella in cui si scrive, e l'ultima toccata: su lei "− Row" e "− Column" della barra.
+    var editingCell by remember(block.id) { mutableStateOf<Pair<Int, Int>?>(null) }
+    var lastCell by remember(block.id) { mutableStateOf<Pair<Int, Int>?>(null) }
+    // **Le celle seguono il database** (dal 26/11/2026): dopo "Delete row" o "Delete column", un Annulla o quello
+    // che arriva dall'altro dispositivo. Quella in cui si sta scrivendo resta com'è.
+    LaunchedEffect(cellMap) {
+        if (!loaded) return@LaunchedEffect
+        for (cell in (texts.keys + cellMap.keys).toList()) {
+            if (cell == editingCell) continue
+            val now = cellMap[cell].orEmpty()
+            if (texts[cell].orEmpty() != now) texts[cell] = now
+        }
+    }
+    // Grassetto, corsivo, sottolineato e barrato delle celle (dal 26/11/2026, vedi `BlockAttrs.tableCellStyles`).
+    val cellStyles = remember(block.attrsJson) { block.attrs.tableCellStyles.orEmpty() }
 
     // **Più celle col mouse** (dal 10/11/2026, chiesto dall'utente sul PC):
     // trascinando da una cella all'altra si scelgono le celle del rettangolo.
@@ -9288,6 +9352,15 @@ fun TableBlockContent(
     fun copyPicked(range: CellRange) {
         val rows = range.rows.map { r -> range.cols.joinToString("\t") { c -> texts[r to c].orEmpty().replace('\n', ' ') } }
         copyPageToClipboard(context, rows.map { PageEditorViewModel.PageCopyLine(listOf(RichTextSpan(text = it)), null) })
+    }
+    // **Il clic destro su una cella** (dal 26/11/2026, chiesto dall'utente): taglia, copia, incolla e togliere la
+    // sua riga, la sua colonna o la tabella. Il punto del clic è nella finestra.
+    var cellMenu by remember(block.id) { mutableStateOf<Triple<Pair<Int, Int>, Offset, TextEditActions>?>(null) }
+    fun deleteLine(row: Int?, col: Int?) {
+        focusManager.clearFocus()
+        picked = null
+        cellMenu = null
+        viewModel.deleteTableLine(block, row, col)
     }
 
     Column(
@@ -9363,6 +9436,18 @@ fun TableBlockContent(
                         }
                     }
                     val range = picked ?: return@onKeyEvent false
+                    // Ctrl+B, Ctrl+I, Ctrl+U e Ctrl+S sulle celle scelte (dal 26/11/2026, chiesto dall'utente).
+                    selectionFormatOf(event)?.let { type ->
+                        val mark = when (type) {
+                            FormatType.BOLD -> 'B'
+                            FormatType.ITALIC -> 'I'
+                            FormatType.UNDERLINE -> 'U'
+                            FormatType.STRIKETHROUGH -> 'S'
+                            else -> return@onKeyEvent false
+                        }
+                        if (!locked) viewModel.toggleTableCellStyle(block, range.rows.flatMap { r -> range.cols.map { c -> r to c } }, mark)
+                        return@onKeyEvent true
+                    }
                     when (selectionKeyOf(event)) {
                         SelectionKey.DELETE -> if (!locked) {
                             picked = null
@@ -9397,6 +9482,16 @@ fun TableBlockContent(
                                 .background(if (picked?.contains(r, c) == true) veil else Color.Transparent)
                                 .border(0.5.dp, MaterialTheme.colorScheme.outline)
                         ) {
+                        // Il clic destro sulla cella apre il suo menu (vedi `cellMenu`), con le azioni vere del campo.
+                        val cellMenuHost = remember(r, c) {
+                            PageTextMenuHost(
+                                open = { at, edit -> cellMenu = Triple(r to c, at, edit) },
+                                isOpen = { cellMenu != null },
+                                close = { cellMenu = null }
+                            )
+                        }
+                        CompositionLocalProvider(LocalPageTextMenu provides cellMenuHost) {
+                        PageTextMenuArea {
                         AutoCaps {
                             BasicTextField(
                                 value = texts[r to c] ?: "",
@@ -9404,7 +9499,7 @@ fun TableBlockContent(
                                     texts[r to c] = newText
                                     viewModel.setTableCell(block.id, r, c, newText)
                                 },
-                                textStyle = MaterialTheme.typography.bodyLarge.copy(color = NotionWhite),
+                                textStyle = MaterialTheme.typography.bodyLarge.copy(color = NotionWhite).cellStyled(cellStyles["$r:$c"]),
                                 cursorBrush = SolidColor(NotionWhite),
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -9416,8 +9511,39 @@ fun TableBlockContent(
                                         true
                                     }
                                     .padding(8.dp)
+                                    .onFocusChanged { state ->
+                                        if (state.isFocused) {
+                                            editingCell = r to c
+                                            lastCell = r to c
+                                        } else if (editingCell == r to c) {
+                                            editingCell = null
+                                        }
+                                    }
                                     .markFocusChanges()
                             )
+                        }
+                        }
+                        }
+                        cellMenu?.takeIf { it.first == (r to c) }?.let { (_, at, edit) ->
+                            val box = cellBounds[r to c] ?: return@let
+                            Box(Modifier.offset { IntOffset((at.x - box.left).roundToInt(), (at.y - box.top).roundToInt()) }.size(0.dp)) {
+                                fun icon(vector: ImageVector): @Composable () -> Unit = { Icon(vector, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                                PcContextMenu(
+                                    entries = buildList {
+                                        if (!locked) add(PcMenuItem(EditorStrings.cut, icon(Icons.Filled.ContentCut), hint = "Ctrl+X", onClick = edit.cut))
+                                        add(PcMenuItem(EditorStrings.copy, icon(Icons.Filled.ContentCopy), hint = "Ctrl+C", onClick = edit.copy))
+                                        if (!locked) {
+                                            add(PcMenuItem(EditorStrings.paste, icon(Icons.Filled.ContentPaste), hint = "Ctrl+V", onClick = edit.paste))
+                                            add(PcMenuSeparator)
+                                            add(PcMenuItem(EditorStrings.deleteRow, icon(Icons.Filled.TableRows), enabled = block.tableRows > 1, onClick = { deleteLine(r, null) }))
+                                            add(PcMenuItem(EditorStrings.deleteColumn, icon(Icons.Filled.ViewColumn), enabled = block.tableCols > 1, onClick = { deleteLine(null, c) }))
+                                            add(PcMenuSeparator)
+                                            add(PcMenuItem(EditorStrings.deleteTable, icon(Icons.Filled.Delete), danger = true, onClick = { viewModel.deleteBlock(block) }))
+                                        }
+                                    },
+                                    onDismiss = { cellMenu = null }
+                                )
+                            }
                         }
                         if (resizable) {
                             TableColumnEdge(
@@ -9440,6 +9566,15 @@ fun TableBlockContent(
             TextButton(onClick = { viewModel.resizeTable(block, block.tableRows, block.tableCols + 1) }) {
                 Text("+ Column", style = MaterialTheme.typography.labelSmall)
             }
+            // **La riga o la colonna della cella in cui si scrive** (dal 26/11/2026, chiesto dall'utente): sul telefono
+            // da qui, sul PC anche col clic destro sulla cella. L'ultima che resta si toglie col cestino.
+            val cell = lastCell?.takeIf { it.first < block.tableRows && it.second < block.tableCols }
+            if (cell != null && block.tableRows > 1) TextButton(onClick = { deleteLine(cell.first, null) }) {
+                Text("− Row", style = MaterialTheme.typography.labelSmall)
+            }
+            if (cell != null && block.tableCols > 1) TextButton(onClick = { deleteLine(null, cell.second) }) {
+                Text("− Column", style = MaterialTheme.typography.labelSmall)
+            }
             IconButton(onClick = { viewModel.deleteBlock(block) }, modifier = Modifier.size(36.dp)) {
                 Icon(
                     Icons.Filled.Delete,
@@ -9450,6 +9585,17 @@ fun TableBlockContent(
             }
         }
     }
+}
+
+/** Lo stile di una cella di una tabella semplice: le lettere di `BlockAttrs.tableCellStyles` ("B", "I", "U", "S"). */
+private fun TextStyle.cellStyled(marks: String?): TextStyle {
+    if (marks.isNullOrEmpty()) return this
+    val lines = listOfNotNull(TextDecoration.Underline.takeIf { 'U' in marks }, TextDecoration.LineThrough.takeIf { 'S' in marks })
+    return copy(
+        fontWeight = if ('B' in marks) FontWeight.Bold else fontWeight,
+        fontStyle = if ('I' in marks) FontStyle.Italic else fontStyle,
+        textDecoration = if (lines.isEmpty()) textDecoration else TextDecoration.combine(lines)
+    )
 }
 
 /** Il bordo destro di una cella che si trascina col mouse per allargare la colonna (vedi `TableBlockContent`). */
@@ -9629,7 +9775,8 @@ private fun PcPageMenu(
                             submenu = slashEntries().map { entry ->
                                 PcMenuItem(EditorStrings.blockType(entry.label), icon(entry.icon), enabled = entry.enabled, onClick = {
                                     when {
-                                        (entry.action as? SlashAction.Type)?.type == focused.type -> Unit
+                                        // Già di quel tipo: niente, a meno che la selezione non prenda altre righe.
+                                        (entry.action as? SlashAction.Type)?.type == focused.type && viewModel.liveSelectionBlocks().size <= 1 -> Unit
                                         entry in keepsText -> onTurnInto(focused, entry)
                                         else -> onTypeEntry(focused, entry)
                                     }

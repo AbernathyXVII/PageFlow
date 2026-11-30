@@ -157,7 +157,13 @@ data class BlockAttrs(
      * tabella è larga quanto la loro somma. Quelle che mancano, come una colonna aggiunta dopo, valgono 160.
      * Null = le colonne riempiono la pagina.
      */
-    val tableColWidthsDp: List<Float>? = null
+    val tableColWidthsDp: List<Float>? = null,
+    /**
+     * **Lo stile delle celle di una tabella** (dal 26/11/2026, chiesto dall'utente: Ctrl+B, Ctrl+U e Ctrl+I sulle
+     * celle scelte): "riga:colonna" → le lettere degli stili della cella intera, "B" grassetto, "I" corsivo, "U"
+     * sottolineato, "S" barrato. Null = nessuna cella con uno stile.
+     */
+    val tableCellStyles: Map<String, String>? = null
 ) {
     /** L'elenco di cui questo paragrafo tiene il posto, o null. */
     val listIndentType: BlockType?

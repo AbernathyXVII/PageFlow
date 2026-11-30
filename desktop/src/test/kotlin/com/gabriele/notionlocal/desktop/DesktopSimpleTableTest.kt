@@ -39,6 +39,7 @@ import com.gabriele.notionlocal.platform.LocalPlatformContext
 import com.gabriele.notionlocal.ui.screen.PageEditorScreen
 import com.gabriele.notionlocal.ui.theme.NotionLocalTheme
 import com.gabriele.notionlocal.viewmodel.PageEditorViewModel
+import com.gabriele.notionlocal.data.entity.attrs
 import com.gabriele.notionlocal.viewmodel.ViewModelFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -76,7 +77,7 @@ class DesktopSimpleTableTest {
 
     private fun <T> onWindowThread(block: () -> T): T = runBlocking(Dispatchers.Main) { block() }
 
-    private class Page(val scene: ImageComposeScene, val frames: (Int) -> Unit, val cells: () -> List<Pair<String, Rect>>)
+    private class Page(val scene: ImageComposeScene, val frames: (Int) -> Unit, val cells: () -> List<Pair<String, Rect>>, val viewModel: PageEditorViewModel)
 
     /** Una pagina con una tabella [rows]×[cols] coi testi [texts] (riga per riga), aperta sul PC. */
     private fun table(rows: Int, cols: Int, texts: List<String>, body: Page.() -> Unit) {
@@ -124,7 +125,7 @@ class DesktopSimpleTableTest {
         }
         try {
             frames(40)
-            Page(scene, frames, cells).body()
+            Page(scene, frames, cells, viewModel).body()
         } finally {
             onWindowThread { scene.close() }
         }
@@ -211,6 +212,100 @@ class DesktopSimpleTableTest {
         fun attrs() = runBlocking { AppDatabase.getInstance(context).blockDao().getById("t") }!!.attrsJson
         while (System.currentTimeMillis() < end && "tableColWidthsDp" !in attrs()) Thread.sleep(50)
         return attrs()
+    }
+
+    private fun Page.ctrl(k: Key) {
+        runBlocking(Dispatchers.Main) {
+            scene.sendKeyEvent(KeyEvent(k, KeyEventType.KeyDown, isCtrlPressed = true))
+            scene.sendKeyEvent(KeyEvent(k, KeyEventType.KeyUp, isCtrlPressed = true))
+        }
+        frames(6)
+    }
+
+    private fun cellStyles(): Map<String, String>? = runBlocking {
+        AppDatabase.getInstance(context).blockDao().getById("t")!!.attrs.tableCellStyles
+    }
+
+    private fun waitFor(what: String, check: () -> Boolean) {
+        val end = System.currentTimeMillis() + 5_000
+        while (System.currentTimeMillis() < end && !check()) Thread.sleep(50)
+        assertTrue(what, check())
+    }
+
+    /**
+     * **Ctrl+B, Ctrl+I e Ctrl+U sulle celle scelte** (26/11/2026, chiesto dall'utente): sulla cella intera, e di
+     * nuovo Ctrl+B lo toglie, come in Word.
+     */
+    @Test
+    fun ctrlBoldItalicUnderlineOnThePickedCells() = table(2, 2, listOf("A1", "B1", "A2", "B2")) {
+        click(cells()[0].second.center)
+        frames(6)
+        key(Key.Escape)
+        runBlocking(Dispatchers.Main) {
+            scene.sendKeyEvent(KeyEvent(Key.DirectionRight, KeyEventType.KeyDown, isShiftPressed = true))
+            scene.sendKeyEvent(KeyEvent(Key.DirectionRight, KeyEventType.KeyUp, isShiftPressed = true))
+        }
+        frames(4)
+        ctrl(Key.B)
+        waitFor("grassetto sulla prima riga: ${cellStyles()}") { cellStyles() == mapOf("0:0" to "B", "0:1" to "B") }
+        ctrl(Key.I)
+        ctrl(Key.U)
+        waitFor("anche corsivo e sottolineato: ${cellStyles()}") { cellStyles() == mapOf("0:0" to "BIU", "0:1" to "BIU") }
+        frames(6)
+        shot("styled")
+        ctrl(Key.B)
+        waitFor("di nuovo Ctrl+B toglie il grassetto: ${cellStyles()}") { cellStyles() == mapOf("0:0" to "IU", "0:1" to "IU") }
+        assertEquals("il testo non cambia", listOf("A1", "B1", "A2", "B2"), cells().map { it.first })
+    }
+
+    private fun Page.rightClick(at: Offset) = runBlocking(Dispatchers.Main) {
+        scene.sendPointerEvent(PointerEventType.Move, at, type = PointerType.Mouse)
+        scene.sendPointerEvent(PointerEventType.Press, at, type = PointerType.Mouse, buttons = PointerButtons(isSecondaryPressed = true), button = PointerButton.Secondary)
+        scene.sendPointerEvent(PointerEventType.Release, at, type = PointerType.Mouse, buttons = PointerButtons(), button = PointerButton.Secondary)
+    }
+
+    private fun Page.menuItem(label: String): Rect = runBlocking(Dispatchers.Main) {
+        scene.semanticsOwners.flatMap { it.getAllSemanticsNodes(mergingEnabled = false) }
+            .firstOrNull { node -> node.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text } == label }?.boundsInRoot
+    } ?: throw AssertionError("manca \"$label\" nel menu")
+
+    private fun size(): Pair<Int, Int> = runBlocking { AppDatabase.getInstance(context).blockDao().getById("t")!!.let { it.tableRows to it.tableCols } }
+
+    /**
+     * **"Delete row" e "Delete column" col clic destro su una cella** (26/11/2026, chiesto dall'utente, che volendo
+     * togliere una colonna aveva cancellato la tabella intera): le celle dopo si spostano, e Annulla rimette anche il
+     * loro testo; Ripristina le toglie di nuovo.
+     */
+    @Test
+    fun rightClickDeletesARowAndAColumnAndUndoBringsThemBack() = table(3, 3, listOf("A1", "B1", "C1", "A2", "B2", "C2", "A3", "B3", "C3")) {
+        rightClick(cells()[4].second.center)
+        frames(8)
+        shot("cell_menu")
+        click(menuItem("Delete row").center)
+        frames(4)
+        waitFor("la riga di mezzo se ne va: ${size()} ${stored()}") { size() == 2 to 3 && stored()[1 to 1] == "B3" }
+        frames(10)
+        assertEquals("sullo schermo le righe salite", listOf("A1", "B1", "C1", "A3", "B3", "C3"), cells().map { it.first })
+
+        rightClick(cells()[1].second.center)
+        frames(8)
+        click(menuItem("Delete column").center)
+        frames(4)
+        waitFor("la colonna di mezzo se ne va: ${size()} ${stored()}") { size() == 2 to 2 && stored()[0 to 1] == "C1" }
+        frames(10)
+        assertEquals("sullo schermo le colonne a sinistra", listOf("A1", "C1", "A3", "C3"), cells().map { it.first })
+        assertEquals("nessuna cella di troppo nel database", setOf(0 to 0, 0 to 1, 1 to 0, 1 to 1), stored().keys)
+        shot("deleted")
+
+        runBlocking(Dispatchers.Main) { viewModel.undo() }
+        waitFor("Annulla rimette la colonna col suo testo: ${size()} ${stored()}") { size() == 2 to 3 && stored()[0 to 1] == "B1" }
+        runBlocking(Dispatchers.Main) { viewModel.undo() }
+        waitFor("e la riga: ${size()} ${stored()}") { size() == 3 to 3 && stored()[1 to 1] == "B2" && stored()[2 to 2] == "C3" }
+        frames(10)
+        assertEquals("sullo schermo com'era", listOf("A1", "B1", "C1", "A2", "B2", "C2", "A3", "B3", "C3"), cells().map { it.first })
+
+        runBlocking(Dispatchers.Main) { viewModel.redo() }
+        waitFor("Ripristina la toglie di nuovo: ${size()} ${stored()}") { size() == 2 to 3 && stored()[1 to 1] == "B3" }
     }
 
     /** Il bordo destro della prima colonna: si allarga solo lei, la seconda resta com'era (la tabella si allunga). */
