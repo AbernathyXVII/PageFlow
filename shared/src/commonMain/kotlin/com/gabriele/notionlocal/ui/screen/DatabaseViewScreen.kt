@@ -159,6 +159,8 @@ import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.ViewSidebar
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.Notes
 import androidx.compose.material.icons.filled.OpenInFull
@@ -1030,6 +1032,93 @@ fun DatabaseContent(
     PageLinkHost(factory = factory, linkedPages = linkedPages, onOpenPage = onOpenRowPage) {
     // Le viste in fila del PC: lo scorrimento resta passando da una all'altra.
     val viewTabsScroll = rememberScrollState()
+    // **Il menu della scheda di una vista** (dal 30/11/2026, chiesto dall'utente come su Notion, senza "Copy link to
+    // view" e "Manage in Calendar"): clic sulla scheda davanti o clic destro su una (vedi `ViewTabs`). I database
+    // di "Source" si caricano la prima volta che un menu si apre.
+    var viewSources by remember { mutableStateOf<List<PageRepository.LinkableDatabase>?>(null) }
+    var wantViewSources by remember { mutableStateOf(false) }
+    LaunchedEffect(wantViewSources) { if (wantViewSources && viewSources == null) hostViewModel.loadDatabases { viewSources = it } }
+    val viewMenuContext = LocalPlatformContext.current
+    val viewTabMenu = hostPage?.let { host ->
+        ViewTabMenu(onOpen = { wantViewSources = true }) { view ->
+            fun icon(vector: ImageVector): @Composable () -> Unit = { Icon(vector, contentDescription = null, modifier = Modifier.size(16.dp)) }
+            fun check(on: Boolean) = if (on) "✓" else null
+            val viewPage = if (view.id == host.id) host else extraViews.find { it.id == view.id }
+            val sourceId = viewPage?.sourceDatabaseId ?: host.id
+            val sourceName = viewSources?.find { it.page.id == sourceId }?.page?.title?.ifBlank { Strings.untitled }
+                ?: host.title.ifBlank { Strings.untitled }.takeIf { sourceId == host.id }
+            // Solo le viste in più cambiano sorgente: quella di partenza è il database stesso.
+            val canChangeSource = canEditViews && view.removable
+            buildList {
+                if (canEditViews) add(PcMenuItem(EditorStrings.rename, icon(Icons.Filled.Edit), onClick = { renamingView = view }))
+                add(
+                    PcMenuItem(
+                        DbStrings.displayAs, icon(Icons.Filled.Visibility),
+                        submenu = listOf(
+                            PcMenuItem(DbStrings.textAndIcon, hint = check(view.display == null), onClick = { hostViewModel.setViewTabDisplay(view.id, null) }),
+                            PcMenuItem(DbStrings.textOnly, hint = check(view.display == VIEW_TAB_TEXT), onClick = { hostViewModel.setViewTabDisplay(view.id, VIEW_TAB_TEXT) }),
+                            PcMenuItem(DbStrings.iconOnly, hint = check(view.display == VIEW_TAB_ICON), onClick = { hostViewModel.setViewTabDisplay(view.id, VIEW_TAB_ICON) }),
+                            PcMenuSeparator,
+                            PcMenuItem(DbStrings.onlyAppliesToYou, enabled = false)
+                        )
+                    )
+                )
+                if (canEditViews) {
+                    add(PcMenuItem(DbStrings.editView, icon(Icons.Filled.Tune), onClick = {
+                        settingsForView = view.id
+                        if (view.id != activeId) hostViewModel.setActiveView(view.id)
+                    }))
+                }
+                add(
+                    PcMenuItem(
+                        DbStrings.source, icon(Icons.Filled.Storage), hint = sourceName, enabled = canChangeSource,
+                        submenu = if (canChangeSource) {
+                            viewSources.orEmpty().map { item ->
+                                PcMenuItem(item.page.title.ifBlank { Strings.untitled }, hint = check(item.page.id == sourceId), onClick = {
+                                    hostViewModel.setViewSource(view.id, item.page.id)
+                                })
+                            }
+                        } else {
+                            emptyList()
+                        }
+                    )
+                )
+                add(PcMenuSeparator)
+                add(PcMenuItem(DbStrings.addViewToSidebar, icon(Icons.Filled.ViewSidebar), onClick = {
+                    hostViewModel.addViewToSidebar(view.id) { added ->
+                        showMessage(viewMenuContext, if (added) DbStrings.addedToSidebar else DbStrings.alreadyInSidebar)
+                    }
+                }))
+                // Dentro una pagina: aprirla a schermo intero, e il titolo del database sopra le viste.
+                if (embedded && onOpenFullPage != null) {
+                    add(PcMenuItem(Strings.openAsFullPage, icon(Icons.Filled.OpenInFull), onClick = {
+                        if (view.id != activeId) hostViewModel.setActiveView(view.id)
+                        onOpenFullPage()
+                    }))
+                }
+                if (embedded && !host.isLocked) {
+                    add(
+                        PcMenuItem(
+                            if (host.showEmbeddedTitle) DbStrings.hideDataSourceTitles else DbStrings.showDataSourceTitles,
+                            icon(if (host.showEmbeddedTitle) Icons.Filled.VisibilityOff else Icons.Filled.Visibility),
+                            onClick = { hostViewModel.setShowEmbeddedTitle(!host.showEmbeddedTitle) }
+                        )
+                    )
+                }
+                if (canEditViews) {
+                    add(PcMenuSeparator)
+                    add(PcMenuItem(DbStrings.duplicateView, icon(Icons.Filled.ContentCopy), onClick = {
+                        hostViewModel.duplicateView(view.id, view.name + Strings.copySuffix)
+                    }))
+                    // L'ultima vista che resta non si toglie.
+                    if (extraViews.isNotEmpty() && view.deletable) {
+                        add(PcMenuItem(DbStrings.deleteView, icon(Icons.Filled.Delete), danger = true, onClick = { deletingView = view }))
+                    }
+                }
+            }
+        }
+    }
+    CompositionLocalProvider(LocalViewTabMenu provides viewTabMenu) {
     // Una vista, un ViewModel e un pezzo di schermo nuovi: niente di
     // quello che era aperto su una resta appeso all'altra.
     key(activeId) {
@@ -1066,6 +1155,7 @@ fun DatabaseContent(
             onSettingsStarted = { settingsForView = null },
             modifier = modifier
         )
+    }
     }
     }
     }

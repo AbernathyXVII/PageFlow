@@ -438,6 +438,26 @@ class DatabaseViewModel(
         viewModelScope.launch { pageRepository.deleteView(viewId) }
     }
 
+    // Dal menu della scheda di una vista (dal 30/11/2026): vedi `PageRepository`.
+
+    fun duplicateView(viewId: String, name: String) {
+        val hostId = currentPageId ?: return
+        viewModelScope.launch { pageRepository.duplicateView(hostId, viewId, name) }
+    }
+
+    fun setViewSource(viewId: String, sourceId: String) {
+        viewModelScope.launch { pageRepository.setViewSource(viewId, sourceId) }
+    }
+
+    fun setViewTabDisplay(viewId: String, display: String?) {
+        viewModelScope.launch { pageRepository.setViewTabDisplay(viewId, display) }
+    }
+
+    /** [onDone]: vero se il collegamento è nato, falso se c'era già. */
+    fun addViewToSidebar(viewId: String, onDone: (Boolean) -> Unit) {
+        viewModelScope.launch { onDone(pageRepository.addViewToSidebar(viewId)) }
+    }
+
     /** Toglie la vista di partenza: vedi `PageRepository.deleteStartingView`. */
     fun deleteStartingView() {
         val hostId = currentPageId ?: return

@@ -38,12 +38,16 @@ import kotlinx.coroutines.withContext
  * dalla più pesante, in byte, KB, MB… (vedi `measurePages`). Le pagine nel cestino lo dicono accanto al nome.
  */
 @Composable
-fun PageSizesDialog(onDismiss: () -> Unit) {
+fun PageSizesDialog(
+    onDismiss: () -> Unit,
+    /** Il conto (nei test, uno già fatto): di suo [measurePages] sul database dell'app. */
+    measure: (suspend () -> List<PageSize>)? = null
+) {
     val context = LocalPlatformContext.current
     var sizes by remember { mutableStateOf<List<PageSize>?>(null) }
     // Si conta fuori dal disegno: sono tutte le righe del database e i file sul disco.
     LaunchedEffect(Unit) {
-        sizes = withContext(Dispatchers.IO) { measurePages(AppDatabase.getInstance(context), PageImageStore(context)) }
+        sizes = measure?.invoke() ?: withContext(Dispatchers.IO) { measurePages(AppDatabase.getInstance(context), PageImageStore(context)) }
     }
     FitAlertDialog(
         onDismissRequest = onDismiss,

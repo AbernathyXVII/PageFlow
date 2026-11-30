@@ -1126,6 +1126,29 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.20 — 30/11/2026 · 22:27 — The menu of a view tab, as in Notion
+*(Claude Code on the PC; not yet tested by the user; not installed on the phone, which was disconnected; 1423 tests passed)*
+
+- **[Change]** **[💻 PC]** **The menu of a view of a database**: a click on
+  the tab in front, or a right click on any tab, opens it, as in Notion
+  (without "Copy link to view" and "Manage in Calendar"):
+  - "Rename", "Edit view" and "Delete view", as from the list of the views
+  - "Display as": text and icon, text only, or icon only, for that tab
+  - "Source", with the name of the database the rows come from: on a view
+    added later, the rows of another database (its settings start again
+    from zero); on the starting view it is the database itself, in grey
+  - "Add view to sidebar": a link to the view at the bottom of the main menu,
+    which is the tree of the sidebar; opened from there, it is the view alone
+    with its layout and settings
+  - for a database inside a page, "Open as full page" (on that view) and
+    "Hide data source titles" (the name of the database above the views)
+  - "Duplicate view": a new view with all its settings, the name followed by
+    " (copy)", in front
+- **[Project]** `ViewTabMenu` (`LocalViewTabMenu`) given by `DatabaseContent`,
+  opened by `ViewTabs`; `PageParagraph.viewTabDisplay`;
+  `PageRepository.duplicateView`, `setViewSource`, `setViewTabDisplay`,
+  `addViewToSidebar`. Test: `DesktopViewTabMenuTest`
+
 ### 🔧 v0.156.19.1 — 30/11/2026 · 19:31 — "Page sizes" opens on the PC
 *(Claude Code on the PC; not yet tested by the user; not installed on the phone, which was disconnected; 1422 tests passed)*
 

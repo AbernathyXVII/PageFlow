@@ -64,6 +64,8 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gabriele.notionlocal.data.entity.DatabaseLayout
+import com.gabriele.notionlocal.data.entity.PageParagraph
+import androidx.compose.runtime.compositionLocalOf
 import com.gabriele.notionlocal.data.entity.PageEntity
 import com.gabriele.notionlocal.data.repository.PageRepository
 import com.gabriele.notionlocal.ui.i18n.DbStrings
@@ -94,8 +96,23 @@ class DatabaseView(
      * Se si può togliere (dal 21/10/2026): quella di partenza solo se ne resta
      * un'altra con le stesse righe, che prende il suo posto.
      */
-    val deletable: Boolean = true
+    val deletable: Boolean = true,
+    /** "Display as" della sua scheda sul PC: vedi `PageParagraph.viewTabDisplay`. */
+    val display: String? = null
 )
+
+/** "Display as": solo il nome, solo l'icona (vedi `PageParagraph.viewTabDisplay`). */
+const val VIEW_TAB_TEXT = "TEXT"
+const val VIEW_TAB_ICON = "ICON"
+
+/**
+ * **Il menu della scheda di una vista sul PC** (dal 30/11/2026, chiesto dall'utente come su Notion): le sue voci
+ * ([entries]) e chi avvisare quando si apre ([onOpen], per caricare i database di "Source"). Lo dà il database
+ * (`DatabaseContent`), lo apre la scheda (vedi [ViewTabs]).
+ */
+class ViewTabMenu(val onOpen: () -> Unit, val entries: (DatabaseView) -> List<PcMenuEntry>)
+
+val LocalViewTabMenu = compositionLocalOf<ViewTabMenu?> { null }
 
 /** Il nome di una vista: il suo, o quello del suo layout. */
 fun PageEntity.viewDisplayName(): String =
@@ -109,7 +126,10 @@ fun databaseViews(host: PageEntity, extra: List<PageEntity>): List<DatabaseView>
 }
 
 private fun PageEntity.toView(removable: Boolean, deletable: Boolean = true) =
-    DatabaseView(id, viewDisplayName(), databaseLayout ?: DatabaseLayout.TABLE, removable, named = viewName != null, deletable = deletable)
+    DatabaseView(
+        id, viewDisplayName(), databaseLayout ?: DatabaseLayout.TABLE, removable, named = viewName != null, deletable = deletable,
+        display = PageParagraph.parse(paragraphJson).viewTabDisplay
+    )
 
 /**
  * **Sul PC le viste in fila** (dal 18/11/2026, chiesto dall'utente, come su Notion): una scheda per
@@ -118,6 +138,10 @@ private fun PageEntity.toView(removable: Boolean, deletable: Boolean = true) =
  * coprono mai le icone a destra; un nome lungo si accorcia coi puntini. La barra, la rotella col
  * mouse sopra o il touchpad le fanno scorrere. Lo scorrimento [scroll] vive fuori dalla
  * vista, così passando a un'altra non torna all'inizio, e quella davanti si porta sempre in vista.
+ *
+ * **Il menu di una vista** (dal 30/11/2026, chiesto dall'utente come su Notion): un clic sulla scheda davanti, o
+ * il clic destro su una qualunque, apre le sue voci (vedi [LocalViewTabMenu]). Ogni scheda si mostra col nome e
+ * l'icona, o solo con uno dei due ("Display as").
  */
 @Composable
 fun ViewTabs(
@@ -129,6 +153,12 @@ fun ViewTabs(
 ) {
     // Dove sta ogni scheda nella fila (inizio, larghezza) e quanto se ne vede, in px.
     val bounds = remember { mutableMapOf<String, Pair<Int, Int>>() }
+    val menu = LocalViewTabMenu.current
+    var menuFor by remember { mutableStateOf<String?>(null) }
+    fun openMenu(id: String) {
+        menu?.onOpen?.invoke()
+        menuFor = id
+    }
     var viewport by remember { mutableIntStateOf(0) }
     LaunchedEffect(activeId, viewport, views.size) {
         val (x, width) = bounds[activeId] ?: return@LaunchedEffect
@@ -163,19 +193,38 @@ fun ViewTabs(
             views.forEach { view ->
                 val active = view.id == activeId
                 val tint = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                Box(modifier = Modifier.onPlaced { bounds[view.id] = it.positionInParent().x.roundToInt() to it.size.width }) {
                 Row(
                     modifier = Modifier
-                        .onPlaced { bounds[view.id] = it.positionInParent().x.roundToInt() to it.size.width }
                         .widthIn(max = 200.dp)
                         .clip(RoundedCornerShape(percent = 50))
                         .then(if (active) Modifier.background(MaterialTheme.colorScheme.surfaceVariant) else Modifier)
-                        .clickable { onPick(view.id) }
+                        .onRightClick(if (menu != null) {
+                            { openMenu(view.id) }
+                        } else {
+                            null
+                        })
+                        .clickable { if (active && menu != null) openMenu(view.id) else onPick(view.id) }
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(view.layout.icon(), contentDescription = null, modifier = Modifier.size(16.dp), tint = tint)
-                    Spacer(modifier = Modifier.size(6.dp))
-                    Text(view.name, style = MaterialTheme.typography.labelLarge, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (view.display != VIEW_TAB_TEXT) {
+                        Icon(
+                            view.layout.icon(),
+                            // Solo l'icona: il nome lo dice lei.
+                            contentDescription = if (view.display == VIEW_TAB_ICON) view.name else null,
+                            modifier = Modifier.size(16.dp),
+                            tint = tint
+                        )
+                    }
+                    if (view.display == null) Spacer(modifier = Modifier.size(6.dp))
+                    if (view.display != VIEW_TAB_ICON) {
+                        Text(view.name, style = MaterialTheme.typography.labelLarge, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                if (menu != null && menuFor == view.id) {
+                    PcContextMenu(entries = menu.entries(view), onDismiss = { menuFor = null })
+                }
                 }
                 Spacer(modifier = Modifier.size(2.dp))
             }
