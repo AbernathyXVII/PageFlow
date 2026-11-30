@@ -60,9 +60,11 @@ object DesktopReminders {
                     }
                 }
             }
+            // **Si riguarda sempre, anche senza notifiche in arrivo** (dal 30/11/2026): prima qui ci si fermava, e una
+            // notifica arrivata dopo dal telefono si vedeva solo a una modifica di qua, con ore di ritardo.
             val next = runCatching {
                 loadReminders(AppDatabase.getInstance(context), AppSettings.zoneId, now, now + HORIZON_MS, words()).minOfOrNull { it.at }
-            }.getOrNull() ?: return@launch
+            }.getOrNull() ?: Long.MAX_VALUE
             // Al massimo un minuto: dopo la sospensione del PC o un cambio d'orologio l'attesa sarebbe sbagliata.
             delay((next - System.currentTimeMillis()).coerceIn(0, MAX_WAIT_MS))
             reschedule()
