@@ -118,14 +118,14 @@ class DesktopWorkspacesAndSizesTest {
         val scene = runBlocking(Dispatchers.Main) {
             ImageComposeScene(width = 900, height = 800, density = Density(1f)) {
                 CompositionLocalProvider(LocalPlatformContext provides context) {
-                    NotionLocalTheme { PageSizesDialog(onDismiss = {}) }
+                    // Il conto già fatto qui sopra: qui si prova la finestra, che con l'elenco dentro si bloccava.
+                    NotionLocalTheme { PageSizesDialog(onDismiss = {}, measure = { sizes }) }
                 }
             }
         }
         try {
             var labels = emptyList<String>()
-            // Il conto si fa fuori dal disegno: con tutti i test insieme, sul PC carico, può metterci un po'.
-            val end = System.currentTimeMillis() + 30_000
+            val end = System.currentTimeMillis() + 10_000
             while (System.currentTimeMillis() < end && "Grande" !in labels) {
                 labels = runBlocking(Dispatchers.Main) {
                     scene.render(System.nanoTime())
