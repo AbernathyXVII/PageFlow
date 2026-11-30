@@ -57,7 +57,17 @@ import com.gabriele.notionlocal.platform.PlatformContext
  * `SQLiteConnection` di Room, che vale su tutti e due.
  */
 /** La versione del database: anche quella che un backup deve avere per aprirsi sul PC (vedi `Backups` del PC). */
-const val DATABASE_VERSION = 70
+const val DATABASE_VERSION = 71
+
+/**
+ * **Dalla 70 alla 71** (dal 30/11/2026): i commenti delle pagine (`PageEntity.commentsJson`). La prima
+ * migrazione anche del PC, che fino alla 70 ha sempre aperto il database già alla versione di oggi: la stessa
+ * istruzione nei due `buildAppDatabase`.
+ */
+const val MIGRATION_70_71_SQL = "ALTER TABLE pages ADD COLUMN commentsJson TEXT"
+
+/** La versione più vecchia che il PC sa aggiornare (un backup del telefono di prima, per esempio). */
+const val PC_OLDEST_DATABASE_VERSION = 70
 
 @Database(
     entities = [

@@ -7,6 +7,7 @@ import androidx.compose.material.icons.filled.Spellcheck
 import com.gabriele.notionlocal.ui.i18n.ProofingStrings
 import com.gabriele.notionlocal.ui.i18n.ShortcutStrings
 import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.Storage
 import com.gabriele.notionlocal.ui.i18n.ParagraphStrings
 import androidx.compose.material.icons.filled.FormatLineSpacing
 import androidx.compose.foundation.layout.Row
@@ -95,7 +96,7 @@ import com.gabriele.notionlocal.platform.showMessage
 import com.gabriele.notionlocal.platform.LocalPlatformContext
 
 /** Quale finestra di scelta è aperta. */
-private enum class SettingsDialog { THEME, TITLE_POSITION, ANIMATIONS, NUMBER, DATE, TIME, LANGUAGE, PROOFING, PARAGRAPH, OPEN_PAGES, CUSTOM_SHORTCUTS, TIME_ZONE, LOCK_PASSWORD, CLEAR_CACHE, DELETE_ALL }
+private enum class SettingsDialog { THEME, TITLE_POSITION, ANIMATIONS, NUMBER, DATE, TIME, LANGUAGE, PROOFING, PARAGRAPH, OPEN_PAGES, CUSTOM_SHORTCUTS, TIME_ZONE, LOCK_PASSWORD, PAGE_SIZES, CLEAR_CACHE, DELETE_ALL }
 
 /**
  * Le impostazioni. Ogni scelta si salva appena la si fa e vale subito: il
@@ -310,6 +311,13 @@ fun SettingsScreen(
             // svuotare la cache e cancellare tutto il contenuto. Separate
             // dal resto da una riga: non sono scelte, sono azioni.
             HorizontalDivider(color = NotionGray900, modifier = Modifier.padding(vertical = 12.dp))
+            // **"Page sizes"** (dal 30/11/2026, chiesto dall'utente): quanto occupa ogni pagina. Vedi `measurePages`.
+            SettingsItem(
+                Strings.pageSizes,
+                icon = Icons.Filled.Storage,
+                value = Strings.pageSizesNote,
+                onClick = { dialog = SettingsDialog.PAGE_SIZES }
+            )
             SettingsItem(
                 Strings.clearCache,
                 icon = Icons.Filled.CleaningServices,
@@ -388,6 +396,7 @@ fun SettingsScreen(
             onDismiss = { dialog = null }
         )
         SettingsDialog.CUSTOM_SHORTCUTS -> CustomShortcutsDialog(onDismiss = { dialog = null })
+        SettingsDialog.PAGE_SIZES -> PageSizesDialog(onDismiss = { dialog = null })
         SettingsDialog.ANIMATIONS -> ChoiceDialog(
             title = Strings.animations,
             options = AnimationLevel.entries.map { it to animationLabel(it) },

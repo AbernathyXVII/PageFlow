@@ -638,11 +638,36 @@ class PageRepository(private val db: AppDatabase) {
         return listOfNotNull(pageDao.getById(PageEntity.ROOT_PAGE_ID)) + others
     }
 
+    /** I commenti di una pagina (dal 30/11/2026): vedi `PageEntity.commentsJson`. Null = nessuno. */
+    suspend fun setPageComments(pageId: String, commentsJson: String?) =
+        pageDao.setComments(pageId, commentsJson, System.currentTimeMillis())
+
     /** Un Workspace nuovo, con la sua pagina principale vuota. Restituisce il suo id. */
     suspend fun createWorkspace(title: String): String {
         val page = PageEntity(title = title, icon = "🗂️", paragraphJson = PageParagraph.encode(PageParagraph(workspace = true)))
         pageDao.insert(page)
         return page.id
+    }
+
+    /**
+     * **Elimina un Workspace** (dal 30/11/2026, chiesto dall'utente): la sua pagina principale smette di esserlo e
+     * va nel cestino del Workspace principale, con dentro tutte le sue pagine; da lì si ripristina come una pagina
+     * qualsiasi, nel Workspace principale. Le pagine che portavano scritto quel Workspace (i suoi template, il suo
+     * cestino) passano a quello principale, dove si vedono. Quello di sempre non si elimina: falso.
+     */
+    suspend fun deleteWorkspace(rootId: String): Boolean {
+        if (rootId == PageEntity.ROOT_PAGE_ID) return false
+        val root = pageDao.getById(rootId)?.takeIf { isWorkspaceRoot(it) } ?: return false
+        db.withTransaction {
+            pageDao.setParagraph(rootId, PageParagraph.encode(PageParagraph.parse(root.paragraphJson).copy(workspace = null)))
+            for (page in pageDao.getPagesWithParagraph("\"workspaceId\":\"$rootId\"")) {
+                val paragraph = PageParagraph.parse(page.paragraphJson)
+                if (paragraph.workspaceId == rootId) pageDao.setParagraph(page.id, PageParagraph.encode(paragraph.copy(workspaceId = null)))
+            }
+        }
+        moveToTrash(rootId)
+        if (AppSettings.currentWorkspaceId == rootId) AppSettings.currentWorkspaceId = null
+        return true
     }
 
     /** Se [page] è la pagina principale di un Workspace. */

@@ -220,6 +220,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -1863,6 +1864,8 @@ private fun PageEditorContent(
 
     // Il menu dei tre puntini e le due cose che può aprire.
     var showPageOptions by remember { mutableStateOf(false) }
+    // Quante volte "Add a comment" è stato scelto dai tre puntini (vedi `PageComments`).
+    var commentRequest by remember { mutableIntStateOf(0) }
     // "Proofing" dai tre puntini: vedi `PageProofingSheet`.
     var showProofing by remember { mutableStateOf(false) }
     // "Paragraph" (dal 21/10/2026): della pagina dai tre puntini, o di un
@@ -3148,6 +3151,18 @@ private fun PageEditorContent(
                         onOpenPage = onNavigateToPage
                     )
                 }
+                // **I commenti della pagina** (dal 30/11/2026, chiesto dall'utente, come su Notion): solo a schermo
+                // intero (non nei peek), e non sulla pagina principale di un Workspace.
+                page?.takeIf { LocalPeekControls.current == null && !it.isWorkspaceRoot }?.let { shown ->
+                    PageComments(
+                        page = shown,
+                        editable = canComment(shown),
+                        addRequest = commentRequest,
+                        repository = factory.pageRepository,
+                        // Allineati al titolo e all'icona.
+                        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp)
+                    )
+                }
                 if (showTemplatePicker) {
                     TemplatePicker(
                         onNewTemplate = {
@@ -3374,6 +3389,7 @@ private fun PageEditorContent(
                         .middleClickAutoscroll(enabled = isPc) { listState.scrollBy(it) }
                         // Il verso del dito, per "Back" quando si è scesi molto (`BackToTop.kt`).
                         .nestedScroll(backToTop.connection)
+                        .then(backToTop.pointer)
                         // Con tutta la pagina selezionata, un tocco la lascia (vedi `PageSelection.kt`).
                         .tapToEndPageSelection(pageSelected) { pageSelected = false }
                         // Col mouse: più blocchi trascinando, un divisore con un clic (vedi `BlockSelection.kt`).
@@ -4401,6 +4417,15 @@ private fun PageEditorContent(
                     {
                         showPageOptions = false
                         editingImage = PageImageTarget.COVER
+                    }
+                } else {
+                    null
+                },
+                // "Add a comment" (dal 30/11/2026): il campo sotto il titolo, a schermo intero e non sulla principale.
+                onAddComment = if (canComment(current) && !current.isWorkspaceRoot && LocalPeekControls.current == null) {
+                    {
+                        showPageOptions = false
+                        commentRequest++
                     }
                 } else {
                     null

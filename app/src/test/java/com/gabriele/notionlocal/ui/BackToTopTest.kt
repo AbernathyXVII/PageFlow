@@ -86,16 +86,6 @@ class BackToTopTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Riga 0", substring = true).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    /** Un saltino in giù, lento (senza slancio): dice solo il verso. */
-    private fun nudgeDown() {
-        compose.onRoot().performTouchInput { swipe(center, center.copy(y = center.y - 120f), durationMillis = 400) }
-        compose.waitForIdle()
-    }
-
-    /**
-     * **Solo oltre i due terzi, e via dopo due secondi fermi** (13/11/2026,
-     * chiesto dall'utente).
-     */
     /** Trascina di [dy] px e si ferma prima di alzare il dito: la pagina si sposta di tanto, senza slancio. */
     private fun dragWithoutFling(dy: Float) {
         compose.onRoot().performTouchInput {
@@ -107,61 +97,35 @@ class BackToTopTest {
         compose.waitForIdle()
     }
 
-    /** Dove sta la pagina, come la dice la lista: (valore, massimo); uguali in fondo. */
-    private fun position(list: SemanticsNodeInteraction): Pair<Float, Float> =
-        list.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].let { it.value() to it.maxValue() }
-
+    /**
+     * **A ogni scorrimento, anche di poco e anche in cima, e via dopo un secondo fermi** (30/11/2026, chiesto
+     * dall'utente): all'apertura non c'è; un saltino in giù dalla cima lo fa vedere, fermi per un secondo se ne
+     * va, salendo torna.
+     */
     @Test
-    fun onlyPastTwoThirdsAndGoneAfterTwoSeconds() = runBlocking {
-        // 600 righe: a meno di due schermate giù si è ben lontani dai due terzi.
-        val db = AppDatabase.getInstance(context)
-        db.withTransaction {
-            for (i in 150 until 600) db.blockDao().insert(BlockEntity(pageId = "p", textJson = """[{"text":"Riga $i"}]""", orderIndex = i))
-        }
+    fun backShowsWhileScrollingEvenAtTheTopAndGoesAfterASecond() {
         openPage()
-        val id = compose.onNode(hasScrollToIndexAction() and hasAnyDescendant(hasText("Riga 0", substring = true))).fetchSemanticsNode().id
-        val list = compose.onNode(SemanticsMatcher("la pagina") { it.id == id })
+        compose.mainClock.advanceTimeBy(1_500)
+        assert(!backShown()) { "all'apertura non deve vedersi" }
 
-        // Quasi due schermate giù (più di una e mezza), ma sotto i due terzi: scendendo non c'è.
-        repeat(2) { dragWithoutFling(-700f) }
-        compose.mainClock.advanceTimeBy(500)
-        assert(!backShown()) { "prima dei due terzi non deve vedersi" }
-
-        // In fondo sì.
-        for (i in 0 until 60) {
-            val (value, max) = position(list)
-            if (value >= max) break
-            drag(up = true)
-        }
+        // Un saltino in giù, appena sotto la cima.
+        dragWithoutFling(-150f)
         compose.waitUntil(5_000) { backShown() }
 
-        // Fermi per due secondi, se ne va; riscendendo torna.
-        compose.mainClock.advanceTimeBy(2_500)
+        // Fermi per più di un secondo, se ne va.
+        compose.mainClock.advanceTimeBy(1_500)
         compose.waitForIdle()
-        assert(!backShown()) { "dopo due secondi fermi deve sparire" }
-        dragWithoutFling(200f)
-        nudgeDown()
+        assert(!backShown()) { "dopo un secondo fermi deve sparire" }
+
+        // Salendo (verso la cima) torna.
+        dragWithoutFling(100f)
         compose.waitUntil(5_000) { backShown() }
     }
 
     @Test
-    fun backAppearsGoingDownAndNotGoingUp() {
+    fun theBackGoesToTheTop() {
         openPage()
-        // In cima non c'è.
-        assert(!backShown())
-
-        // Scendendo per qualche schermata compare.
         repeat(4) { drag(up = true) }
-        compose.waitUntil(5_000) { backShown() }
-
-        // Salendo a mano se ne va, anche se si è ancora lontani dalla cima.
-        compose.onRoot().performTouchInput {
-            swipe(center, center.copy(y = center.y + 150f), durationMillis = 300)
-        }
-        compose.waitUntil(5_000) { !backShown() }
-
-        // Riscendendo torna; toccandolo si va in cima e se ne va.
-        drag(up = true)
         compose.waitUntil(5_000) { backShown() }
         compose.onNodeWithTag(BACK_TO_TOP_TAG).performClick()
         compose.waitUntil(10_000) {

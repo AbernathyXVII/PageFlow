@@ -1126,6 +1126,38 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.19 — 30/11/2026 · 18:53 — Comments on pages, renaming and deleting workspaces, "Back" while scrolling, "Page sizes"
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1422 tests passed)*
+
+- **[Change]** **[📱 Mobile]** **[💻 PC]** **Comments on pages and
+  databases**, as in Notion: "Add a comment" in the three dots of a page, or
+  of a database, opened full screen (not in a peek, not on a database inside a
+  page, not on the main page of a workspace), opens the field under the title
+  and the properties; the arrow (or Enter on the PC, Shift+Enter goes to a new
+  line) sends it, Esc closes it. The comments stay there, each with its date
+  and time, with the field for one more under them; their three dots edit
+  them or delete them (asking first). A page without comments looks as before
+- **[Change]** **[📱 Mobile]** **[💻 PC]** **"Rename workspace" and "Delete
+  workspace"** in the menu of the workspace at the top of the sidebar, for the
+  one open. Deleted, its main page goes to the Trash of the main workspace with
+  all its pages inside, and from there it comes back as a page; its templates
+  pass to the main workspace. The main workspace can't be deleted
+- **[Change]** **[📱 Mobile]** **[💻 PC]** **"Back" shows at every scroll of a
+  page**, down or up, even a little and even at the top, and goes away a second
+  after the page stops (before: only going down, far from the top, for two
+  seconds)
+- **[Change]** **[📱 Mobile]** **[💻 PC]** **"Page sizes" in Settings**: how
+  much each page takes up on the device, from the heaviest, in bytes, KB, MB…
+  Text, tables, rows of a database, history and drawings of the page, plus the
+  images and files it uses; pages in the Trash say so
+- **[Project]** Database version 71: `PageEntity.commentsJson`
+  (`PageComments`), with the migration also on the PC, the first one there
+  (`MIGRATION_70_71_SQL`); the PC restores backups from version 70. The Wi‑Fi
+  sync needs the same version on both: update the phone and the PC together.
+  `PageRepository.deleteWorkspace`; `BackToTop` without the distance from the
+  top; `measurePages`. Tests: `DesktopPageCommentsTest`,
+  `DesktopWorkspacesAndSizesTest`, `BackToTopTest`
+
 ### ✏️ v0.156.18 — 30/11/2026 · 17:44 — A × in the Table of contents takes the flag away
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1417 tests passed)*
 

@@ -269,7 +269,20 @@ object Strings {
     // I Workspace (dal 24/11/2026, vedi `WorkspaceSwitcher`).
     val newWorkspace get() = t("New workspace", "Nuovo Workspace", "Neuer Workspace", "Nouvel espace de travail", "Nuevo espacio de trabajo", "新建工作区", "새 워크스페이스", "新しいワークスペース")
     val workspaceName get() = t("Workspace name", "Nome del Workspace", "Name des Workspace", "Nom de l'espace de travail", "Nombre del espacio de trabajo", "工作区名称", "워크스페이스 이름", "ワークスペース名")
-    val switchWorkspace get() = t("Switch workspace", "Cambia Workspace", "Workspace wechseln", "Changer d'espace de travail", "Cambiar de espacio de trabajo", "切换工作区", "워크스페이스 전환", "ワークスペースを切り替え")
+    val renameWorkspace get() = t("Rename workspace", "Rinomina il Workspace", "Workspace umbenennen", "Renommer l'espace de travail", "Renombrar el espacio de trabajo", "重命名工作区", "워크스페이스 이름 변경", "ワークスペース名を変更")
+    val deleteWorkspace get() = t("Delete workspace", "Elimina il Workspace", "Workspace löschen", "Supprimer l'espace de travail", "Eliminar el espacio de trabajo", "删除工作区", "워크스페이스 삭제", "ワークスペースを削除")
+    fun deleteWorkspaceQuestion(name: String) = t("Delete “$name”?", "Eliminare “$name”?", "„$name“ löschen?", "Supprimer « $name » ?", "¿Eliminar «$name»?", "删除“$name”？", "‘$name’을(를) 삭제할까요?", "「$name」を削除しますか？")
+    fun deleteWorkspaceText(main: String) = t(
+        "Its main page goes to the Trash of “$main”, with all its pages inside: from there you can restore it as a page.",
+        "La sua pagina principale va nel cestino di “$main”, con dentro tutte le sue pagine: da lì si può ripristinare come pagina.",
+        "Seine Hauptseite kommt mit allen Seiten darin in den Papierkorb von „$main“: von dort lässt sie sich als Seite wiederherstellen.",
+        "Sa page principale va dans la corbeille de « $main », avec toutes ses pages : de là, on peut la restaurer comme page.",
+        "Su página principal va a la papelera de «$main», con todas sus páginas dentro: desde ahí se puede restaurar como página.",
+        "它的主页会连同其中所有页面移到“$main”的废纸篓：可以从那里将其恢复为页面。",
+        "메인 페이지가 그 안의 모든 페이지와 함께 ‘$main’의 휴지통으로 이동합니다. 거기서 페이지로 복원할 수 있습니다.",
+        "メインページは中のすべてのページと一緒に「$main」のゴミ箱に移動します。そこからページとして復元できます。"
+    )
+    val switchWorkspace get() =t("Switch workspace", "Cambia Workspace", "Workspace wechseln", "Changer d'espace de travail", "Cambiar de espacio de trabajo", "切换工作区", "워크스페이스 전환", "ワークスペースを切り替え")
     val create get() = t("Create", "Crea", "Erstellen", "Créer", "Crear", "创建", "만들기", "作成")
     val favoritePages get() = t("Favorite pages", "Pagine preferite", "Favorisierte Seiten", "Pages favorites", "Páginas favoritas", "收藏的页面", "즐겨찾는 페이지", "お気に入りのページ")
     val pages get() = t("Pages", "Pagine", "Seiten", "Pages", "Páginas", "页面", "페이지", "ページ")
@@ -557,7 +570,38 @@ object Strings {
 
     // --- Svuotare la cache e cancellare tutto (dal 26/09/2026) ---
 
-    val clearCache get() = t("Clear cache", "Svuota la cache", "Cache leeren", "Vider le cache", "Borrar la caché", "清除缓存", "캐시 지우기", "キャッシュを消去")
+    val pageSizes get() = t("Page sizes", "Peso delle pagine", "Größe der Seiten", "Taille des pages", "Tamaño de las páginas", "页面大小", "페이지 크기", "ページのサイズ")
+    val pageSizesNote get() = t(
+        "How much each page takes up on this device",
+        "Quanto occupa ogni pagina su questo dispositivo",
+        "Wie viel jede Seite auf diesem Gerät belegt",
+        "L'espace occupé par chaque page sur cet appareil",
+        "Cuánto ocupa cada página en este dispositivo",
+        "每个页面在此设备上占用的空间",
+        "각 페이지가 이 기기에서 차지하는 용량",
+        "各ページがこの端末で使っている容量"
+    )
+    fun pageSizesTotal(size: String, pages: Int) = t(
+        "$pages pages · $size in all",
+        "$pages pagine · $size in tutto",
+        "$pages Seiten · $size insgesamt",
+        "$pages pages · $size au total",
+        "$pages páginas · $size en total",
+        "$pages 个页面 · 共 $size",
+        "페이지 ${pages}개 · 총 $size",
+        "$pages ページ · 合計 $size"
+    )
+    val pageSizesHow get() = t(
+        "Text, tables, rows, history and drawings of the page, plus its images and files.",
+        "Testo, tabelle, righe, cronologia e disegni della pagina, più le sue immagini e i suoi file.",
+        "Text, Tabellen, Zeilen, Verlauf und Zeichnungen der Seite, dazu ihre Bilder und Dateien.",
+        "Texte, tableaux, lignes, historique et dessins de la page, plus ses images et fichiers.",
+        "Texto, tablas, filas, historial y dibujos de la página, más sus imágenes y archivos.",
+        "页面的文字、表格、行、历史记录和绘图，以及它的图片和文件。",
+        "페이지의 텍스트, 표, 행, 기록, 그림과 이미지·파일.",
+        "ページの文字、表、行、履歴、手描き、そして画像とファイル。"
+    )
+    val clearCache get() =t("Clear cache", "Svuota la cache", "Cache leeren", "Vider le cache", "Borrar la caché", "清除缓存", "캐시 지우기", "キャッシュを消去")
     val clearCacheTitle get() = t("Clear the cache?", "Svuotare la cache?", "Cache leeren?", "Vider le cache ?", "¿Borrar la caché?", "清除缓存？", "캐시를 지울까요?", "キャッシュを消去しますか？")
     val clearCacheText get() = t(
         "Only temporary files that the app makes again when it needs them. Pages, databases, drawings and images are not touched.",
