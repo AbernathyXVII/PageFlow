@@ -13,6 +13,7 @@ import com.gabriele.notionlocal.ui.screen.ViewArrangement
 import com.gabriele.notionlocal.ui.screen.buildLevelGroups
 import com.gabriele.notionlocal.ui.screen.buildRowGroups
 import com.gabriele.notionlocal.ui.screen.displayedRowIds
+import com.gabriele.notionlocal.ui.screen.openGroupRows
 import com.gabriele.notionlocal.viewmodel.DatabaseTableState
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -108,5 +109,16 @@ class GroupOrderTest {
             listOf("spesa", "senza", "riunione", "corsa"),
             displayedRowIds(state, ViewArrangement(DatabaseLayout.TABLE, tableLevels = listOf(GroupLevel(done, manual = listOf("false", "true")))))
         )
+    }
+
+    @Test
+    fun fitToContentLeavesOutClosedGroups() {
+        // "Fit to content" misura solo le righe che si vedono (01/12/2026): "Checked" chiuso, solo le Unchecked.
+        assertEquals(listOf("spesa", "senza"), openGroupRows(state, listOf(GroupLevel(done, manual = listOf("false", "true"), collapsed = setOf("true")))).map { it.id })
+        // Un sottogruppo chiuso: dentro Checked, "Sport" ("true" + separatore + "Sport").
+        val levels = listOf(GroupLevel(done), GroupLevel(kind, collapsed = setOf("true\u0000Sport")))
+        assertEquals(listOf("riunione", "spesa", "senza"), openGroupRows(state, levels).map { it.id })
+        // Senza gruppi, tutte.
+        assertEquals(state.rows, openGroupRows(state, emptyList()))
     }
 }
