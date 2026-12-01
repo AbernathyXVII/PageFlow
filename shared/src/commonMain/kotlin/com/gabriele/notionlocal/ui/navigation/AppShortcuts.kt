@@ -64,8 +64,14 @@ fun selectionFormatOf(event: KeyEvent): FormatType? {
  * la navigazione aperta (`AppNavHost`), finché c'è.
  */
 open class Shortcuts {
-    /** Ctrl+F: la ricerca. */
+    /** La ricerca in tutta l'app: Ctrl+P, e Ctrl+F fuori dalle pagine. */
     var openSearch: (() -> Unit)? = null
+
+    /**
+     * **"Find in page"** (dal 01/12/2026): le pagine aperte, l'ultima arrivata per ultima (un peek sopra la pagina).
+     * Ctrl+F apre la barra, Ctrl+H anche "Replace" (vero). Vedi `FindInPage.kt`.
+     */
+    val findInPage = mutableListOf<(Boolean) -> Unit>()
 
     /** Ctrl+N: una pagina nuova (dal 10/11/2026). */
     var newPage: (() -> Unit)? = null
@@ -113,6 +119,8 @@ open class Shortcuts {
         when (command) {
             ShortcutCommand.NEW_PAGE -> newPage
             ShortcutCommand.SEARCH -> openSearch
+            ShortcutCommand.FIND_IN_PAGE -> findInPage.lastOrNull()?.let { open -> { open(false) } }
+            ShortcutCommand.FIND_REPLACE -> findInPage.lastOrNull()?.let { open -> { open(true) } }
             ShortcutCommand.NEW_TAB -> newTab
             ShortcutCommand.CLOSE_TAB -> closeTab
             else -> null
@@ -141,7 +149,11 @@ open class Shortcuts {
         }
         val shortcut = when {
             event.type != KeyEventType.KeyDown || !event.isCtrlPressed -> null
-            event.key == Key.F -> openSearch
+            // In una pagina Ctrl+F cerca dentro di lei, come in Word, in Notion e nei browser (dal 01/12/2026);
+            // la ricerca in tutta l'app è Ctrl+P, come in Notion.
+            event.key == Key.F -> findInPage.lastOrNull()?.let { open -> { open(false) } } ?: openSearch
+            event.key == Key.H -> findInPage.lastOrNull()?.let { open -> { open(true) } }
+            event.key == Key.P -> openSearch
             event.key == Key.N -> newPage
             // Le schede, come nei browser (vedi `PcTabs`).
             event.key == Key.T -> newTab

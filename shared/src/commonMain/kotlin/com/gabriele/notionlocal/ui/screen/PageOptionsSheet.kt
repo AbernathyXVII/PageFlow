@@ -6,6 +6,7 @@ import com.gabriele.notionlocal.ui.theme.NoRowLinesOnPc
 import com.gabriele.notionlocal.ui.theme.pcOr
 import androidx.compose.foundation.layout.Box
 import com.gabriele.notionlocal.ui.i18n.EditorStrings
+import com.gabriele.notionlocal.ui.i18n.FindStrings
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Spellcheck
 import androidx.compose.material.icons.filled.FormatLineSpacing
@@ -57,6 +58,7 @@ import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.FindReplace
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.SystemUpdateAlt
@@ -213,7 +215,9 @@ fun PageOptionsSheet(
      * titolo (vedi `PageComments`). Null nei peek, sui database dentro una pagina, sulla pagina principale di un
      * Workspace e dove non si può scrivere: allora la voce non c'è.
      */
-    onAddComment: (() -> Unit)? = null
+    onAddComment: (() -> Unit)? = null,
+    /** **"Find in page"** (dal 01/12/2026, vedi `FindInPage.kt`): la barra per cercare (e sostituire) nella pagina. */
+    onFindInPage: (() -> Unit)? = null
 ) {
     // Anche la pagina principale di un altro Workspace (dal 24/11/2026): non si sposta e non si butta.
     val isRoot = page.isWorkspaceRoot
@@ -268,8 +272,12 @@ fun PageOptionsSheet(
                         onClick = onSearch
                     )
                 }
-                if (onDraw != null) {
+                if (onFindInPage != null) {
                     if (!inNotebook) HorizontalDivider()
+                    OptionRow(icon = Icons.Filled.FindReplace, label = FindStrings.findInPage, onClick = onFindInPage)
+                }
+                if (onDraw != null) {
+                    if (!inNotebook || onFindInPage != null) HorizontalDivider()
                     // Bloccata, la pagina non si scrive e non si disegna.
                     OptionRow(
                         icon = Icons.Filled.Draw,

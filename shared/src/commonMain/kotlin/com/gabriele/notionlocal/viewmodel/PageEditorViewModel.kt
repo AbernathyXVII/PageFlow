@@ -30,6 +30,8 @@ import com.gabriele.notionlocal.data.entity.attrsForNewLine
 import com.gabriele.notionlocal.data.entity.heldListType
 import com.gabriele.notionlocal.ui.screen.bulletMarkerSizeFor
 import com.gabriele.notionlocal.ui.screen.runGroupKey
+import com.gabriele.notionlocal.ui.screen.FindMatch
+import com.gabriele.notionlocal.ui.screen.replaceRanges
 import com.gabriele.notionlocal.data.entity.MARKER_LIST_TYPES
 import com.gabriele.notionlocal.data.entity.PageParagraph
 import com.gabriele.notionlocal.data.entity.ParagraphLook
@@ -1372,6 +1374,32 @@ class PageEditorViewModel(
         viewModelScope.launch { repository.saveBlock(updated) }
         _selectionLink.value = _selectionLink.value.copy(link = url)
         return true
+    }
+
+    /**
+     * **"Replace" e "Replace all"** (dal 01/12/2026, vedi `FindInPage.kt`): le parole [found] diventano
+     * [replacement], ognuna con la formattazione che aveva. Una modifica sola per Annulla, come le altre fatte a
+     * più righe insieme; le righe aperte prendono il testo nuovo come dopo Annulla (`restoredBlocks`). Quante sono.
+     */
+    fun replaceFound(found: List<FindMatch>, replacement: String): Int {
+        if (found.isEmpty()) return 0
+        val byBlock = found.groupBy { it.blockId }
+        val current = _blocks.value
+        val changed = current.mapNotNull { block ->
+            val ranges = byBlock[block.id] ?: return@mapNotNull null
+            val text = plainTextOf(block)
+            // Solo dove la parola c'è ancora (il database può essere cambiato nel frattempo).
+            val valid = ranges.filter { it.end <= text.length }.map { it.start until it.end }
+            if (valid.isEmpty()) null else block.copy(textJson = json.encodeToString(replaceRanges(spansOf(block), valid, replacement)))
+        }
+        if (changed.isEmpty()) return 0
+        snapshotForStructuralChange()
+        val byId = changed.associateBy { it.id }
+        val updated = current.map { byId[it.id] ?: it }
+        _externalChangeTick.value += 1
+        _restoredBlocks.tryEmit(updated)
+        viewModelScope.launch { historyLock.withLock { changed.forEach { repository.saveBlock(it) } } }
+        return changed.sumOf { block -> byBlock.getValue(block.id).size }
     }
 
     /** Il testo nuovo di un link e dove va il cursore (in fondo al link), per i campi: vedi `replaceLinkText`. */
