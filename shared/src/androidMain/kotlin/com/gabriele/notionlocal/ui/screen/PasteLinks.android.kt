@@ -162,8 +162,8 @@ actual class LinkClipboard(
             base.setText(annotatedString)
             return
         }
-        // Con una grandezza il segno di PageFlow c'è sempre: incollata, la grandezza vale com'è (vedi `htmlStyleRuns`).
-        val marker = lines ?: rich?.takeIf { spans -> spans.any { it.size != null } }?.let { List<CopiedLine?>(text.split('\n').size) { null } }
+        // Con una grandezza o un font il segno di PageFlow c'è sempre: incollati, valgono come sono (vedi `htmlStyleRuns`).
+        val marker = lines ?: rich?.takeIf { spans -> spans.any { it.size != null || it.font != null } }?.let { List<CopiedLine?>(text.split('\n').size) { null } }
         val html = spansToHtml(rich ?: listOf(RichTextSpan(text = text))) + (marker?.let { linesMarker(it) } ?: "")
         clipboard.setPrimaryClip(ClipData.newHtmlText("PageFlow", text, html))
     }
@@ -196,7 +196,7 @@ actual class LinkClipboard(
             if (found.isNotEmpty()) return found
         }
         val html = item.htmlText ?: return emptyList()
-        return matchStyles(htmlStyleRuns(html, withSizes = linesMarkerOf(html) != null), plain)
+        return matchStyles(htmlStyleRuns(html, fromPageFlow = linesMarkerOf(html) != null), plain)
     }
 }
 
