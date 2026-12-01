@@ -101,7 +101,10 @@ class PropertyMenuActions(
     /** "Edit actions" di una proprietà Button (dal 27/10/2026); null col database bloccato. */
     val editButton: ((DatabaseColumnEntity) -> Unit)? = null,
     /** "Show as" di una proprietà Link (dal 13/11/2026, vedi `LinkColumnShow`); null col database bloccato. */
-    val setLinkShow: ((DatabaseColumnEntity, LinkColumnShow) -> Unit)? = null
+    val setLinkShow: ((DatabaseColumnEntity, LinkColumnShow) -> Unit)? = null,
+    /** Di una Status (dal 01/12/2026, vedi `Status.kt`): "Show as" Checkbox, e il gruppo di un'etichetta (colonna, etichetta). */
+    val setStatusShow: ((DatabaseColumnEntity, Boolean) -> Unit)? = null,
+    val setOptionGroup: ((String, String, com.gabriele.notionlocal.data.entity.StatusGroup) -> Unit)? = null
 )
 
 val LocalPropertyMenuActions = compositionLocalOf<PropertyMenuActions?> { null }

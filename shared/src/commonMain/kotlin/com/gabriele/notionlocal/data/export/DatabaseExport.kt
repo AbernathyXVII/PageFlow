@@ -169,7 +169,7 @@ fun exportCellText(
         ColumnType.URL -> label?.text?.takeIf { it.isNotBlank() && it != raw }?.let { "$it ($raw)" } ?: raw
         ColumnType.IMAGE -> if (raw.isBlank()) "" else "🖼"
         ColumnType.BUTTON -> ""
-        ColumnType.SELECT -> raw
+        ColumnType.SELECT, ColumnType.STATUS -> raw
         ColumnType.MULTI_SELECT, ColumnType.PEOPLE -> raw.split(MULTI_VALUE_SEPARATOR).filter { it.isNotBlank() }.joinToString(", ")
         else -> formatter.cell(column, raw)
     }

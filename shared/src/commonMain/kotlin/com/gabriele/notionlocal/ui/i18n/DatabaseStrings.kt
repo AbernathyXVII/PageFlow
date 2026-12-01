@@ -34,6 +34,7 @@ object DbStrings {
         ColumnType.TEXT -> "Text"
         ColumnType.NUMBER -> "Number"
         ColumnType.SELECT -> "Select"
+        ColumnType.STATUS -> "Status"
         ColumnType.MULTI_SELECT -> "Multi-select"
         ColumnType.PEOPLE -> "People"
         ColumnType.DATE -> "Date"
@@ -57,6 +58,7 @@ object DbStrings {
         ColumnType.TEXT -> t("Text", "Testo", "Text", "Texte", "Texto", "文本", "텍스트", "テキスト")
         ColumnType.NUMBER -> t("Number", "Numero", "Zahl", "Nombre", "Número", "数字", "숫자", "数値")
         ColumnType.SELECT -> t("Select", "Selezione", "Auswahl", "Sélection", "Selección", "单选", "선택", "セレクト")
+        ColumnType.STATUS -> t("Status", "Stato", "Status", "Statut", "Estado", "状态", "상태", "ステータス")
         ColumnType.MULTI_SELECT -> t("Multi-select", "Selezione multipla", "Mehrfachauswahl", "Sélection multiple", "Selección múltiple", "多选", "다중 선택", "マルチセレクト")
         ColumnType.PEOPLE -> t("People", "Persone", "Personen", "Personnes", "Personas", "人员", "사람", "ユーザー")
         ColumnType.DATE -> t("Date", "Data", "Datum", "Date", "Fecha", "日期", "날짜", "日付")
@@ -690,6 +692,8 @@ object DbStrings {
         Calculation.COUNT_NOT_EMPTY -> t("Count not empty", "Conta le non vuote", "Nicht leere zählen", "Compter les non vides", "Contar no vacíos", "非空值计数", "비어 있지 않은 항목 세기", "空でないものをカウント")
         Calculation.CHECKED -> t("Checked", "Spuntate", "Angehakt", "Cochées", "Marcadas", "已勾选", "체크됨", "チェック済み")
         Calculation.UNCHECKED -> t("Unchecked", "Non spuntate", "Nicht angehakt", "Non cochées", "Sin marcar", "未勾选", "체크 안 됨", "未チェック")
+        Calculation.COMPLETE -> calcComplete
+        Calculation.PERCENT_COMPLETE -> calcPercentComplete
         Calculation.PERCENT_EMPTY -> t("Percent empty", "Percentuale vuote", "Prozent leer", "Pourcentage vide", "Porcentaje vacío", "空值百分比", "빈 항목 비율", "空の割合")
         Calculation.PERCENT_NOT_EMPTY -> t("Percent not empty", "Percentuale non vuote", "Prozent nicht leer", "Pourcentage non vide", "Porcentaje no vacío", "非空值百分比", "비어 있지 않은 항목 비율", "空でない割合")
         Calculation.EARLIEST_DATE -> t("Earliest date", "Data più vecchia", "Frühestes Datum", "Date la plus ancienne", "Fecha más antigua", "最早日期", "가장 이른 날짜", "最も早い日付")
@@ -888,6 +892,25 @@ object DbStrings {
 
     /** "Diagonal headers" (dal 01/12/2026): i nomi delle colonne inclinati, come in Excel. */
     val diagonalHeaders get() = t("Diagonal headers", "Intestazioni diagonali", "Diagonale Überschriften", "En-têtes en diagonale", "Encabezados en diagonal", "斜向表头", "대각선 머리글", "斜めの見出し")
+
+    // --- La proprietà Status (dal 01/12/2026): vedi `Status.kt` ---
+    val statusNotStarted get() = t("Not started", "Da iniziare", "Nicht begonnen", "Pas commencé", "Sin empezar", "未开始", "시작 전", "未着手")
+    val statusInProgress get() = t("In progress", "In corso", "In Bearbeitung", "En cours", "En curso", "进行中", "진행 중", "進行中")
+    val statusDone get() = t("Done", "Fatto", "Erledigt", "Terminé", "Hecho", "完成", "완료", "完了")
+    fun statusGroupName(group: com.gabriele.notionlocal.data.entity.StatusGroup): String = when (group) {
+        com.gabriele.notionlocal.data.entity.StatusGroup.TODO -> t("To-do", "Da fare", "Zu erledigen", "À faire", "Por hacer", "待办", "할 일", "未着手")
+        com.gabriele.notionlocal.data.entity.StatusGroup.IN_PROGRESS -> t("In progress", "In corso", "In Bearbeitung", "En cours", "En curso", "进行中", "진행 중", "進行中")
+        com.gabriele.notionlocal.data.entity.StatusGroup.COMPLETE -> t("Complete", "Completate", "Abgeschlossen", "Terminé", "Completado", "已完成", "완료", "完了")
+    }
+    val groupByStatusGroup get() = t(
+        "Group by To-do, In progress, Complete", "Raggruppa per Da fare, In corso, Completate", "Nach Zu erledigen, In Bearbeitung, Abgeschlossen gruppieren",
+        "Grouper par À faire, En cours, Terminé", "Agrupar por Por hacer, En curso, Completado", "按待办、进行中、已完成分组", "할 일, 진행 중, 완료로 그룹화", "未着手・進行中・完了でグループ化"
+    )
+    val showAsSelect get() = t("Select", "Selezione", "Auswahl", "Sélection", "Selección", "单选", "선택", "セレクト")
+    val showAsCheckbox get() = t("Checkbox", "Casella", "Kontrollkästchen", "Case à cocher", "Casilla", "复选框", "체크박스", "チェックボックス")
+    val statusGroupTitle get() = t("Group", "Gruppo", "Gruppe", "Groupe", "Grupo", "分组", "그룹", "グループ")
+    val calcComplete get() = t("Complete", "Completate", "Abgeschlossen", "Terminées", "Completadas", "已完成", "완료", "完了")
+    val calcPercentComplete get() = t("Percent complete", "Percentuale completate", "Prozent abgeschlossen", "Pourcentage terminé", "Porcentaje completado", "完成百分比", "완료 비율", "完了の割合")
 
     // --- I template delle righe (dal 01/12/2026): vedi `RowTemplates.kt` ---
     val templates get() = t("Templates", "Template", "Vorlagen", "Modèles", "Plantillas", "模板", "템플릿", "テンプレート")

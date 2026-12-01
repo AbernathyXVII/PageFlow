@@ -27,6 +27,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AlternateEmail
 import androidx.compose.material.icons.filled.ArrowDropDownCircle
+import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Call
@@ -86,6 +87,11 @@ import com.gabriele.notionlocal.data.entity.GroupLevel
 import com.gabriele.notionlocal.data.entity.GroupOrder
 import com.gabriele.notionlocal.data.entity.MULTI_VALUE_SEPARATOR
 import com.gabriele.notionlocal.data.entity.SelectOption
+import com.gabriele.notionlocal.data.entity.isMultiTag
+import com.gabriele.notionlocal.data.entity.StatusGroup
+import com.gabriele.notionlocal.data.entity.inStatusOrder
+import com.gabriele.notionlocal.data.entity.key
+import com.gabriele.notionlocal.data.entity.labelsIn
 import com.gabriele.notionlocal.data.entity.TimelineZoom
 import com.gabriele.notionlocal.data.entity.darkTextOn
 import com.gabriele.notionlocal.data.entity.parseDateRange
@@ -147,7 +153,9 @@ fun buildRowGroups(
     dateBy: DateGroupBy = DateGroupBy(),
     /** "Sort groups" (dal 28/10/2026): a mano ([manual], le chiavi), crescente o decrescente. */
     order: GroupOrder = GroupOrder.MANUAL,
-    manual: List<String> = emptyList()
+    manual: List<String> = emptyList(),
+    /** Una Status per To-do, In progress e Complete invece che per etichetta (`GroupRuleSpec.statusGroups`). */
+    statusGroups: Boolean = false
 ): List<RowGroup> {
     fun valueOf(row: DatabaseRowEntity) = state.cellValues[row.id to column.id].orEmpty()
 
@@ -155,16 +163,26 @@ fun buildRowGroups(
     val groups = mutableListOf<RowGroup>()
     val emptyLabel = DbStrings.noValue(DbStrings.columnName(column.name))
 
-    when (column.type) {
-        ColumnType.SELECT, ColumnType.MULTI_SELECT, ColumnType.PEOPLE -> {
-            val multi = column.type != ColumnType.SELECT
+    // **Una Status per gruppo** (dal 01/12/2026): i tre gruppi, ognuno con tutte le sue etichette; un'etichetta
+    // che non c'è più va con quelle senza valore.
+    if (column.type == ColumnType.STATUS && statusGroups) {
+        StatusGroup.entries.forEach { group ->
+            val labels = options.labelsIn(group).toSet()
+            groups += RowGroup(group.key, DbStrings.statusGroupName(group), null, rows.filter { valueOf(it) in labels })
+        }
+        val known = options.mapTo(HashSet()) { it.label }
+        groups += RowGroup("", emptyLabel, null, rows.filter { valueOf(it) !in known })
+    } else when (column.type) {
+        ColumnType.SELECT, ColumnType.STATUS, ColumnType.MULTI_SELECT, ColumnType.PEOPLE -> {
+            val multi = column.type.isMultiTag
             fun tagsOf(row: DatabaseRowEntity): List<String> = if (multi) {
                 valueOf(row).split(MULTI_VALUE_SEPARATOR).filter { it.isNotEmpty() }
             } else {
                 listOfNotNull(valueOf(row).takeIf { it.isNotEmpty() })
             }
 
-            val declared = options.map { it.label }
+            // Le etichette di una Status in fila per gruppo.
+            val declared = (if (column.type == ColumnType.STATUS) options.inStatusOrder() else options).map { it.label }
             // Un valore rimasto nelle celle dopo che l'opzione è stata
             // cancellata non deve far sparire le sue righe: gli si dà
             // comunque un gruppo, in fondo a quelli dichiarati.
@@ -257,7 +275,7 @@ fun buildLevelGroups(
     rows: List<DatabaseRowEntity> = state.rows,
     hideEmpty: Boolean = level.hideEmpty,
     keepEmptyNone: Boolean = false
-): List<RowGroup> = buildRowGroups(state, level.column, hideEmpty, rows, keepEmptyNone, level.dateBy, level.order, level.manual)
+): List<RowGroup> = buildRowGroups(state, level.column, hideEmpty, rows, keepEmptyNone, level.dateBy, level.order, level.manual, level.statusGroups)
 
 internal fun CalendarMode.displayName(): String = DbStrings.calendarModeName(this)
 
@@ -563,6 +581,8 @@ fun ColumnType.icon(): ImageVector = when (this) {
     ColumnType.TEXT -> Icons.Filled.Notes
     ColumnType.NUMBER -> Icons.Filled.Tag
     ColumnType.SELECT -> Icons.Filled.ArrowDropDownCircle
+    // Il cerchio a metà, come l'icona di Status di Notion.
+    ColumnType.STATUS -> Icons.Filled.Contrast
     ColumnType.MULTI_SELECT -> Icons.Filled.Checklist
     ColumnType.PEOPLE -> Icons.Filled.People
     ColumnType.DATE -> Icons.Filled.CalendarToday

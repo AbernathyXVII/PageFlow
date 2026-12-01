@@ -38,6 +38,8 @@ enum class ColumnType {
      * stesse opzioni): una base per quando ci saranno degli account.
      */
     PEOPLE,
+    /** **"Status"** (dal 01/12/2026): una Select con le etichette in tre gruppi. Vedi `Status.kt`. */
+    STATUS,
     URL,
     EMAIL,
     PHONE,
@@ -88,9 +90,9 @@ enum class ColumnType {
 val ColumnType.isMultiTag: Boolean
     get() = this == ColumnType.MULTI_SELECT || this == ColumnType.PEOPLE
 
-/** Le etichette scelte fra le opzioni della colonna (`SelectOption`): Select, Multi-select e People. */
+/** Le etichette scelte fra le opzioni della colonna (`SelectOption`): Select, Status, Multi-select e People. */
 val ColumnType.isTag: Boolean
-    get() = this == ColumnType.SELECT || isMultiTag
+    get() = this == ColumnType.SELECT || this == ColumnType.STATUS || isMultiTag
 
 /**
  * Se si può raggruppare per una proprietà di questo tipo, nella tabella e
@@ -132,7 +134,9 @@ data class SelectOption(
      */
     val secondColor: String? = null,
     /** Con due colori, una linea verticale li separa; senza, stanno attaccati. */
-    val colorLine: Boolean = false
+    val colorLine: Boolean = false,
+    /** Il gruppo di un'etichetta di una Status (`StatusGroup`); null = To-do. Vedi `Status.kt`. */
+    val group: String? = null
 )
 
 /**

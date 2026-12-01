@@ -230,7 +230,7 @@ val ColumnType.buttonEditable: Boolean
 fun ColumnType.editOps(): List<EditOp> = when (this) {
     ColumnType.CHECKBOX -> listOf(EditOp.CHECK, EditOp.UNCHECK, EditOp.TOGGLE)
     ColumnType.NUMBER -> listOf(EditOp.ADD, EditOp.REMOVE, EditOp.SET, EditOp.CLEAR)
-    ColumnType.SELECT -> listOf(EditOp.SET, EditOp.CLEAR)
+    ColumnType.SELECT, ColumnType.STATUS -> listOf(EditOp.SET, EditOp.CLEAR)
     ColumnType.MULTI_SELECT, ColumnType.PEOPLE -> listOf(EditOp.ADD, EditOp.REMOVE, EditOp.SET, EditOp.CLEAR)
     ColumnType.DATE -> listOf(EditOp.NOW, EditOp.TODAY, EditOp.CLEAR)
     else -> listOf(EditOp.SET, EditOp.CLEAR)
@@ -265,7 +265,7 @@ fun PropertyEdit.applyTo(column: DatabaseColumnEntity, current: String, now: Lon
                 else -> null
             }
         }
-        ColumnType.SELECT -> if (op == EditOp.SET) {
+        ColumnType.SELECT, ColumnType.STATUS -> if (op == EditOp.SET) {
             value.takeIf { it.isNotBlank() && it in optionLabels(column) }
         } else {
             null
@@ -332,7 +332,7 @@ fun ButtonFilter.matches(column: DatabaseColumnEntity?, cell: String): Boolean {
     return when (column?.type) {
         // Una casella mai toccata non ha la cella: vale "non spuntata".
         ColumnType.CHECKBOX -> (if (cell == "true") "true" else "false") in wanted
-        ColumnType.SELECT, ColumnType.MULTI_SELECT, ColumnType.PEOPLE -> splitTags(cell).any { it in wanted }
+        ColumnType.SELECT, ColumnType.STATUS, ColumnType.MULTI_SELECT, ColumnType.PEOPLE -> splitTags(cell).any { it in wanted }
         ColumnType.NUMBER -> {
             val number = parseNumber(cell) ?: return false
             wanted.any { w -> parseNumber(w)?.let { it.compareTo(number) == 0 } == true }
