@@ -1126,6 +1126,33 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.22 — 01/12/2026 · 09:07 — A bigger title keeps the lines still, its size comes along when pasted, diagonal headers
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1435 tests passed)*
+
+- **[Bug fix]** **[📱 Mobile · 💻 PC]** **Changing the size of a title, the
+  lines around it no longer jump**: in a long page the new size came back
+  from the database after the lines on the screen were joined again (a
+  quarter of a second later), so the title, still seen as normal, went back
+  in the field of the lines around it, and they took its space for a moment
+  (reproduced in a test: from 20 to 28 pixels apart). The new size counts
+  for the joins from the moment it is chosen
+- **[Bug fix]** **[📱 Mobile · 💻 PC]** **The font size of text copied in
+  PageFlow is pasted too**: the copy wrote bold, colours and links but not
+  the size, and a title with only its size was copied as plain text
+- **[Change]** **[📱 Mobile · 💻 PC]** **"Diagonal headers"**, in the settings
+  of a table view: the names of the properties go up at 45°, as in Excel, the
+  row of the names grows as much as the longest needs (at most 220), and the
+  lines between the columns lean with them. A tap anywhere on the slanted
+  stripe of a name opens the menu of its column
+- **[Project]** `PageEditorViewModel.pendingLooks` (read by `lineLookOf`,
+  cleared when the database returns that text, at most 5 s); `spansToHtml`
+  writes `font-size` in px, `htmlStyleRuns(withSizes)` reads it back when the
+  PageFlow marker is there, which a copy with a size now always has;
+  `DiagonalHeaders.kt` (`PageParagraph.diagonalHeaders`,
+  `diagonalHeaderTaps`). Tests: `DesktopTitleResizeStepsTest` (the join
+  before the save failed before the fix), `DesktopPasteSizeTest`,
+  `DesktopDiagonalHeadersTest`
+
 ### ✏️ v0.156.21 — 01/12/2026 · 08:24 — "Link to": a linked copy of a page in another database
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1426 tests passed)*
 
