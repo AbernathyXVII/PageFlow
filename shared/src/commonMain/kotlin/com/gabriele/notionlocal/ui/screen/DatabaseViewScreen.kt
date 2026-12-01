@@ -1,6 +1,7 @@
 package com.gabriele.notionlocal.ui.screen
 
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.AddLink
 import com.gabriele.notionlocal.data.entity.linkShow
 import com.gabriele.notionlocal.data.entity.LinkColumnShow
 import com.gabriele.notionlocal.data.entity.PageParagraph
@@ -1347,6 +1348,8 @@ private fun DatabaseViewBody(
     var newGroupFor by remember { mutableStateOf<GroupLevel?>(null) }
     var iconForRows by remember { mutableStateOf<List<String>?>(null) }
     var rowsMoveExclusions by remember { mutableStateOf<Pair<List<String>, PageRepository.MoveExclusions>?>(null) }
+    // "Link to" (dal 01/12/2026): le righe da copiare, collegate, in un altro database.
+    var linkRowIds by remember { mutableStateOf<List<String>?>(null) }
     var showSettings by remember { mutableStateOf(false) }
     var showSort by remember { mutableStateOf(false) }
     var showFilter by remember { mutableStateOf(false) }
@@ -1664,6 +1667,8 @@ private fun DatabaseViewBody(
                             viewModel.loadMoveExclusions { rowsMoveExclusions = chosenRows to it }
                         }))
                     }
+                    // "Link to" anche nei database semplici: la copia è una riga, non una pagina (dal 01/12/2026).
+                    if (!contentLocked) add(PcMenuItem(DbStrings.linkTo, icon(Icons.Filled.AddLink), onClick = { linkRowIds = chosenRows }))
                     // "Delete" e non "Move to trash": la pagina di una riga eliminata non va nel cestino (vedi `deleteRow`).
                     add(PcMenuItem(Strings.delete, icon(Icons.Filled.Delete), danger = true, onClick = { rowsPendingDeletion = chosenRows }))
                 }
@@ -2486,6 +2491,12 @@ private fun DatabaseViewBody(
                 } else {
                     null
                 },
+                onLinkTo = if (contentLocked) null else {
+                    {
+                        rowActionsFor = null
+                        linkRowIds = listOf(live.id)
+                    }
+                },
                 onDelete = {
                     rowActionsFor = null
                     rowPendingDeletion = live
@@ -2602,6 +2613,20 @@ private fun DatabaseViewBody(
                 viewModel.moveRowsTo(ids, destination) { moved ->
                     if (moved > 0) showMessage(iconContext, Strings.movedInto(destination.placeName()))
                 }
+            }
+        )
+    }
+
+    linkRowIds?.let { ids ->
+        LinkToFlow(
+            rowIds = ids,
+            sourceId = dataPage?.id.orEmpty(),
+            factory = factory,
+            viewModel = viewModel,
+            onDismiss = { linkRowIds = null },
+            onLinked = { made, database ->
+                rowSelection.selected = emptySet()
+                showMessage(iconContext, if (made > 0) DbStrings.linkedInto(made, database) else DbStrings.alreadyLinkedInto(database))
             }
         )
     }
@@ -10649,6 +10674,8 @@ private fun RowActionsSheet(
      * galleria. Null dove non ha senso (le altre viste, niente copertina).
      */
     onRepositionCover: (() -> Unit)? = null,
+    /** **"Link to"** (dal 01/12/2026): una copia collegata in un altro database. Null col database bloccato. */
+    onLinkTo: (() -> Unit)? = null,
     onDelete: () -> Unit
 ) {
     var page by remember(row.id) { mutableStateOf(RowActionsPage.ROOT) }
@@ -10715,6 +10742,10 @@ private fun RowActionsSheet(
                             SheetAction(Icons.Filled.Event, DbStrings.editEvent) { onEditEvent() }
                             HorizontalDivider()
                         }
+                        if (onLinkTo != null) {
+                            SheetAction(Icons.Filled.AddLink, DbStrings.linkTo) { onLinkTo() }
+                            HorizontalDivider()
+                        }
                         SheetAction(Icons.Filled.Delete, Strings.delete, isDestructive = true) {
                             onDelete()
                         }
@@ -10767,6 +10798,10 @@ private fun RowActionsSheet(
                             onClick = { page = RowActionsPage.PROPERTIES }
                         )
                         HorizontalDivider()
+                        if (onLinkTo != null) {
+                            SheetAction(Icons.Filled.AddLink, DbStrings.linkTo) { onLinkTo() }
+                            HorizontalDivider()
+                        }
                         SheetAction(Icons.Filled.Delete, Strings.delete, isDestructive = true) {
                             onDelete()
                         }

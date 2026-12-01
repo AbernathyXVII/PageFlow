@@ -1126,6 +1126,32 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.21 — 01/12/2026 · 08:24 — "Link to": a linked copy of a page in another database
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1426 tests passed)*
+
+- **[Change]** **[📱 Mobile · 💻 PC]** **"Link to"**, in the menu of a page of a
+  database (right click on the PC, long press on the phone) and in the bar of
+  the pages chosen with their box, also in simple databases:
+  - first the database, then where each of its properties takes its value
+    from: Name from Name, the date of a calendar from the date, the
+    properties with the same name and type are already chosen; Name can also
+    come from another property (its tags, for example), or "—" for nothing
+  - the copy stays linked: a change in the original is made in the copy, and
+    a change in the copy is made in the original when the two properties are
+    of the same kind (checking "Done" in the calendar checks it in the
+    original too); Name taken from another kind of property only follows the
+    original
+  - deleting the original deletes its copies; deleting a copy leaves the
+    original
+  - the copy shows its original in a new property named after the original
+    database; the content of a page is the same page
+  - a date with a notification rings once, from the original
+  - linking the same pages again makes no new copies: it updates their values
+    with the properties chosen now
+- **[Project]** `LinkedCopies.kt` (`RelationConfig.linkedCopies` on a Relation
+  column of the target), `DatabaseRepository.linkRows` and `propagateLinks`,
+  `LinkToSheet.kt`. Tests: `DesktopLinkToTest`, `DesktopLinkToFlowTest`
+
 ### 🔧 v0.156.20.1 — 01/12/2026 · 00:22 — "Fit to content" measures only the rows you see
 *(Claude Code on the PC; not yet tested by the user; not installed on the phone, which was disconnected; 1424 tests passed)*
 
