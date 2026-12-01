@@ -153,8 +153,45 @@ class PageRepository(private val db: AppDatabase) {
 
     // --- Template (dal 26/09/2026, vedi `PageEntity.isTemplate`) ---
 
-    /** I template, per la voce "Templates" della barra laterale e per le pagine nuove. */
-    fun observeTemplates(): Flow<List<PageEntity>> = inCurrentWorkspace(pageDao.observeTemplates())
+    /** I template, per la voce "Templates" della barra laterale e per le pagine nuove (non quelli delle righe di un database). */
+    fun observeTemplates(): Flow<List<PageEntity>> =
+        inCurrentWorkspace(pageDao.observeTemplates().map { list -> list.filter { rowTemplateDatabase(it) == null } })
+
+    // --- **I template delle righe di un database** (dal 01/12/2026, vedi `PageParagraph.rowTemplateOf`) ---
+
+    private fun rowTemplateDatabase(page: PageEntity): String? = PageParagraph.parse(page.paragraphJson).rowTemplateOf
+
+    /** I template delle righe di [databaseId], per nome. */
+    fun observeRowTemplates(databaseId: String): Flow<List<PageEntity>> =
+        pageDao.observeTemplates().map { list -> list.filter { rowTemplateDatabase(it) == databaseId } }
+
+    /** Un template nuovo delle righe di [databaseId], chiamato [name]: il suo id. */
+    suspend fun createRowTemplate(databaseId: String, name: String): String {
+        val template = PageEntity(title = name, isTemplate = true, paragraphJson = PageParagraph.encode(PageParagraph(rowTemplateOf = databaseId)))
+        pageDao.insert(template)
+        return template.id
+    }
+
+    suspend fun renameRowTemplate(templateId: String, name: String) = pageDao.setTitle(templateId, name, System.currentTimeMillis())
+
+    /** Il valore della proprietà [columnId] in un template delle righe; vuoto, la proprietà resta vuota. */
+    suspend fun setRowTemplateCell(templateId: String, columnId: String, value: String) = updatePageParagraph(templateId) { p ->
+        val cells = p.rowTemplateCells.orEmpty()
+        p.copy(rowTemplateCells = (if (value.isEmpty()) cells - columnId else cells + (columnId to value)).ifEmpty { null })
+    }
+
+    /** Il template che prende ogni riga nuova di [databaseId] ("Set as default"), o nessuno. */
+    suspend fun setDefaultRowTemplate(databaseId: String, templateId: String?) =
+        updatePageParagraph(databaseId) { it.copy(defaultRowTemplate = templateId) }
+
+    /** Nel cestino, come le pagine: da lì si rimette. Se era quello di sempre, le righe nuove tornano vuote. */
+    suspend fun deleteRowTemplate(templateId: String) {
+        val template = pageDao.getById(templateId) ?: return
+        rowTemplateDatabase(template)?.let { databaseId ->
+            if (PageParagraph.parse(pageDao.getById(databaseId)?.paragraphJson).defaultRowTemplate == templateId) setDefaultRowTemplate(databaseId, null)
+        }
+        moveToTrash(templateId)
+    }
 
     /** Un template nuovo, vuoto e senza nome. Restituisce il suo id, per aprirlo e scriverlo. */
     suspend fun createTemplate(): String {
@@ -190,12 +227,7 @@ class PageRepository(private val db: AppDatabase) {
         pageDao.getById(templateId) ?: return false
         return db.withTransaction {
             val existing = blockDao.getBlocksForPageOnce(pageId)
-            val onlyEmptyLines = existing.all { block ->
-                block.type == BlockType.PARAGRAPH && block.parentBlockId == null &&
-                    runCatching { json.decodeFromString<List<RichTextSpan>>(block.textJson) }
-                        .getOrNull()?.plainText().isNullOrEmpty()
-            }
-            val startAt = if (onlyEmptyLines) {
+            val startAt = if (onlyEmptyLines(existing)) {
                 existing.forEach { blockDao.delete(it) }
                 0
             } else {
@@ -230,6 +262,14 @@ class PageRepository(private val db: AppDatabase) {
             true
         }
     }
+
+    private fun onlyEmptyLines(blocks: List<BlockEntity>): Boolean = blocks.all { block ->
+        block.type == BlockType.PARAGRAPH && block.parentBlockId == null &&
+            runCatching { json.decodeFromString<List<RichTextSpan>>(block.textJson) }.getOrNull()?.plainText().isNullOrEmpty()
+    }
+
+    /** Vero se la pagina ha qualcosa oltre alle righe vuote. */
+    suspend fun hasContent(pageId: String): Boolean = !onlyEmptyLines(blockDao.getBlocksForPageOnce(pageId))
 
     fun getChildPages(parentId: String): Flow<List<PageEntity>> =
         pageDao.getChildPages(parentId)

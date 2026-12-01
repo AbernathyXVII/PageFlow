@@ -889,6 +889,27 @@ object DbStrings {
     /** "Diagonal headers" (dal 01/12/2026): i nomi delle colonne inclinati, come in Excel. */
     val diagonalHeaders get() = t("Diagonal headers", "Intestazioni diagonali", "Diagonale Überschriften", "En-têtes en diagonale", "Encabezados en diagonal", "斜向表头", "대각선 머리글", "斜めの見出し")
 
+    // --- I template delle righe (dal 01/12/2026): vedi `RowTemplates.kt` ---
+    val templates get() = t("Templates", "Template", "Vorlagen", "Modèles", "Plantillas", "模板", "템플릿", "テンプレート")
+    val newTemplate get() = t("New template", "Nuovo template", "Neue Vorlage", "Nouveau modèle", "Nueva plantilla", "新建模板", "새 템플릿", "新しいテンプレート")
+    val editTemplate get() = t("Edit template", "Modifica template", "Vorlage bearbeiten", "Modifier le modèle", "Editar plantilla", "编辑模板", "템플릿 편집", "テンプレートを編集")
+    val editTemplateContent get() = t("Edit content", "Modifica il contenuto", "Inhalt bearbeiten", "Modifier le contenu", "Editar contenido", "编辑内容", "내용 편집", "内容を編集")
+    val setAsDefault get() = t("Set as default", "Imposta come predefinito", "Als Standard festlegen", "Définir par défaut", "Establecer como predeterminada", "设为默认", "기본값으로 설정", "デフォルトに設定")
+    val defaultTemplate get() = t("Default", "Predefinito", "Standard", "Par défaut", "Predeterminada", "默认", "기본값", "デフォルト")
+    val emptyPage get() = t("Empty page", "Pagina vuota", "Leere Seite", "Page vide", "Página vacía", "空白页面", "빈 페이지", "空白のページ")
+    val emptyRow get() = t("Empty row", "Riga vuota", "Leere Zeile", "Ligne vide", "Fila vacía", "空白行", "빈 행", "空白の行")
+    val chooseTemplate get() = t("Choose a template", "Scegli un template", "Vorlage wählen", "Choisir un modèle", "Elegir una plantilla", "选择模板", "템플릿 선택", "テンプレートを選択")
+    val templatesHint get() = t(
+        "A new page can start from a template: its name, properties and content. The default one is used by every “New page”; the others are in the arrow next to it.",
+        "Una pagina nuova può partire da un template: il suo nome, le proprietà e il contenuto. Quello predefinito lo prende ogni “New page”; gli altri sono nella freccia accanto.",
+        "Eine neue Seite kann mit einer Vorlage beginnen: Name, Eigenschaften und Inhalt. Die Standardvorlage nimmt jede „Neue Seite“; die anderen stehen im Pfeil daneben.",
+        "Une nouvelle page peut partir d'un modèle : son nom, ses propriétés et son contenu. Celui par défaut sert à chaque « Nouvelle page » ; les autres sont dans la flèche à côté.",
+        "Una página nueva puede partir de una plantilla: su nombre, propiedades y contenido. La predeterminada la usa cada «Nueva página»; las demás están en la flecha de al lado.",
+        "新页面可以从模板开始：名称、属性和内容。每次“新建页面”都会使用默认模板；其他模板在旁边的箭头里。",
+        "새 페이지는 템플릿에서 시작할 수 있습니다: 이름, 속성, 내용. 기본 템플릿은 모든 “새 페이지”에 쓰이고, 나머지는 옆의 화살표에 있습니다.",
+        "新しいページはテンプレートから始められます: 名前、プロパティ、内容。デフォルトはすべての「新規ページ」に使われ、ほかは横の矢印にあります。"
+    )
+
     // --- "Link to" (dal 01/12/2026): una copia in un altro database, che resta collegata ---
     val linkTo get() = t("Link to", "Collega a", "Verknüpfen mit", "Lier à", "Vincular a", "链接到", "링크", "リンク先")
     val linkToHint get() = t(
