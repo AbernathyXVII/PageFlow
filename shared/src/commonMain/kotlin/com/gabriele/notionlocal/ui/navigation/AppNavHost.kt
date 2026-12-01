@@ -532,6 +532,13 @@ private fun AppTab(
         WifiSync.onPcRequestDone = { status ->
             if (status is WifiSync.Status.Done) scope.launch(Dispatchers.Main) { showMessage(syncContext, syncSummary(status.result), long = true) }
         }
+        // Partita da sola aprendo PageFlow (dal 01/12/2026): la scritta solo se è arrivato qualcosa dal PC.
+        WifiSync.onAutoDone = { status ->
+            val result = (status as? WifiSync.Status.Done)?.result
+            if (result != null && (result.received > 0 || result.trashedHere > 0 || result.conflicts > 0 || result.filesReceived > 0)) {
+                scope.launch(Dispatchers.Main) { showMessage(syncContext, syncSummary(result), long = true) }
+            }
+        }
         withContext(Dispatchers.IO) {
             val side = syncSide(syncContext)
             if (side.store.load().peers.isNotEmpty()) WifiSync.listenForPc(side)

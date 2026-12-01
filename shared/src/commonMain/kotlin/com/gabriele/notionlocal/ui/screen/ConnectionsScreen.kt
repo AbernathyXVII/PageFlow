@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Wifi
@@ -152,12 +153,29 @@ private fun PhonePart(side: SyncSide, state: SyncState, status: WifiSync.Status,
             }
         }
     }
+    if (pc != null) AutoSyncItem(side, state, WifiSyncStrings.autoSyncPhone, onChanged)
     if (pc != null && status !is WifiSync.Status.Working) {
         SettingsItem(WifiSyncStrings.forgetPc, icon = Icons.Filled.Wifi, value = pc.name, onClick = {
             WifiSync.forget(side, pc.id)
             onChanged()
         })
     }
+}
+
+/** **"Sync automatically"** (dal 01/12/2026): l'interruttore, e sotto quando parte su questo dispositivo. */
+@Composable
+private fun AutoSyncItem(side: SyncSide, state: SyncState, explanation: String, onChanged: () -> Unit) {
+    fun set(on: Boolean) {
+        side.store.update { it.copy(autoSync = on) }
+        onChanged()
+    }
+    SettingsItem(
+        WifiSyncStrings.autoSync,
+        icon = Icons.Filled.Autorenew,
+        onClick = { set(!state.autoSync) },
+        trailing = { Switch(checked = state.autoSync, onCheckedChange = { set(it) }) }
+    )
+    Text(explanation, style = MaterialTheme.typography.bodySmall, color = NotionGray400, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
 }
 
 @Composable
@@ -220,6 +238,7 @@ private fun PcPart(side: SyncSide, state: SyncState, running: Boolean, last: Syn
             }
         }
     }
+    if (running && state.peers.isNotEmpty()) AutoSyncItem(side, state, WifiSyncStrings.autoSyncPc, onChanged)
     if (portBusy) {
         Text(WifiSyncStrings.portBusy, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 20.dp))
     }

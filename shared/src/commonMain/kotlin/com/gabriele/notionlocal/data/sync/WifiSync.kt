@@ -59,22 +59,63 @@ object WifiSync {
     /** Dopo una sincronizzazione chiesta dal PC (sul telefono: la scritta in basso, ovunque si sia). */
     var onPcRequestDone: (Status) -> Unit = {}
 
-    fun start(side: SyncSide, onDone: (Status) -> Unit = {}) {
+    /** Dopo una sincronizzazione partita da sola aprendo PageFlow (vedi [auto]): la scritta, se è arrivato qualcosa. */
+    var onAutoDone: (Status) -> Unit = {}
+
+    /** Una sincronizzazione chiesta da sola mentre ce n'era già una: si rifà appena finita (vedi [auto]). */
+    @Volatile
+    private var again: SyncSide? = null
+
+    @Volatile
+    private var lastAutoAt = 0L
+
+    /**
+     * **Da sola** (dal 01/12/2026, chiesto dall'utente): col PC già abbinato e "Sync automatically" acceso, la
+     * sincronizzazione parte aprendo o riprendendo PageFlow ([leaving] falso: non se ce n'è stata una nell'ultimo
+     * minuto) e lasciandolo ([leaving] vero: sempre, per portare al PC quello che si è appena scritto). Mai il
+     * codice: un PC che non ci conosce più resta com'è, finché non si sincronizza col tasto.
+     */
+    fun auto(context: PlatformContext, leaving: Boolean) {
+        if (syncWaitsForPhone) return
+        scope.launch {
+            val side = syncSide(context)
+            val state = side.store.load()
+            if (!state.autoSync || state.peers.isEmpty()) return@launch
+            val now = System.currentTimeMillis()
+            if (!leaving && now - lastAutoAt < AUTO_GAP_MS) return@launch
+            lastAutoAt = now
+            if (_status.value is Status.Working) {
+                again = side
+                return@launch
+            }
+            start(side, auto = true) { status -> if (!leaving) onAutoDone(status) }
+        }
+    }
+
+    /**
+     * [auto]: solo col PC già abbinato e senza chiedere il codice (vedi `SyncSession.runClient`). [onDone] riceve
+     * com'è andata.
+     */
+    fun start(side: SyncSide, auto: Boolean = false, onDone: (Status) -> Unit = {}) {
         if (_status.value is Status.Working) return
         _status.value = Status.Working(SyncStep.SEARCHING, null)
         scope.launch {
             _status.value = try {
                 val found = SyncDiscovery.search()
                 val paired = side.store.load().peers.mapTo(HashSet()) { it.id }
-                val target = found.firstOrNull { it.id in paired } ?: found.firstOrNull()
+                val target = found.firstOrNull { it.id in paired } ?: found.firstOrNull().takeIf { !auto }
                 if (target == null) {
                     Status.Failed(Problem.NOT_FOUND)
                 } else {
                     val progress: (SyncStep) -> Unit = { _status.value = Status.Working(it, target.name) }
-                    val first = SyncSession.runClient(side, target.host, target.port, SyncPrompts.confirm, progress)
+                    val first = SyncSession.runClient(side, target.host, target.port, SyncPrompts.confirm, progress, allowPairing = !auto)
                     // Dopo un conflitto le pagine rimaste senza posto tornano dove stavano (`SyncDatabase.apply`),
                     // da una parte sola: un secondo giro porta anche quello di là.
-                    val result = if (first.conflicts > 0) first + SyncSession.runClient(side, target.host, target.port, SyncPrompts.confirm, progress) else first
+                    val result = if (first.conflicts > 0) {
+                        first + SyncSession.runClient(side, target.host, target.port, SyncPrompts.confirm, progress, allowPairing = !auto)
+                    } else {
+                        first
+                    }
                     Status.Done(result)
                 }
             } catch (e: SyncException) {
@@ -91,8 +132,16 @@ object WifiSync {
             onDone(_status.value)
             // Abbinato adesso: da qui in poi anche il tasto del PC fa partire la sincronizzazione.
             if (_status.value is Status.Done && !syncWaitsForPhone) listenForPc(side)
+            // Chiesta da sola mentre questa andava: quello scritto nel frattempo va anche lui.
+            again?.let { next ->
+                again = null
+                start(next, auto = true)
+            }
         }
     }
+
+    /** Fra due sincronizzazioni partite da sole aprendo PageFlow, almeno questo (ms). */
+    private const val AUTO_GAP_MS = 60_000L
 
     @Volatile
     private var listening: DatagramSocket? = null
