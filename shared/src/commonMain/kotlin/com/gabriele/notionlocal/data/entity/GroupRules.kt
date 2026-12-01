@@ -34,7 +34,9 @@ data class GroupRuleSpec(
      * restano chiusi riaprendo la pagina e l'app): le loro chiavi, coi gruppi
      * dei livelli sopra davanti (`SUB_GROUP_KEY_SEPARATOR`).
      */
-    val collapsed: List<String> = emptyList()
+    val collapsed: List<String> = emptyList(),
+    /** Per una Status (dal 01/12/2026): i gruppi sono To-do, In progress e Complete invece delle etichette. */
+    val statusGroups: Boolean = false
 )
 
 /**
@@ -59,7 +61,8 @@ data class GroupLevel(
     val dateBy: DateGroupBy = DateGroupBy(),
     val order: GroupOrder = GroupOrder.MANUAL,
     val manual: List<String> = emptyList(),
-    val collapsed: Set<String> = emptySet()
+    val collapsed: Set<String> = emptySet(),
+    val statusGroups: Boolean = false
 )
 
 /** "Hide empty groups" delle colonne della bacheca: di suo spento, la bacheca le mostra tutte. */
@@ -99,7 +102,7 @@ fun PageEntity.withGroupRules(board: Boolean, rules: List<GroupRuleSpec>): PageE
 fun List<GroupRuleSpec>.levelsIn(columns: List<DatabaseColumnEntity>): List<GroupLevel> =
     mapNotNull { rule ->
         columns.find { it.id == rule.column }?.takeIf { it.type.canGroup }?.let {
-            GroupLevel(it, rule.hideEmpty, rule.dateBy, rule.order, rule.manual, rule.collapsed.toSet())
+            GroupLevel(it, rule.hideEmpty, rule.dateBy, rule.order, rule.manual, rule.collapsed.toSet(), rule.statusGroups)
         }
     }
 

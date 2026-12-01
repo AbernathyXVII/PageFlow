@@ -121,6 +121,9 @@ enum class Calculation(val group: CalculationGroup) {
     COUNT_NOT_EMPTY(CalculationGroup.COUNT),
     CHECKED(CalculationGroup.COUNT),
     UNCHECKED(CalculationGroup.COUNT),
+    /** Di una Status (dal 01/12/2026): le righe con un'etichetta di Complete. */
+    COMPLETE(CalculationGroup.COUNT),
+    PERCENT_COMPLETE(CalculationGroup.PERCENT),
     PERCENT_EMPTY(CalculationGroup.PERCENT),
     PERCENT_NOT_EMPTY(CalculationGroup.PERCENT),
     EARLIEST_DATE(CalculationGroup.DATE),
@@ -155,10 +158,13 @@ fun calculationsFor(type: ColumnType?): Map<CalculationGroup, List<Calculation>>
             listOf(
                 Calculation.COUNT_ALL, Calculation.COUNT_VALUES, Calculation.COUNT_UNIQUE,
                 Calculation.COUNT_EMPTY, Calculation.COUNT_NOT_EMPTY
-            )
+            ) + listOfNotNull(Calculation.COMPLETE.takeIf { type == ColumnType.STATUS })
         }
     )
-    put(CalculationGroup.PERCENT, listOf(Calculation.PERCENT_EMPTY, Calculation.PERCENT_NOT_EMPTY))
+    put(
+        CalculationGroup.PERCENT,
+        listOf(Calculation.PERCENT_EMPTY, Calculation.PERCENT_NOT_EMPTY) + listOfNotNull(Calculation.PERCENT_COMPLETE.takeIf { type == ColumnType.STATUS })
+    )
     // Una formula (dal 28/10/2026) può dare date o numeri: ha tutti e due.
     if (type == ColumnType.DATE || type == ColumnType.FORMULA) {
         put(CalculationGroup.DATE, listOf(Calculation.EARLIEST_DATE, Calculation.LATEST_DATE, Calculation.DATE_RANGE))
@@ -248,7 +254,9 @@ fun calculate(
     calculation: Calculation,
     type: ColumnType?,
     values: List<String>,
-    startOfDate: (String) -> Long? = { null }
+    startOfDate: (String) -> Long? = { null },
+    /** Di una Status: se il valore è un'etichetta di Complete. */
+    complete: (String) -> Boolean = { false }
 ): CalculationResult {
     fun isEmpty(v: String) = if (type == ColumnType.CHECKBOX) v != "true" else v.isBlank()
     fun pieces(v: String): List<String> =
@@ -268,6 +276,8 @@ fun calculate(
         Calculation.COUNT_UNIQUE -> CalculationResult.Count(values.filterNot(::isEmpty).flatMap(::pieces).map { it.trim() }.toSet().size)
         Calculation.COUNT_EMPTY, Calculation.UNCHECKED -> CalculationResult.Count(empty)
         Calculation.COUNT_NOT_EMPTY, Calculation.CHECKED -> CalculationResult.Count(all - empty)
+        Calculation.COMPLETE -> CalculationResult.Count(values.count(complete))
+        Calculation.PERCENT_COMPLETE -> if (all == 0) CalculationResult.Nothing else CalculationResult.Percent(values.count(complete) * 100.0 / all)
         Calculation.PERCENT_EMPTY -> if (all == 0) CalculationResult.Nothing else CalculationResult.Percent(empty * 100.0 / all)
         Calculation.PERCENT_NOT_EMPTY -> if (all == 0) CalculationResult.Nothing else CalculationResult.Percent((all - empty) * 100.0 / all)
         Calculation.EARLIEST_DATE -> dates.minOrNull()?.let { CalculationResult.Date(it) } ?: CalculationResult.Nothing
