@@ -1127,7 +1127,7 @@ say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
 ### ✏️ v0.156.26 — 01/12/2026 · 21:24 — The "Status" property
-*(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1442 tests passed)*
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1442 tests passed)*
 
 - **[Change]** **[📱 Mobile · 💻 PC]** **The "Status" property**, as in
   Notion: a Select with one value whose tags are in three groups, To-do, In
