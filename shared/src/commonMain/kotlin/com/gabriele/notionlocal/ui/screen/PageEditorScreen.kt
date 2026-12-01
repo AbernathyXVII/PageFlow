@@ -48,6 +48,7 @@ import com.gabriele.notionlocal.data.settings.TitlePosition
 import com.gabriele.notionlocal.ui.i18n.DbStrings
 import com.gabriele.notionlocal.ui.i18n.HistoryStrings
 import com.gabriele.notionlocal.ui.i18n.EditorStrings
+import com.gabriele.notionlocal.ui.i18n.FindStrings
 import com.gabriele.notionlocal.ui.i18n.ParagraphStrings
 import androidx.compose.material.icons.filled.FormatLineSpacing
 import com.gabriele.notionlocal.data.entity.ParagraphLook
@@ -1864,6 +1865,25 @@ private fun PageEditorContent(
 
     // Il menu dei tre puntini e le due cose che può aprire.
     var showPageOptions by remember { mutableStateOf(false) }
+    // "Find in page" e "Replace" (dal 01/12/2026, vedi `FindInPage.kt`): la barra, la parola, quella su cui si è.
+    var findOpen by remember(pageId) { mutableStateOf(false) }
+    var findQuery by remember(pageId) { mutableStateOf("") }
+    var findIndex by remember(pageId) { mutableIntStateOf(0) }
+    var replaceOpen by remember(pageId) { mutableStateOf(false) }
+    var replacement by remember(pageId) { mutableStateOf("") }
+    var findFocusTick by remember { mutableIntStateOf(0) }
+    // Ctrl+F e Ctrl+H sul PC (vedi `Shortcuts.findInPage`): la barra di questa pagina, la più recente se ce n'è più d'una.
+    val findShortcuts = LocalShortcuts.current
+    val findReadOnly = rememberUpdatedState(page?.isLocked == true)
+    DisposableEffect(findShortcuts, pageId) {
+        val open: (Boolean) -> Unit = { withReplace ->
+            findOpen = true
+            if (withReplace && !findReadOnly.value) replaceOpen = true
+            findFocusTick++
+        }
+        findShortcuts.findInPage += open
+        onDispose { findShortcuts.findInPage -= open }
+    }
     // Quante volte "Add a comment" è stato scelto dai tre puntini (vedi `PageComments`).
     var commentRequest by remember { mutableIntStateOf(0) }
     // "Proofing" dai tre puntini: vedi `PageProofingSheet`.
@@ -2341,8 +2361,11 @@ private fun PageEditorContent(
             val jumpMarginPx = with(inkDensity) { (FLOATING_BAR_CLEARANCE + 12.dp).toPx() }
             val nestedSpots = remember(pageId) { NestedSpots() }
             // [withReturn]: un collegamento lascia "Back" per tornare dov'era la pagina; la ricerca no.
-            val jumpToBlockFrom: (String, Boolean) -> Unit = remember(listState, visibleRunLines) {
-                { linkedId, withReturn ->
+            // [forFind]: "Find in page" (dal 01/12/2026): il cursore resta nel campo della barra, la riga si
+            // ferma più in basso (sotto la barra) e non si illumina, la parola trovata è già colorata.
+            val findMarginPx = with(inkDensity) { (FLOATING_BAR_CLEARANCE + 12.dp + FIND_BAR_HEIGHT).toPx() }
+            val jumpToBlockFrom: (String, Boolean, Boolean) -> Unit = remember(listState, visibleRunLines) {
+                { linkedId, withReturn, forFind ->
                     jumpScope.launch {
                         // Un link copiato da un'altra pagina: la riga di qui con lo stesso testo (vedi `sameLineHere`).
                         val blockId = viewModel.sameLineHere(linkedId) ?: linkedId
@@ -2352,10 +2375,10 @@ private fun PageEditorContent(
                         val items = latestRenderItems.value
                         val found = anchor?.let { a -> items.indexOfFirst { a.id in renderItemBlockIds(it) } } ?: -1
                         if (anchor == null || found < 0) {
-                            showMessage(context, EditorStrings.linkTargetMissing)
+                            if (!forFind) showMessage(context, EditorStrings.linkTargetMissing)
                             return@launch
                         }
-                        focusManager.clearFocus()
+                        if (!forFind) focusManager.clearFocus()
                         val index = found + HEADER_ITEM_COUNT
                         if (withReturn) {
                             linkReturn = LinkReturn(
@@ -2388,12 +2411,13 @@ private fun PageEditorContent(
                                 lit = blockId
                             }
                         }
-                        listState.scrollBy(-jumpMarginPx)
-                        viewModel.highlightBlock(lit)
+                        listState.scrollBy(-(if (forFind) findMarginPx else jumpMarginPx))
+                        // Trovata dentro un blocco chiuso (un toggle): s'illumina lui, che la contiene.
+                        if (!forFind || lit != blockId) viewModel.highlightBlock(lit)
                     }
                 }
             }
-            val jumpToBlock: (String) -> Unit = remember(jumpToBlockFrom) { { blockId -> jumpToBlockFrom(blockId, true) } }
+            val jumpToBlock: (String) -> Unit = remember(jumpToBlockFrom) { { blockId -> jumpToBlockFrom(blockId, true, false) } }
             // **Aperta da un risultato della ricerca** (dal 19/11/2026, vedi `SearchJump`): appena il
             // blocco trovato è nella pagina, lei ci scorre e lo illumina. Se la pagina cambia mentre
             // aspetta i due fotogrammi, si riprova col giro dopo.
@@ -2406,7 +2430,19 @@ private fun PageEditorContent(
                 withFrameNanos { }
                 if (searchJumped) return@LaunchedEffect
                 searchJumped = true
-                jumpToBlockFrom(target, false)
+                jumpToBlockFrom(target, false, false)
+            }
+            // **"Find in page"** (dal 01/12/2026, vedi `FindInPage.kt`): le parole trovate, nell'ordine in cui si
+            // leggono; cambiata la parola corrente (o la ricerca), la pagina ci va.
+            val foundNow = remember(blocks, findQuery, findOpen) {
+                if (findOpen) findMatches(blocks, findQuery) { viewModel.plainTextOf(it) } else emptyList()
+            }
+            val currentFound = foundNow.getOrNull(findIndex.coerceAtMost((foundNow.size - 1).coerceAtLeast(0)))
+            val findMarksNow = remember(findOpen, findQuery, currentFound) {
+                if (findOpen && findQuery.isNotEmpty()) FindMarks(findQuery, currentFound) else null
+            }
+            LaunchedEffect(findOpen, currentFound?.blockId, currentFound?.start, findQuery) {
+                if (findOpen && currentFound != null) jumpToBlockFrom(currentFound.blockId, false, true)
             }
             // **La foto del Web Clipper appena arrivata** (dal 20/10/2026): la
             // pagina scorre fin lì (senza "Back": non è un collegamento). Si
@@ -2766,6 +2802,7 @@ private fun PageEditorContent(
                 LocalSlashAction provides applyInsertAction,
                 LocalMovedBlock provides movedBlockNow,
                 LocalNestedSpots provides nestedSpots,
+                LocalFindMarks provides findMarksNow,
                 LocalPageMentionOpen provides openMentionedPage,
                 LocalDateMentionTap provides tapDateMention,
                 LocalPageFingerDown provides pageFinger,
@@ -3714,6 +3751,46 @@ private fun PageEditorContent(
                         .padding(bottom = 24.dp)
                 )
             }
+            if (findOpen) {
+                // Sostituita la parola corrente: appena il testo nuovo torna dal database, si va alla prossima (e non
+                // di nuovo a lei, se il testo nuovo contiene ancora quello cercato).
+                var afterReplace by remember { mutableStateOf<FindMatch?>(null) }
+                LaunchedEffect(blocks) {
+                    val replaced = afterReplace ?: return@LaunchedEffect
+                    afterReplace = null
+                    findIndex = nextAfterReplace(foundNow, replaced, replacement.length, readingOrder(blocks))
+                }
+                FindInPageBar(
+                    query = findQuery,
+                    onQueryChange = {
+                        findQuery = it
+                        findIndex = 0
+                    },
+                    count = foundNow.size,
+                    index = findIndex.coerceIn(0, (foundNow.size - 1).coerceAtLeast(0)),
+                    onPrevious = { if (foundNow.isNotEmpty()) findIndex = (findIndex - 1 + foundNow.size) % foundNow.size },
+                    onNext = { if (foundNow.isNotEmpty()) findIndex = (findIndex + 1) % foundNow.size },
+                    onClose = { findOpen = false },
+                    replaceOpen = replaceOpen,
+                    onToggleReplace = if (readOnlyPage) null else { { replaceOpen = !replaceOpen } },
+                    replacement = replacement,
+                    onReplacementChange = { replacement = it },
+                    onReplace = {
+                        currentFound?.let { found -> if (viewModel.replaceFound(listOf(found), replacement) > 0) afterReplace = found }
+                    },
+                    onReplaceAll = {
+                        val count = viewModel.replaceFound(foundNow, replacement)
+                        if (count > 0) showMessage(context, FindStrings.replaced(count))
+                    },
+                    focusTick = findFocusTick,
+                    // Sotto la barra in alto della pagina (sul PC il percorso, sul telefono i pulsanti sospesi).
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = FLOATING_BAR_CLEARANCE + 4.dp, start = 12.dp, end = 12.dp)
+                        .widthIn(max = 560.dp)
+                        .fillMaxWidth()
+                )
+            }
             BackToTopButton(
                 state = backToTop,
                 list = listState,
@@ -4429,6 +4506,11 @@ private fun PageEditorContent(
                     }
                 } else {
                     null
+                },
+                onFindInPage = {
+                    showPageOptions = false
+                    findOpen = true
+                    findFocusTick++
                 },
                 onDismiss = { showPageOptions = false },
                 onToggleFavorite = { viewModel.toggleFavorite() },
@@ -5503,7 +5585,9 @@ private class MergedRunVisualTransformation(
     /** Lo spazio dopo i marcatori degli elenchi ("Paragraph"): vedi `MarkerGapScale`. Null = come sempre. */
     private val gapScale: MarkerGapScale? = null,
     /** I Tab larghi fino al prossimo punto di tabulazione (dal 17/11/2026, vedi `TabStops`). */
-    private val tabStops: TabStops? = null
+    private val tabStops: TabStops? = null,
+    /** Le parole cercate con "Find in page", colorate (dal 01/12/2026, vedi `FindInPage.kt`). */
+    private val find: FindMarks? = null
 ) : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         val hasLead = text.text.startsWith(RUN_LEAD)
@@ -5573,6 +5657,7 @@ private class MergedRunVisualTransformation(
                 )
             }
             builder.append(line)
+            builder.markFound(find, block?.id, line, contentStart)
             lineLengths.add(line.length)
             prefixLengths.add(prefix.text.length)
 
@@ -6758,7 +6843,8 @@ private fun MergedTextRunField(
         proof = proofing?.let { { line: String -> misspellings[line].orEmpty() } },
         typingAt = if (fieldFocused) proofTyping else null,
         gapScale = gapScale,
-        tabStops = tabStops
+        tabStops = tabStops,
+        find = LocalFindMarks.current
     )
     // **Le frecce su e giù fuori dal campo** (dal 13/11/2026, vedi `PageEditorViewModel.lineNextTo`).
     val fieldCoords = remember(runKey) { arrayOfNulls<LayoutCoordinates>(1) }
@@ -8349,7 +8435,9 @@ private fun BlockRow(
             },
             proof = proofing?.let { { text: String -> islandMisspellings[text].orEmpty() } },
             typingAt = if (fieldFocused) proofTyping else null,
-            tabStops = islandTabStops
+            tabStops = islandTabStops,
+            find = LocalFindMarks.current,
+            blockId = block.id
         )
         // Le frecce su e giù fuori dal campo, come nel campo unito.
         val islandCoords = remember(block.id) { arrayOfNulls<LayoutCoordinates>(1) }
@@ -9023,7 +9111,10 @@ private class RichTextVisualTransformation(
     private val proof: ((String) -> List<IntRange>)? = null,
     private val typingAt: Int? = null,
     /** I Tab larghi fino al prossimo punto di tabulazione, come nel campo unito (dal 25/11/2026). */
-    private val tabStops: TabStops? = null
+    private val tabStops: TabStops? = null,
+    /** Le parole cercate con "Find in page" (dal 01/12/2026), e il blocco di questo campo. */
+    private val find: FindMarks? = null,
+    private val blockId: String? = null
 ) : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         // L'a-capo nascosto in testa non si deve vedere: quello che si
@@ -9081,6 +9172,7 @@ private class RichTextVisualTransformation(
             }
         }
         proof?.let { p -> builder.markMisspellings(0, p(body), 0, effective, typingAt?.takeIf { it in 0..body.length }) }
+        builder.markFound(find, blockId, effective.plainText(), 0)
         val shown = builder.toAnnotatedString().withEmojiFont()
         return TransformedText(tabStops?.widen(shown) ?: shown, mapping)
     }
