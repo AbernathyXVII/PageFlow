@@ -1693,6 +1693,12 @@ class DatabaseViewModel(
         viewModelScope.launch { pageRepository.updatePageParagraph(pageId) { it.copy(cellSpoiler = on.takeIf { on }) } }
     }
 
+    /** **"Diagonal headers"** (dal 01/12/2026): i nomi delle colonne inclinati, come in Excel (vedi `DiagonalHeaders.kt`). */
+    fun setDiagonalHeaders(on: Boolean) {
+        val pageId = _page.value?.id ?: return
+        viewModelScope.launch { pageRepository.updatePageParagraph(pageId) { it.copy(diagonalHeaders = on.takeIf { on }) } }
+    }
+
     /** Copre o scopre la cella [columnKey] della riga [rowId] (Name = `NAME_COLUMN_KEY`). */
     fun toggleCellCover(rowId: String, columnKey: String) {
         val pageId = _page.value?.id ?: return

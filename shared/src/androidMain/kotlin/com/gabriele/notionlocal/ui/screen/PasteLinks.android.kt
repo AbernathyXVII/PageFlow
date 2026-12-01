@@ -162,7 +162,9 @@ actual class LinkClipboard(
             base.setText(annotatedString)
             return
         }
-        val html = spansToHtml(rich ?: listOf(RichTextSpan(text = text))) + (lines?.let { linesMarker(it) } ?: "")
+        // Con una grandezza il segno di PageFlow c'è sempre: incollata, la grandezza vale com'è (vedi `htmlStyleRuns`).
+        val marker = lines ?: rich?.takeIf { spans -> spans.any { it.size != null } }?.let { List<CopiedLine?>(text.split('\n').size) { null } }
+        val html = spansToHtml(rich ?: listOf(RichTextSpan(text = text))) + (marker?.let { linesMarker(it) } ?: "")
         clipboard.setPrimaryClip(ClipData.newHtmlText("PageFlow", text, html))
     }
 
@@ -194,7 +196,7 @@ actual class LinkClipboard(
             if (found.isNotEmpty()) return found
         }
         val html = item.htmlText ?: return emptyList()
-        return matchStyles(htmlStyleRuns(html), plain)
+        return matchStyles(htmlStyleRuns(html, withSizes = linesMarkerOf(html) != null), plain)
     }
 }
 

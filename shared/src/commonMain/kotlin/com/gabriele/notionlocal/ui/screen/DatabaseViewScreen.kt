@@ -2,6 +2,8 @@ package com.gabriele.notionlocal.ui.screen
 
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.AddLink
+import androidx.compose.material.icons.filled.TextRotationAngleup
+import androidx.compose.foundation.layout.RowScope
 import com.gabriele.notionlocal.data.entity.linkShow
 import com.gabriele.notionlocal.data.entity.LinkColumnShow
 import com.gabriele.notionlocal.data.entity.PageParagraph
@@ -2010,6 +2012,7 @@ private fun DatabaseViewBody(
                     cellOverflow = CellOverflow.of(page?.cellOverflow ?: 0),
                     freezeFirstColumn = page?.freezeFirstColumn == true,
                     freezeFirstRow = page?.freezeFirstRow == true,
+                    diagonalHeaders = remember(page?.paragraphJson) { PageParagraph.parse(page?.paragraphJson).diagonalHeaders == true },
                     cellSpoilers = rememberCellSpoilers(
                         page?.paragraphJson,
                         onToggle = { rowId, key -> viewModel.toggleCellCover(rowId, key) },
@@ -2232,6 +2235,8 @@ private fun DatabaseViewBody(
             onSetFreezeFirstColumn = { viewModel.setFreezeFirstColumn(it) },
             freezeFirstRow = page?.freezeFirstRow == true,
             onSetFreezeFirstRow = { viewModel.setFreezeFirstRow(it) },
+            diagonalHeaders = PageParagraph.parse(page?.paragraphJson).diagonalHeaders == true,
+            onSetDiagonalHeaders = { viewModel.setDiagonalHeaders(it) },
             cellSpoiler = PageParagraph.parse(page?.paragraphJson).cellSpoiler == true,
             onSetCellSpoiler = { viewModel.setCellSpoiler(it) },
             onSetColumnHidden = { columnId, hidden ->
@@ -2724,6 +2729,8 @@ private fun TableLayout(
     freezeFirstColumn: Boolean = false,
     /** "Freeze first row": la riga dei titoli resta in cima scorrendo in giù. */
     freezeFirstRow: Boolean = false,
+    /** "Diagonal headers" (dal 01/12/2026): i nomi delle colonne inclinati (vedi `DiagonalHeaders.kt`). */
+    diagonalHeaders: Boolean = false,
     /** Lo spoiler delle celle: le celle e le colonne coperte, e il tocco che copre (vedi `CellSpoiler.kt`). */
     cellSpoilers: CellSpoilers? = null,
     /** A pagina intera: una lista che disegna solo le righe sullo schermo (vedi `LazyBody`). */
@@ -2800,6 +2807,7 @@ private fun TableLayout(
         LocalTableLineWidth provides tableWidth,
         LocalColumnResize provides resize,
         LocalWrapCells provides (cellOverflow == CellOverflow.WRAP),
+        LocalDiagonalHeaders provides diagonalHeaders,
         LocalFrozenColumn provides frozenColumn,
         LocalCellSpoilers provides cellSpoilers
     ) {
@@ -3390,6 +3398,8 @@ fun cellFitWidth(
 private fun ColumnResizeHandle(
     resize: ColumnResize,
     key: String,
+    /** Quanto sotto la cima della riga dei titoli (vedi `ColumnEdgeDrag`). */
+    top: Dp = 0.dp,
     center: Dp,
     current: Dp,
     /** La larghezza di partenza della colonna, a cui ci si aggancia (vedi `snapColumnWidth`). */
@@ -3403,7 +3413,7 @@ private fun ColumnResizeHandle(
     val commit = { resize.draft?.let { onCommit(it.value.roundToInt()) } }
     Box(
         modifier = Modifier
-            .offset(x = center - RESIZE_HANDLE_WIDTH / 2, y = (ROW_HEIGHT - RESIZE_HANDLE_HEIGHT) / 2)
+            .offset(x = center - RESIZE_HANDLE_WIDTH / 2, y = top + (ROW_HEIGHT - RESIZE_HANDLE_HEIGHT) / 2)
             .size(RESIZE_HANDLE_WIDTH, RESIZE_HANDLE_HEIGHT)
             // Il tocco è sul segnalino: la tabella non lo deve chiudere.
             .pointerInput(Unit) {
@@ -3507,10 +3517,33 @@ private fun TableHeaderRow(
     // (dal 30/09/2026, come nella tabella di Notion mostrata dall'utente): la
     // riga dei titoli si alza quanto il più lungo.
     val wrap = LocalWrapCells.current
+    // **"Diagonal headers"** (dal 01/12/2026): la riga alta quanto serve al nome più lungo, inclinato.
+    val headerIcons = LocalPropertyIcons.current
+    val diagonalHeight = if (LocalDiagonalHeaders.current) {
+        diagonalHeaderHeight(
+            (if (namePlace >= 0) listOf(nameLabel to (headerIcons?.nameHidden != true)) else emptyList()) +
+                columns.map { DbStrings.columnName(it.name) to !it.hideIcon },
+            ROW_HEIGHT
+        )
+    } else {
+        null
+    }
+    // Le strisce per allargare le colonne stanno in fondo alla riga, dove le colonne cominciano.
+    val handleTop = (diagonalHeight ?: ROW_HEIGHT) - ROW_HEIGHT
+    val menuRequest = remember { mutableStateOf<String?>(null) }
+    val stripes = columns.map { it.id to widths.of(it) }.toMutableList().apply { if (namePlace >= 0) add(namePlace, NAME_COLUMN_KEY to widths.name) }
     // La casella che sceglie tutte le righe, nel margine a sinistra (dal 25/11/2026, vedi `RowSelection`).
     SelectAllGutter {
     Box {
-    Row(modifier = if (wrap) Modifier.height(IntrinsicSize.Min) else Modifier) {
+    CompositionLocalProvider(LocalDiagonalHeaderHeight provides diagonalHeight, LocalHeaderMenuRequest provides menuRequest) {
+    Row(
+        modifier = when {
+            diagonalHeight != null -> Modifier.height(diagonalHeight).diagonalHeaderTaps(stripes, SEPARATOR_WIDTH) { menuRequest.value = it }
+            wrap -> Modifier.height(IntrinsicSize.Min)
+            else -> Modifier
+        },
+        verticalAlignment = if (diagonalHeight != null) Alignment.Bottom else Alignment.Top
+    ) {
         TableSlots(
             columns = columns,
             namePlace = namePlace,
@@ -3549,6 +3582,7 @@ private fun TableHeaderRow(
         }
         AddPropertyCell(onClick = onAddProperty, onShowProperties = onShowProperties)
     }
+    }
     // Il segnalino, sopra il bordo destro della colonna che si allarga:
     // dopo tutte quelle alla sua sinistra, Name compresa, e lei.
     val key = resize?.key
@@ -3567,6 +3601,7 @@ private fun TableHeaderRow(
             ColumnResizeHandle(
                 resize = resize,
                 key = key,
+                top = handleTop,
                 center = edge + SEPARATOR_WIDTH / 2,
                 current = widths.of(key),
                 defaultWidth = defaultColumnWidth(key, columns.find { it.id == key }?.type),
@@ -3589,6 +3624,7 @@ private fun TableHeaderRow(
             ColumnEdgeDrag(
                 resize = resize,
                 key = edgeKey,
+                top = handleTop,
                 center = edge + SEPARATOR_WIDTH * index + SEPARATOR_WIDTH / 2,
                 // Con la prima colonna ferma, il suo bordo è spostato di quanto la tabella è scorsa.
                 frozenShift = { if (frozen != null && index == 0) frozen.scroll.value else 0 },
@@ -3613,6 +3649,8 @@ private fun TableHeaderRow(
 private fun ColumnEdgeDrag(
     resize: ColumnResize,
     key: String,
+    /** Quanto sotto la cima della riga dei titoli (con i titoli inclinati la riga è più alta). */
+    top: Dp = 0.dp,
     center: Dp,
     frozenShift: () -> Int,
     current: Dp,
@@ -3631,7 +3669,7 @@ private fun ColumnEdgeDrag(
     }
     Box(
         modifier = Modifier
-            .offset { IntOffset((center - COLUMN_EDGE_GRAB / 2).roundToPx() + frozenShift(), 0) }
+            .offset { IntOffset((center - COLUMN_EDGE_GRAB / 2).roundToPx() + frozenShift(), top.roundToPx()) }
             .size(COLUMN_EDGE_GRAB, ROW_HEIGHT)
             .hoverable(interaction)
             .horizontalResizeCursor()
@@ -7541,6 +7579,11 @@ private fun CellSeparator(
 ) {
     val resize = LocalColumnResize.current
     val resizing = afterKey != null && (resize?.key == afterKey || resize?.hovered == afterKey)
+    // Nella riga dei titoli inclinati, la linea s'inclina con loro.
+    LocalDiagonalHeaderHeight.current?.let { height ->
+        DiagonalSeparator(SEPARATOR_WIDTH, height, if (resizing) MaterialTheme.colorScheme.primary else DividerDefaults.color)
+        return
+    }
     VerticalDivider(
         modifier = if (stretch) Modifier.fillMaxHeight() else Modifier.height(ROW_HEIGHT),
         color = if (resizing) MaterialTheme.colorScheme.primary else DividerDefaults.color
@@ -7574,20 +7617,9 @@ private fun NameHeaderCell(
     val actions = LocalPropertyMenuActions.current
     // Bloccato il database, il nome resta com'è.
     val rename = onRename?.takeIf { !LocalDatabaseLocked.current }
-    val wrap = LocalWrapCells.current
-    Box(modifier = if (wrap) Modifier.fillMaxHeight() else Modifier) {
-    Row(
-        modifier = Modifier
-            .width(LocalTableWidths.current.name)
-            .clipToBounds()
-            .then(if (wrap) Modifier.heightIn(min = ROW_HEIGHT).fillMaxHeight() else Modifier.height(ROW_HEIGHT))
-            // Un tocco apre il menu, come sulle altre proprietà (dal 27/10/2026);
-            // tenere premuto non fa niente.
-            .combinedClickable(onClick = { menuOpen = true }, onLongClick = {})
-            .padding(horizontal = 12.dp)
-            .cellWrapPadding(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+    val diagonalHeight = LocalDiagonalHeaderHeight.current
+    val wrap = LocalWrapCells.current && diagonalHeight == null
+    val content: @Composable RowScope.() -> Unit = {
         if (icons?.nameHidden != true) {
             Text(
                 "Aa",
@@ -7604,6 +7636,25 @@ private fun NameHeaderCell(
             maxLines = if (wrap) Int.MAX_VALUE else 1,
             overflow = TextOverflow.Ellipsis
         )
+    }
+    // Un tocco apre il menu, come sulle altre proprietà (dal 27/10/2026); tenere premuto non fa niente.
+    val tap = Modifier.combinedClickable(onClick = { menuOpen = true }, onLongClick = {})
+    if (diagonalHeight != null) {
+        DiagonalMenuRequest(NAME_COLUMN_KEY) { menuOpen = true }
+        DiagonalHeaderCell(LocalTableWidths.current.name, diagonalHeight, content = content)
+    } else {
+    Box(modifier = if (wrap) Modifier.fillMaxHeight() else Modifier) {
+    Row(
+        modifier = Modifier
+            .width(LocalTableWidths.current.name)
+            .clipToBounds()
+            .then(if (wrap) Modifier.heightIn(min = ROW_HEIGHT).fillMaxHeight() else Modifier.height(ROW_HEIGHT))
+            .then(tap)
+            .padding(horizontal = 12.dp)
+            .cellWrapPadding(),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content
+    )
     }
     }
     if (menuOpen) {
@@ -7803,39 +7854,48 @@ private fun PropertyHeaderCell(
     val icons = LocalPropertyIcons.current
     val actions = LocalPropertyMenuActions.current
 
-    val wrap = LocalWrapCells.current
+    val diagonalHeight = LocalDiagonalHeaderHeight.current
+    val wrap = LocalWrapCells.current && diagonalHeight == null
+    val content: @Composable RowScope.() -> Unit = {
+        // "Hide icon" (dal 27/10/2026): senza l'icona il nome parte dal bordo.
+        if (!column.hideIcon) {
+            Icon(
+                column.type.icon(),
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.size(8.dp))
+        }
+        // Con "Wrap in the cell" il titolo va a capo invece di finire oltre il bordo.
+        Text(
+            text = DbStrings.columnName(column.name),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = if (wrap) Int.MAX_VALUE else 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+    // Il tocco apre il menu; tenere premuto non fa niente (dal 27/10/2026),
+    // e non conta nemmeno come un tocco quando si alza il dito.
+    val tap = Modifier.combinedClickable(onClick = { menuOpen = true }, onLongClick = {})
+    if (diagonalHeight != null) {
+        DiagonalMenuRequest(column.id) { menuOpen = true }
+        DiagonalHeaderCell(LocalTableWidths.current.of(column), diagonalHeight, content = content)
+    } else {
     Box(modifier = if (wrap) Modifier.fillMaxHeight() else Modifier) {
         Row(
             modifier = Modifier
                 .width(LocalTableWidths.current.of(column))
                 .clipToBounds()
                 .then(if (wrap) Modifier.heightIn(min = ROW_HEIGHT).fillMaxHeight() else Modifier.height(ROW_HEIGHT))
-                // Il tocco apre il menu; tenere premuto non fa niente (dal 27/10/2026),
-                // e non conta nemmeno come un tocco quando si alza il dito.
-                .combinedClickable(onClick = { menuOpen = true }, onLongClick = {})
+                .then(tap)
                 .padding(horizontal = 12.dp)
                 .cellWrapPadding(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // "Hide icon" (dal 27/10/2026): senza l'icona il nome parte dal bordo.
-            if (!column.hideIcon) {
-                Icon(
-                    column.type.icon(),
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.size(8.dp))
-            }
-            // Con "Wrap in the cell" il titolo va a capo invece di finire oltre il bordo.
-            Text(
-                text = DbStrings.columnName(column.name),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = cellMaxLines,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+            verticalAlignment = Alignment.CenterVertically,
+            content = content
+        )
+    }
     }
 
     if (menuOpen) {
@@ -11207,6 +11267,8 @@ private fun SettingsSheet(
     onSetFreezeFirstColumn: ((Boolean) -> Unit)? = null,
     freezeFirstRow: Boolean = false,
     onSetFreezeFirstRow: ((Boolean) -> Unit)? = null,
+    diagonalHeaders: Boolean = false,
+    onSetDiagonalHeaders: ((Boolean) -> Unit)? = null,
     /** "Cell spoiler" (dal 13/11/2026): vedi `CellSpoiler.kt`. */
     cellSpoiler: Boolean = false,
     onSetCellSpoiler: ((Boolean) -> Unit)? = null,
@@ -11470,6 +11532,18 @@ private fun SettingsSheet(
                                     checked = freezeFirstRow,
                                     enabled = !viewLocked,
                                     onCheckedChange = onSetFreezeFirstRow
+                                )
+                            }
+                            // **"Diagonal headers"** (dal 01/12/2026, chiesto dall'utente come in Excel): i nomi
+                            // lunghi delle proprietà inclinati sopra colonne strette (vedi `DiagonalHeaders.kt`).
+                            if (onSetDiagonalHeaders != null) {
+                                HorizontalDivider()
+                                SettingsToggleRow(
+                                    icon = Icons.Filled.TextRotationAngleup,
+                                    label = DbStrings.diagonalHeaders,
+                                    checked = diagonalHeaders,
+                                    enabled = !viewLocked,
+                                    onCheckedChange = onSetDiagonalHeaders
                                 )
                             }
                             // **"Cell spoiler"** (dal 13/11/2026, chiesto dall'utente):

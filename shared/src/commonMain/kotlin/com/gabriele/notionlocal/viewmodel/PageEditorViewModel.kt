@@ -228,6 +228,9 @@ class PageEditorViewModel(
         const val TYPING_QUIET_MS = 2_000L
         const val CHUNK_MAX_CHARS = 3_500
 
+        // Quanto si aspetta al massimo che il database restituisca il corpo nuovo di una riga (vedi `pendingLooks`).
+        const val PENDING_LOOK_MS = 5_000L
+
         // Quanto si aspetta, smesso di scrivere, prima di ridividere in
         // pezzi: il tempo che l'ultima battuta arrivi al database.
         private const val RECHUNK_DELAY_MS = 1_200L
@@ -405,6 +408,11 @@ class PageEditorViewModel(
 
     private fun publishBlocks(loaded: List<BlockEntity>) {
         pendingInserts.removeAll { pending -> loaded.any { it.id == pending.newBlockId } }
+        if (pendingLooks.isNotEmpty()) {
+            val now = System.currentTimeMillis()
+            val arrived = loaded.filter { b -> pendingLooks[b.id]?.block?.textJson == b.textJson }.mapTo(HashSet()) { it.id }
+            pendingLooks = pendingLooks.filter { (id, look) -> id !in arrived && now - look.at < PENDING_LOOK_MS }
+        }
         var shown = loaded
         for (pending in pendingInserts) shown = pending.applyTo(shown)
         // Se la pagina non ha ancora nessun blocco (appena creata),
@@ -597,10 +605,26 @@ class PageEditorViewModel(
      * univano e si ridividevano portando le righe dentro e fuori dal campo
      * allungato.
      */
-    private fun lineLookOf(block: BlockEntity): LineLook = LineLook(
-        checkbox = block.type == BlockType.CHECKBOX,
-        largestSize = maxOf(DEFAULT_PAGE_FONT_SIZE, spansOf(block).maxOfOrNull { it.size ?: DEFAULT_PAGE_FONT_SIZE } ?: DEFAULT_PAGE_FONT_SIZE)
-    )
+    private fun lineLookOf(block: BlockEntity): LineLook {
+        val shown = pendingLooks[block.id]?.takeIf { System.currentTimeMillis() - it.at < PENDING_LOOK_MS }?.block ?: block
+        return LineLook(
+            checkbox = shown.type == BlockType.CHECKBOX,
+            largestSize = maxOf(DEFAULT_PAGE_FONT_SIZE, spansOf(shown).maxOfOrNull { it.size ?: DEFAULT_PAGE_FONT_SIZE } ?: DEFAULT_PAGE_FONT_SIZE)
+        )
+    }
+
+    /**
+     * **L'aspetto nuovo delle righe cambiate dalla barra Aa, finché il database non lo restituisce** (dal
+     * 01/12/2026, trovato dall'utente in una pagina di 3195 righe: ingrandendo un titolo lo spazio fra le
+     * righe intorno "riaumentava e diminuiva subito"). [splitChangedLooks] fa uscire subito il titolo dal suo
+     * pezzo, ma [keepVisibleTogether] riunisce le righe sullo schermo 250 ms dopo, guardando i blocchi in
+     * memoria: in una pagina così il corpo nuovo non era ancora tornato, il titolo sembrava normale e
+     * rientrava con le righe intorno, che prendevano il suo spazio appena arrivava. Ogni riga resta qui finché
+     * il database non restituisce quel testo ([publishBlocks]), al massimo [PENDING_LOOK_MS].
+     */
+    private var pendingLooks: Map<String, PendingLook> = emptyMap()
+
+    private class PendingLook(val block: BlockEntity, val at: Long)
 
     /**
      * **Il corpo del segno dell'elenco puntato davanti alla riga**, anche
@@ -1414,6 +1438,9 @@ class PageEditorViewModel(
             _externalSpans.tryEmit(block.id to newSpans)
         }
         splitChangedLooks(updates)
+        // Dopo la divisione, che confronta l'aspetto di prima con quello nuovo.
+        val now = System.currentTimeMillis()
+        pendingLooks = pendingLooks + updates.associate { it.id to PendingLook(it, now) }
         viewModelScope.launch { updates.forEach { repository.saveBlock(it) } }
     }
 

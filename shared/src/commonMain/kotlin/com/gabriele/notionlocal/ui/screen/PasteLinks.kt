@@ -94,7 +94,7 @@ internal fun copiedLineOf(entry: String): CopiedLine? {
     return CopiedLine(type, parts[1] == "1", parts[2].toIntOrNull()?.coerceIn(0, 10) ?: 0)
 }
 
-internal fun RichTextSpan.hasStyle(): Boolean = bold || italic || underline || strikethrough || link != null || color != null || background != null
+internal fun RichTextSpan.hasStyle(): Boolean = bold || italic || underline || strikethrough || link != null || color != null || background != null || size != null
 
 /** Lo stile nell'etichetta dell'incolla: "bius", "z24" la grandezza, "k#RRGGBB" il colore e "h#RRGGBB" lo sfondo. */
 internal fun styleCode(style: StyleRange): String = buildString {
@@ -205,7 +205,9 @@ data class StyledRun(
     val underline: Boolean,
     val strikethrough: Boolean,
     val color: String? = null,
-    val background: String? = null
+    val background: String? = null,
+    /** La grandezza di PageFlow, solo da una copia fatta in PageFlow (vedi `htmlStyleRuns`). */
+    val size: Int? = null
 )
 
 /** Gli stessi pezzi ritrovati nel testo semplice, in ordine (come `matchAnchors`). */
@@ -218,7 +220,7 @@ fun matchStyles(runs: List<StyledRun>, plain: String): List<StyleRange> {
         val at = haystack.indexOf(needle, from)
         if (at < 0) return@mapNotNull null
         from = at + needle.length
-        StyleRange(at, at + needle.length, run.bold, run.italic, run.underline, run.strikethrough, color = run.color, background = run.background)
+        StyleRange(at, at + needle.length, run.bold, run.italic, run.underline, run.strikethrough, run.size, color = run.color, background = run.background)
     }
 }
 
@@ -229,9 +231,16 @@ fun matchStyles(runs: List<StyledRun>, plain: String): List<StyleRange> {
  * ("font-weight:bold", "font-style:italic", "text-decoration:underline").
  * Il resto dell'HTML conta solo per il testo.
  */
-fun htmlStyleRuns(html: String): List<StyledRun> {
+fun htmlStyleRuns(
+    html: String,
+    /**
+     * **La grandezza, da una copia fatta in PageFlow** (dal 01/12/2026, trovato dall'utente: incollando un titolo
+     * copiato da un'altra pagina, il suo font size non c'era più): lì "font-size" è il corpo della pagina, in px.
+     */
+    withSizes: Boolean = false
+): List<StyledRun> {
     // Il grassetto lo decide il più interno che ne dice qualcosa (null: non ne parla).
-    data class Open(val tag: String, val bold: Boolean?, val italic: Boolean, val underline: Boolean, val strike: Boolean, val color: String?, val background: String?)
+    data class Open(val tag: String, val bold: Boolean?, val italic: Boolean, val underline: Boolean, val strike: Boolean, val color: String?, val background: String?, val size: Int? = null)
     val stack = mutableListOf<Open>()
     val runs = mutableListOf<StyledRun>()
     // Il frammento copiato, se c'è: il resto (la testa del documento) non è testo.
@@ -252,8 +261,9 @@ fun htmlStyleRuns(html: String): List<StyledRun> {
             val strike = stack.any { it.strike }
             val color = stack.lastOrNull { it.color != null }?.color?.ifEmpty { null }
             val background = stack.lastOrNull { it.background != null }?.background?.ifEmpty { null }
-            if ((bold || italic || underline || strike || color != null || background != null) && decoded.isNotBlank()) {
-                runs += StyledRun(decoded.trim(), bold, italic, underline, strike, color, background)
+            val size = stack.lastOrNull { it.size != null }?.size
+            if ((bold || italic || underline || strike || color != null || background != null || size != null) && decoded.isNotBlank()) {
+                runs += StyledRun(decoded.trim(), bold, italic, underline, strike, color, background, size)
             }
             continue
         }
@@ -286,13 +296,17 @@ fun htmlStyleRuns(html: String): List<StyledRun> {
             underline = tag == "u" || "underline" in decoration,
             strike = tag == "s" || tag == "strike" || tag == "del" || "line-through" in decoration,
             color = color,
-            background = background
+            background = background,
+            size = if (withSizes) Regex("font-size\\s*:\\s*(\\d+)px").find(style)?.groupValues?.get(1)?.toIntOrNull()?.coerceIn(5, 72) else null
         )
     }
     return runs
 }
 
-/** Il testo con la sua formattazione in HTML, per gli appunti: grassetto, corsivo, sottolineato, barrato, colori, link. */
+/**
+ * Il testo con la sua formattazione in HTML, per gli appunti: grassetto, corsivo, sottolineato, barrato, colori,
+ * link, e il corpo della pagina in px (dal 01/12/2026, vedi `htmlStyleRuns`).
+ */
 fun spansToHtml(spans: List<RichTextSpan>): String = buildString {
     spans.forEach { span ->
         var piece = span.text
@@ -302,7 +316,7 @@ fun spansToHtml(spans: List<RichTextSpan>): String = buildString {
         if (span.italic) piece = "<i>$piece</i>"
         if (span.underline) piece = "<u>$piece</u>"
         if (span.strikethrough) piece = "<s>$piece</s>"
-        val colors = listOfNotNull(span.color?.let { "color:$it" }, span.background?.let { "background-color:$it" })
+        val colors = listOfNotNull(span.color?.let { "color:$it" }, span.background?.let { "background-color:$it" }, span.size?.let { "font-size:${it}px" })
         if (colors.isNotEmpty()) piece = "<span style=\"${colors.joinToString(";")}\">$piece</span>"
         span.link?.let { piece = "<a href=\"${it.replace("\"", "&quot;")}\">$piece</a>" }
         append(piece)
