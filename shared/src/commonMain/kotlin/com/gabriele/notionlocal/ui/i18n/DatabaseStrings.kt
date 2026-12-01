@@ -886,6 +886,9 @@ object DbStrings {
     val showDataSourceTitles get() = t("Show data source titles", "Mostra i titoli della sorgente", "Titel der Datenquelle anzeigen", "Afficher les titres des sources", "Mostrar títulos de la fuente", "显示数据源标题", "데이터 소스 제목 표시", "データソースのタイトルを表示")
     val duplicateView get() = t("Duplicate view", "Duplica la vista", "Ansicht duplizieren", "Dupliquer la vue", "Duplicar vista", "复制视图", "보기 복제", "ビューを複製")
 
+    /** "Diagonal headers" (dal 01/12/2026): i nomi delle colonne inclinati, come in Excel. */
+    val diagonalHeaders get() = t("Diagonal headers", "Intestazioni diagonali", "Diagonale Überschriften", "En-têtes en diagonale", "Encabezados en diagonal", "斜向表头", "대각선 머리글", "斜めの見出し")
+
     // --- "Link to" (dal 01/12/2026): una copia in un altro database, che resta collegata ---
     val linkTo get() = t("Link to", "Collega a", "Verknüpfen mit", "Lier à", "Vincular a", "链接到", "링크", "リンク先")
     val linkToHint get() = t(

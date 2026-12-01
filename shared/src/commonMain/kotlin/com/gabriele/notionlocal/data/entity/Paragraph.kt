@@ -120,6 +120,11 @@ data class PageParagraph(
      */
     val viewTabDisplay: String? = null,
     /**
+     * **"Diagonal headers"** della tabella (dal 01/12/2026, chiesto dall'utente come in Excel): i nomi delle
+     * colonne inclinati, per leggere quelli lunghi in colonne strette. Null = dritti.
+     */
+    val diagonalHeaders: Boolean? = null,
+    /**
      * **La copertina sul PC** (dal 13/11/2026, chiesto dall'utente: le
      * modifiche fatte sul PC non devono cambiarla sul telefono): l'altezza in
      * dp, scelta trascinandone il bordo di sotto, e ingrandimento e
