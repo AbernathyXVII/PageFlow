@@ -35,7 +35,13 @@ data class RelationConfig(
     /** L'id del database collegato (la pagina col database, non una sua vista). */
     val database: String,
     /** L'id della colonna gemella nell'altro database, se la Relation vale nei due sensi. */
-    val reverse: String? = null
+    val reverse: String? = null,
+    /**
+     * **"Link to"** (dal 01/12/2026): la colonna tiene le copie collegate di righe di [database]. Per ogni
+     * proprietà di qua (l'id della colonna, o `NAME_COLUMN_KEY` per Name) quella di là da cui prende il valore.
+     * Vedi `LinkedCopies.kt`.
+     */
+    val linkedCopies: Map<String, String>? = null
 ) {
     val twoWay: Boolean get() = reverse != null
 }

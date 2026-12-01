@@ -100,6 +100,9 @@ import com.gabriele.notionlocal.data.entity.TimelineZoom
 import com.gabriele.notionlocal.data.repository.DatabaseRepository
 import com.gabriele.notionlocal.data.repository.PageRepository
 import com.gabriele.notionlocal.data.repository.RowPreviewLine
+import com.gabriele.notionlocal.data.repository.copyLink
+import com.gabriele.notionlocal.data.repository.isCopyable
+import com.gabriele.notionlocal.data.repository.suggestCopyMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import com.gabriele.notionlocal.ui.screen.linkUri
@@ -188,6 +191,18 @@ private const val MISSING_TITLE_PAUSE_MS = 600L
 private const val LINK_TITLE_FETCHES = 4
 
 /** L'anteprima di una formula: la riga su cui si è calcolata, e il risultato. */
+/**
+ * **"Link to"**, scelto il database ([target]): le sue proprietà che si copiano, quelle del database di qua, e la
+ * mappa di partenza (vedi `RelationConfig.linkedCopies`). [sourceTitle] è il nome del database di qua.
+ */
+data class LinkSetup(
+    val target: PageEntity,
+    val targetColumns: List<DatabaseColumnEntity>,
+    val sourceColumns: List<DatabaseColumnEntity>,
+    val map: Map<String, String>,
+    val sourceTitle: String
+)
+
 data class FormulaPreview(val row: DatabaseRowEntity, val value: FormulaValue)
 
 /** L'id della colonna finta con cui si prova la formula di una proprietà che non c'è ancora. */
@@ -2641,6 +2656,37 @@ class DatabaseViewModel(
                 pageRepository.movePageTo(pageId, destination) != null
             }
             onDone(moved)
+        }
+    }
+
+    /**
+     * **"Link to"**, scelto il database: le sue proprietà, quelle di qua, e da dove prende il valore ognuna —
+     * la mappa che c'è già, se queste righe ci sono già state collegate, o quella proposta (`suggestCopyMap`).
+     * Null se il database non va (questo stesso, o non c'è più).
+     */
+    fun loadLinkSetup(targetPageId: String, onReady: (LinkSetup?) -> Unit) {
+        val sourceId = dataPageId ?: return onReady(null)
+        viewModelScope.launch {
+            val chosen = pageRepository.getPage(targetPageId)
+            val target = chosen?.sourceDatabaseId?.let { pageRepository.getPage(it) } ?: chosen
+            if (target == null || !target.isDatabase || target.id == sourceId || target.trashedAt != null) return@launch onReady(null)
+            val source = pageRepository.getPage(sourceId)
+            val sourceColumns = repository.columnsOnce(sourceId)
+            val targetColumns = repository.columnsOnce(target.id)
+            val existing = targetColumns.firstOrNull { it.copyLink()?.source == sourceId }?.copyLink()?.map
+            val map = existing ?: suggestCopyMap(sourceColumns, targetColumns, source?.calendarDateColumnId, target.calendarDateColumnId)
+            onReady(LinkSetup(target, targetColumns.filter { it.isCopyable() }, sourceColumns, map, source?.title.orEmpty()))
+        }
+    }
+
+    /**
+     * "Link to": le righe copiate in [setup], collegate; [columnName] è il nome della colonna che le collega, se
+     * nasce adesso. [onDone] riceve quante sono nate.
+     */
+    fun linkRowsTo(rowIds: List<String>, setup: LinkSetup, map: Map<String, String>, columnName: String, onDone: (Int) -> Unit) {
+        val sourceId = dataPageId ?: return
+        viewModelScope.launch {
+            onDone(repository.linkRows(sourceId, rowIds, setup.target.id, map, columnName))
         }
     }
 
