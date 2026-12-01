@@ -1126,6 +1126,34 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.26 — 01/12/2026 · 21:24 — The "Status" property
+*(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1442 tests passed)*
+
+- **[Change]** **[📱 Mobile · 💻 PC]** **The "Status" property**, as in
+  Notion: a Select with one value whose tags are in three groups, To-do, In
+  progress and Complete. A new one starts with "Not started", "In progress"
+  and "Done". In the cell the tags are under their groups; the ⋯ of a tag
+  has "Group", to move it to another one. Sorted by Status, the pages go by
+  group (To-do first)
+- **[Change]** **[📱 Mobile · 💻 PC]** **"Show as" Checkbox**, in the menu of
+  the property: the cell is a checkbox, checked when its tag is in
+  Complete; checking it gives the first tag of Complete, unchecking it the
+  first of To-do
+- **[Change]** **[📱 Mobile · 💻 PC]** **The groups count**: "Group by To-do,
+  In progress, Complete" in the group of a table or a board makes three
+  groups with all their tags; the filter has the three groups too
+  ("Complete" lets through also a tag added to it later); a page created in
+  a group or with that filter gets the first tag of the group. In
+  "Calculate" there are "Complete" and "Percent complete"
+- **[Project]** `ColumnType.STATUS` (a tag, `isTag`), `Status.kt`
+  (`StatusGroup`, `SelectOption.group`, `STATUS_GROUP_PREFIX`,
+  `statusFilterLabels`, `statusCheckboxValue`, `defaultStatusOptions`;
+  "Show as" in `numberDisplay`), `GroupRuleSpec.statusGroups`,
+  `Calculation.COMPLETE` and `PERCENT_COMPLETE`;
+  `DatabaseViewModel.setSelectOptionGroup`, `setStatusAsCheckbox`,
+  `setGroupRuleStatusGroups`. Tests: `StatusPropertyTest`,
+  `DesktopStatusTest`
+
 ### ✏️ v0.156.25 — 01/12/2026 · 16:39 — Database templates
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1440 tests passed)*
 

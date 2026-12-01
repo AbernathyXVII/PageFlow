@@ -153,7 +153,7 @@ object FormulaEngine {
             }
             val raw = cells[row.id to column.id].orEmpty()
             return when (column.type) {
-                ColumnType.TEXT, ColumnType.URL, ColumnType.EMAIL, ColumnType.PHONE, ColumnType.SELECT -> text(raw)
+                ColumnType.TEXT, ColumnType.URL, ColumnType.EMAIL, ColumnType.PHONE, ColumnType.SELECT, ColumnType.STATUS -> text(raw)
                 ColumnType.NUMBER -> raw.trim().replace(',', '.').toDoubleOrNull()?.let { FormulaValue.Num(it) } ?: FormulaValue.Empty
                 ColumnType.CHECKBOX -> FormulaValue.Bool(raw == "true")
                 ColumnType.MULTI_SELECT, ColumnType.PEOPLE -> text(raw.split(MULTI_VALUE_SEPARATOR).filter { it.isNotBlank() }.joinToString(", "))

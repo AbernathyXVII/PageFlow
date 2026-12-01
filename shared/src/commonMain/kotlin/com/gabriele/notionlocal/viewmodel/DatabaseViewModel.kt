@@ -75,6 +75,14 @@ import com.gabriele.notionlocal.data.entity.GalleryCardPreview
 import com.gabriele.notionlocal.data.entity.GalleryCardSize
 import com.gabriele.notionlocal.data.entity.PageEntity
 import com.gabriele.notionlocal.data.entity.PageParagraph
+import com.gabriele.notionlocal.data.entity.STATUS_AS_CHECKBOX
+import com.gabriele.notionlocal.data.entity.StatusGroup
+import com.gabriele.notionlocal.data.entity.defaultStatusOptions
+import com.gabriele.notionlocal.data.entity.labelsIn
+import com.gabriele.notionlocal.data.entity.inStatusOrder
+import com.gabriele.notionlocal.data.entity.statusFilterLabels
+import com.gabriele.notionlocal.data.entity.statusGroupOfKey
+import com.gabriele.notionlocal.ui.i18n.DbStrings
 import com.gabriele.notionlocal.data.entity.MULTI_VALUE_SEPARATOR
 import com.gabriele.notionlocal.data.entity.parseColorCell
 import com.gabriele.notionlocal.data.entity.Calculation
@@ -278,6 +286,7 @@ private val SEARCHABLE_COLUMN_TYPES = setOf(
     ColumnType.COLOR,
     ColumnType.NUMBER,
     ColumnType.SELECT,
+    ColumnType.STATUS,
     ColumnType.MULTI_SELECT,
     ColumnType.PEOPLE,
     ColumnType.URL,
@@ -674,6 +683,8 @@ class DatabaseViewModel(
         val column = rawColumn(columnId) ?: return
         val value = when (column.type) {
             ColumnType.SELECT, ColumnType.MULTI_SELECT, ColumnType.PEOPLE -> wanted.first()
+            // Filtrata su un gruppo: la sua prima etichetta.
+            ColumnType.STATUS -> statusFilterLabels(optionsOf(column.optionsJson), wanted.take(1)).firstOrNull() ?: return
             ColumnType.CHECKBOX -> if (wanted == listOf("true")) "true" else return
             else -> return
         }
@@ -993,8 +1004,10 @@ class DatabaseViewModel(
             return checked in filterValue.split(MULTI_VALUE_SEPARATOR)
         }
 
-        val wanted = filterValue.split(MULTI_VALUE_SEPARATOR).filter { it.isNotBlank() }.toSet()
-        if (wanted.isEmpty()) return true
+        val chosen = filterValue.split(MULTI_VALUE_SEPARATOR).filter { it.isNotBlank() }
+        // Una Status filtrata su un gruppo fa passare tutte le sue etichette, anche quelle aggiunte dopo.
+        val wanted = if (column.type == ColumnType.STATUS) statusFilterLabels(optionsOf(column.optionsJson), chosen) else chosen.toSet()
+        if (wanted.isEmpty()) return chosen.isEmpty()
         // Scegliendo più valori passa chi ne ha **almeno uno**, come il
         // "contains any of" di Notion: chiedere che li abbia tutti
         // renderebbe inutile sceglierne più d'uno su una proprietà a
@@ -1124,8 +1137,12 @@ class DatabaseViewModel(
         val rules = sortRulesOf(page, columns)
         if (rules.isEmpty()) return rows
 
+        // Una Status si ordina per gruppo, come su Notion: il posto di ogni etichetta, letto una volta sola.
+        val statusOrder = rules.mapNotNull { it.column }.filter { it.type == ColumnType.STATUS }.associate { column ->
+            column.id to optionsOf(column.optionsJson).inStatusOrder().withIndex().associate { (i, option) -> option.label to i }
+        }
         val keyed = rows.map { row ->
-            row to rules.map { rule -> sortValueOf(row, rule.column, cellValues, rollups, related, formulas) }
+            row to rules.map { rule -> sortValueOf(row, rule.column, cellValues, rollups, related, formulas, statusOrder) }
         }
         // **Prima la prima regola, poi la seconda** (dal 05/10/2026): la
         // seconda conta solo fra le righe che per la prima sono pari. Fra
@@ -1178,11 +1195,14 @@ class DatabaseViewModel(
         cellValues: Map<Pair<String, String>, String>,
         rollups: Map<Pair<String, String>, RollupValue> = emptyMap(),
         related: Map<String, DatabaseSnapshot> = emptyMap(),
-        formulas: Map<Pair<String, String>, FormulaValue> = emptyMap()
+        formulas: Map<Pair<String, String>, FormulaValue> = emptyMap(),
+        statusOrder: Map<String, Map<String, Int>> = emptyMap()
     ): SortValue {
         if (column == null) return SortValue(null, row.title)
         val raw = cellValues[row.id to column.id].orEmpty()
         return when (column.type) {
+            // Per il posto dell'etichetta nei gruppi (dal 01/12/2026), non per il nome.
+            ColumnType.STATUS -> SortValue(statusOrder[column.id]?.get(raw)?.toDouble(), raw)
             // Per i nomi delle righe collegate, non per i loro id.
             ColumnType.RELATION -> SortValue(
                 null,
@@ -1591,7 +1611,9 @@ class DatabaseViewModel(
         val columns = _tableState.value.columns
         val levels = _page.value?.boardGroupRules().orEmpty().levelsIn(columns)
         if (levels.isNotEmpty()) return levels
-        return listOfNotNull(columns.firstOrNull { it.type == ColumnType.SELECT }?.let { GroupLevel(it, hideEmpty = BOARD_COLUMNS_HIDE_EMPTY) })
+        return listOfNotNull(
+            columns.firstOrNull { it.type == ColumnType.SELECT || it.type == ColumnType.STATUS }?.let { GroupLevel(it, hideEmpty = BOARD_COLUMNS_HIDE_EMPTY) }
+        )
     }
 
     /**
@@ -1616,7 +1638,7 @@ class DatabaseViewModel(
         val columns = _tableState.value.columns
         val rules = page.groupRules(board).filter { rule -> columns.any { it.id == rule.column && it.type.canGroup } }
         if (board && rules.isEmpty()) {
-            return boardGroupLevels().map { GroupRuleSpec(it.column.id, it.hideEmpty, it.dateBy) }
+            return boardGroupLevels().map { GroupRuleSpec(it.column.id, it.hideEmpty, it.dateBy, statusGroups = it.statusGroups) }
         }
         return rules
     }
@@ -1675,6 +1697,11 @@ class DatabaseViewModel(
      */
     fun setGroupRuleDateBy(board: Boolean, columnId: String, by: DateGroupBy) = updateGroupRules(board) { rules ->
         rules.map { if (it.column == columnId) it.copy(dateBy = by) else it }
+    }
+
+    /** Una Status raggruppata per To-do, In progress e Complete, o per etichetta (dal 01/12/2026). */
+    fun setGroupRuleStatusGroups(board: Boolean, columnId: String, byGroup: Boolean) = updateGroupRules(board) { rules ->
+        rules.map { if (it.column == columnId) it.copy(statusGroups = byGroup, manual = emptyList()) else it }
     }
 
     /** **"Sort groups"** di un livello (dal 28/10/2026): a mano, crescente o decrescente. */
@@ -2011,7 +2038,7 @@ class DatabaseViewModel(
                 pageId = pageId,
                 name = name,
                 type = type,
-                optionsJson = optionsJson,
+                optionsJson = statusOptionsOr(type, optionsJson),
                 orderIndex = nextIndex
             )
             if (type == ColumnType.RELATION) repository.addRelationColumn(column, twoWayName) else repository.addColumn(column)
@@ -2031,6 +2058,32 @@ class DatabaseViewModel(
                 twoWayName
             )
         }
+    }
+
+    /**
+     * **Una Status senza etichette** (nuova, o da un tipo che non ne aveva) prende le tre di Notion, una per
+     * gruppo: senza, la cella non avrebbe niente da scegliere. Le etichette di una Select restano, in To-do.
+     */
+    private fun statusOptionsOr(type: ColumnType, optionsJson: String): String {
+        if (type != ColumnType.STATUS || optionsOf(optionsJson).isNotEmpty()) return optionsJson
+        return json.encodeToString(defaultStatusOptions(DbStrings.statusNotStarted, DbStrings.statusInProgress, DbStrings.statusDone))
+    }
+
+    private fun optionsOf(optionsJson: String): List<SelectOption> =
+        runCatching { json.decodeFromString<List<SelectOption>>(optionsJson) }.getOrDefault(emptyList())
+
+    /** Il gruppo di un'etichetta di una Status (dal 01/12/2026): To-do, In progress o Complete. */
+    fun setSelectOptionGroup(columnId: String, label: String, group: StatusGroup) {
+        updateOptions(columnId) { options ->
+            options.map { if (it.label == label) it.copy(group = group.name.takeIf { group != StatusGroup.TODO }) else it }
+        }
+    }
+
+    /** "Show as checkbox" di una Status (dal 01/12/2026): la cella è una casella. */
+    fun setStatusAsCheckbox(column: DatabaseColumnEntity, checkbox: Boolean) {
+        val current = rawColumn(column.id) ?: return
+        if (current.type != ColumnType.STATUS) return
+        viewModelScope.launch { repository.updateColumn(current.copy(numberDisplay = STATUS_AS_CHECKBOX.takeIf { checkbox })) }
     }
 
     /**
@@ -2252,7 +2305,7 @@ class DatabaseViewModel(
     ) {
         val column = rawColumn(columnId) ?: return
         viewModelScope.launch {
-            val renamed = column.copy(name = name, type = type, optionsJson = optionsJson)
+            val renamed = column.copy(name = name, type = type, optionsJson = statusOptionsOr(type, optionsJson))
             val withNumber = number?.let { renamed.withNumberSettings(it) } ?: renamed
             // Le colonne Date non hanno più un formato loro (dal 16/10/2026):
             // quello che restava della scelta di prima se ne va.
@@ -2586,6 +2639,10 @@ class DatabaseViewModel(
      * riga nuova cadeva al 1° gennaio 1970, in un gruppo tutto suo.
      */
     private fun groupCellValue(columnId: String, key: String): String {
+        // Nel gruppo Complete di una Status (dal 01/12/2026): la prima etichetta di Complete.
+        statusGroupOfKey(key)?.let { group ->
+            return rawColumn(columnId)?.let { optionsOf(it.optionsJson).labelsIn(group).firstOrNull() }.orEmpty()
+        }
         if (rawColumn(columnId)?.type != ColumnType.DATE) return key
         val day = key.toLongOrNull() ?: return key
         return LocalDate.ofEpochDay(day)

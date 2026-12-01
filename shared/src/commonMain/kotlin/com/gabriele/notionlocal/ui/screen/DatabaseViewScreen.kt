@@ -153,6 +153,15 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.CheckBox
+import androidx.compose.material.icons.filled.Contrast
+import androidx.compose.material.icons.filled.ArrowDropDownCircle
+import com.gabriele.notionlocal.data.entity.StatusGroup
+import com.gabriele.notionlocal.data.entity.labelsIn
+import com.gabriele.notionlocal.data.entity.statusAsCheckbox
+import com.gabriele.notionlocal.data.entity.statusCheckboxValue
+import com.gabriele.notionlocal.data.entity.statusGroup
+import com.gabriele.notionlocal.data.entity.statusGroupOfKey
+import com.gabriele.notionlocal.data.entity.key
 import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
 import androidx.compose.material.icons.filled.FormatAlignCenter
 import androidx.compose.material.icons.filled.FormatAlignLeft
@@ -1534,7 +1543,9 @@ private fun DatabaseViewBody(
                 focusManager.clearFocus()
                 editingButton = column
             },
-            setLinkShow = if (contentLocked) null else { column, show -> viewModel.setLinkColumnShow(column, show) }
+            setLinkShow = if (contentLocked) null else { column, show -> viewModel.setLinkColumnShow(column, show) },
+            setStatusShow = if (contentLocked) null else { column, checkbox -> viewModel.setStatusAsCheckbox(column, checkbox) },
+            setOptionGroup = if (contentLocked) null else { columnId, label, group -> viewModel.setSelectOptionGroup(columnId, label, group) }
         )
     }
 
@@ -1899,7 +1910,10 @@ private fun DatabaseViewBody(
         val groupLevel = if (layout == DatabaseLayout.TABLE || layout == DatabaseLayout.LIST) viewModel.tableGroupLevels().firstOrNull() else null
         val newRowsButton: @Composable () -> Unit = {
             if (canShowNewRows && groupLevel != null) {
-                if (groupLevel.column.type == ColumnType.SELECT || groupLevel.column.type == ColumnType.MULTI_SELECT) {
+                // Una Status per gruppo ha i suoi tre gruppi, fissi.
+                if (groupLevel.column.type == ColumnType.SELECT || groupLevel.column.type == ColumnType.MULTI_SELECT ||
+                    (groupLevel.column.type == ColumnType.STATUS && !groupLevel.statusGroups)
+                ) {
                     TextButton(onClick = { newGroupFor = groupLevel }, modifier = Modifier.padding(start = 8.dp, top = 4.dp)) {
                         Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.size(8.dp))
@@ -2250,12 +2264,14 @@ private fun DatabaseViewBody(
                     setHideEmpty = viewModel::setGroupRuleHideEmpty,
                     setDateBy = viewModel::setGroupRuleDateBy,
                     setOrder = viewModel::setGroupRuleOrder,
-                    setManual = viewModel::setGroupRuleManual
+                    setManual = viewModel::setGroupRuleManual,
+                    setStatusGroups = viewModel::setGroupRuleStatusGroups
                 )
             },
             // Tutti i gruppi della proprietà, anche vuoti, tranne quello senza valore (resta in fondo).
             groupsOf = { column, rule ->
-                buildRowGroups(state, column, hideEmpty = false, order = GroupOrder.MANUAL, manual = rule.manual).filter { it.key.isNotEmpty() }
+                buildRowGroups(state, column, hideEmpty = false, order = GroupOrder.MANUAL, manual = rule.manual, statusGroups = rule.statusGroups)
+                    .filter { it.key.isNotEmpty() }
             },
             colorBoardCards = page?.colorBoardCards == true,
             onSetColorBoardCards = { viewModel.setColorBoardCards(it) },
@@ -3390,7 +3406,7 @@ fun cellFitWidth(
         pageTitle(value)?.let { 16.dp + 6.dp + measure(it.ifBlank { Strings.untitled }, typography.bodyMedium) }
             ?: measure(DbStrings.pageNotFound, typography.bodyMedium)
     }
-    ColumnType.SELECT, ColumnType.MULTI_SELECT, ColumnType.PEOPLE -> {
+    ColumnType.SELECT, ColumnType.STATUS, ColumnType.MULTI_SELECT, ColumnType.PEOPLE -> {
         val labels = if (column.type.isMultiTag) {
             value.split(MULTI_VALUE_SEPARATOR).filter { it.isNotBlank() }
         } else {
@@ -3831,7 +3847,9 @@ private fun columnCalculationText(
             else -> state.cellValues[row.id to column.id].orEmpty()
         }
     }
-    val result = calculate(calc, column.type, values, startOfDate = { parseDateRange(it)?.start })
+    // Di una Status, le etichette di Complete (dal 01/12/2026).
+    val complete = if (column.type == ColumnType.STATUS) parseSelectOptionsFull(column.optionsJson).labelsIn(StatusGroup.COMPLETE).toSet() else emptySet()
+    val result = calculate(calc, column.type, values, startOfDate = { parseDateRange(it)?.start }, complete = { it in complete })
     return calculationText(result, column)
 }
 
@@ -7211,7 +7229,8 @@ private fun filterSummary(column: DatabaseColumnEntity?, value: String): String 
         else -> {
             val labels = value.split(MULTI_VALUE_SEPARATOR).filter { it.isNotBlank() }
             if (labels.isEmpty()) return DbStrings.none
-            return "${DbStrings.columnName(column.name)}: ${labels.joinToString(", ")}"
+            // Un gruppo di una Status col suo nome (dal 01/12/2026).
+            return "${DbStrings.columnName(column.name)}: ${labels.joinToString(", ") { statusGroupOfKey(it)?.let(DbStrings::statusGroupName) ?: it }}"
         }
     }
 }
@@ -7365,6 +7384,23 @@ private fun TagFilterEditor(
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
     Spacer(modifier = Modifier.size(8.dp))
+
+    // **I gruppi di una Status** (dal 01/12/2026): "Complete" fa passare tutte le sue etichette, anche quelle di dopo.
+    if (column.type == ColumnType.STATUS) {
+        SheetGroup {
+            StatusGroup.entries.forEachIndexed { index, group ->
+                if (index > 0) HorizontalDivider()
+                val isChosen = group.key in chosen
+                SettingsRow(
+                    icon = Icons.Filled.Contrast,
+                    label = DbStrings.statusGroupName(group),
+                    value = if (isChosen) "✓" else null,
+                    onClick = { onChange((if (isChosen) chosen - group.key else chosen + group.key).joinToString(MULTI_VALUE_SEPARATOR)) }
+                )
+            }
+        }
+        Spacer(modifier = Modifier.size(12.dp))
+    }
 
     SheetGroup {
         options.forEachIndexed { index, option ->
@@ -7988,6 +8024,35 @@ private fun PropertyHeaderCell(
                     }
                 }
             }
+            // **"Show as" di una Status** (dal 01/12/2026, come su Notion): le etichette, o una casella.
+            val setStatusShow = actions?.setStatusShow
+            if (column.type == ColumnType.STATUS && setStatusShow != null) {
+                Spacer(modifier = Modifier.size(16.dp))
+                Text(
+                    DbStrings.showAs,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp, bottom = 6.dp)
+                )
+                OptionsGroup {
+                    listOf(
+                        Triple(false, Icons.Filled.ArrowDropDownCircle, DbStrings.showAsSelect),
+                        Triple(true, Icons.Filled.CheckBox, DbStrings.showAsCheckbox)
+                    ).forEachIndexed { i, (checkbox, icon, label) ->
+                        if (i > 0) HorizontalDivider()
+                        OptionRow(
+                            icon,
+                            label,
+                            onClick = { setStatusShow(column, checkbox) },
+                            trailing = if (checkbox == column.statusAsCheckbox) {
+                                { Icon(Icons.Filled.Check, contentDescription = DbStrings.selected, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp)) }
+                            } else {
+                                null
+                            }
+                        )
+                    }
+                }
+            }
             // Gli spostamenti **in cima**: l'ha chiesto l'utente, perché
             // spostare è la cosa per cui si apre il menu di un'intestazione.
             PropertyMenuGroup(
@@ -8603,6 +8668,29 @@ private fun CellContent(
                 )
             }
 
+            ColumnType.STATUS -> if (column.statusAsCheckbox) {
+                // "Show as checkbox" (dal 01/12/2026): spuntata = un'etichetta di Complete.
+                val options = parseSelectOptionsFull(column.optionsJson)
+                Checkbox(
+                    checked = value in options.labelsIn(StatusGroup.COMPLETE),
+                    onCheckedChange = if (LocalDatabaseLocked.current) null else { checked -> onValueChange(statusCheckboxValue(options, checked)) },
+                    modifier = Modifier.size(24.dp)
+                )
+            } else {
+                TagCell(
+                    column = column,
+                    value = value,
+                    allowMultiple = false,
+                    onValueChange = onValueChange,
+                    onAddOption = onAddOption,
+                    onRenameOption = onRenameOption,
+                    onSetOptionColor = onSetOptionColor,
+                    onDeleteOption = onDeleteOption,
+                    onMoveOptions = onMoveOptions,
+                    onSetOptionSecondColor = onSetOptionSecondColor
+                )
+            }
+
             ColumnType.SELECT -> TagCell(
                 column = column,
                 value = value,
@@ -8877,7 +8965,10 @@ fun TagCell(
             onSetOptionColor = { label, hex -> onSetOptionColor(columnId, label, hex) },
             onDeleteOption = { label -> onDeleteOption(columnId, label) },
             onMoveOptions = { labels -> onMoveOptions(columnId, labels) },
-            onSetOptionSecondColor = { label, hex, line -> onSetOptionSecondColor(columnId, label, hex, line) }
+            onSetOptionSecondColor = { label, hex, line -> onSetOptionSecondColor(columnId, label, hex, line) },
+            onSetOptionGroup = LocalPropertyMenuActions.current?.setOptionGroup
+                ?.takeIf { column.type == ColumnType.STATUS }
+                ?.let { set -> { label, group -> set(columnId, label, group) } }
         )
     }
 }
@@ -8926,6 +9017,8 @@ private fun TagOptionEditor(
     onSetColor: (String) -> Unit,
     /** Il secondo colore (null: nessuno) e la linea in mezzo. */
     onSetSecondColor: (String?, Boolean) -> Unit,
+    /** Il gruppo, per un'etichetta di una Status; null per gli altri tipi. */
+    onSetGroup: ((StatusGroup) -> Unit)? = null,
     onDelete: () -> Unit
 ) {
     var name by remember(option.label) { mutableStateOf(option.label) }
@@ -8969,6 +9062,28 @@ private fun TagOptionEditor(
             placeholder = DbStrings.tagName,
             leading = Icons.Filled.Notes
         )
+
+        // **Il gruppo di un'etichetta di una Status** (dal 01/12/2026): To-do, In progress o Complete.
+        if (onSetGroup != null) {
+            Spacer(modifier = Modifier.size(12.dp))
+            Text(
+                DbStrings.statusGroupTitle,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 4.dp, bottom = 6.dp)
+            )
+            SheetGroup {
+                StatusGroup.entries.forEachIndexed { index, group ->
+                    if (index > 0) HorizontalDivider()
+                    SettingsRow(
+                        icon = Icons.Filled.Contrast,
+                        label = DbStrings.statusGroupName(group),
+                        value = if (group == option.statusGroup) "✓" else null,
+                        onClick = { onSetGroup(group) }
+                    )
+                }
+            }
+        }
 
         Spacer(modifier = Modifier.size(12.dp))
         SheetGroup {
@@ -9100,7 +9215,9 @@ private fun TagPickerSheet(
     onSetOptionColor: (String, String) -> Unit,
     onDeleteOption: (String) -> Unit,
     onMoveOptions: (List<String>) -> Unit,
-    onSetOptionSecondColor: (String, String?, Boolean) -> Unit
+    onSetOptionSecondColor: (String, String?, Boolean) -> Unit,
+    /** Il gruppo di un'etichetta di una Status (dal 01/12/2026); null per gli altri tipi. */
+    onSetOptionGroup: ((String, StatusGroup) -> Unit)? = null
 ) {
     var query by remember { mutableStateOf("") }
     // "Reorder", in alto a destra: i tag con le maniglie, vedi `TagReorderList`.
@@ -9131,6 +9248,7 @@ private fun TagPickerSheet(
                 onRename = { newLabel -> onRenameOption(optionBeingEdited.label, newLabel) },
                 onSetColor = { hex -> onSetOptionColor(optionBeingEdited.label, hex) },
                 onSetSecondColor = { hex, line -> onSetOptionSecondColor(optionBeingEdited.label, hex, line) },
+                onSetGroup = onSetOptionGroup?.let { set -> { group -> set(optionBeingEdited.label, group) } },
                 onDelete = {
                     onDeleteOption(optionBeingEdited.label)
                     editing = null
@@ -9233,8 +9351,25 @@ private fun TagPickerSheet(
                     modifier = Modifier.padding(vertical = 12.dp)
                 )
             } else {
+                // **Una Status** (dal 01/12/2026): le etichette sotto To-do, In progress e Complete, come su Notion.
+                val sections = if (type == ColumnType.STATUS) {
+                    StatusGroup.entries.map { group -> DbStrings.statusGroupName(group) to matching.filter { it.statusGroup == group } }
+                        .filter { it.second.isNotEmpty() }
+                } else {
+                    listOf(null to matching)
+                }
+                sections.forEachIndexed { sectionIndex, (header, inSection) ->
+                if (header != null) {
+                    if (sectionIndex > 0) Spacer(modifier = Modifier.size(12.dp))
+                    Text(
+                        text = header,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)
+                    )
+                }
                 SheetGroup {
-                    matching.forEachIndexed { index, option ->
+                    inSection.forEachIndexed { index, option ->
                         if (index > 0) HorizontalDivider()
                         Row(
                             modifier = Modifier
@@ -9265,6 +9400,7 @@ private fun TagPickerSheet(
                             )
                         }
                     }
+                }
                 }
             }
 

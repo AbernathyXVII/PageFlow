@@ -741,6 +741,6 @@ class DatabaseRepository(private val db: AppDatabase) {
 
     private companion object {
         val NOTIFY_SUFFIX = MULTI_VALUE_SEPARATOR + DATE_NOTIFY_FLAG
-        val TAG_TYPES = setOf(ColumnType.SELECT, ColumnType.MULTI_SELECT, ColumnType.PEOPLE)
+        val TAG_TYPES = setOf(ColumnType.SELECT, ColumnType.STATUS, ColumnType.MULTI_SELECT, ColumnType.PEOPLE)
     }
 }

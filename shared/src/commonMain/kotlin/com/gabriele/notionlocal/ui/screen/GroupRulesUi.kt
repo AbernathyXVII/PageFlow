@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Menu
@@ -74,7 +75,9 @@ class GroupRuleActions(
     val setDateBy: (Boolean, String, DateGroupBy) -> Unit,
     /** "Sort groups" (dal 28/10/2026): come, e l'ordine a mano (le chiavi dei gruppi). */
     val setOrder: (Boolean, String, GroupOrder) -> Unit = { _, _, _ -> },
-    val setManual: (Boolean, String, List<String>) -> Unit = { _, _, _ -> }
+    val setManual: (Boolean, String, List<String>) -> Unit = { _, _, _ -> },
+    /** Una Status per To-do, In progress e Complete (dal 01/12/2026). */
+    val setStatusGroups: (Boolean, String, Boolean) -> Unit = { _, _, _ -> }
 )
 
 /** Il valore della voce "Group" nelle impostazioni: i nomi delle proprietà, nell'ordine ("Stato, Genere"). */
@@ -336,6 +339,19 @@ fun GroupRulePage(
             enabled = enabled,
             onCheckedChange = { actions?.setHideEmpty?.invoke(board, rule.column, it) }
         )
+    }
+    // **Una Status per gruppo** (dal 01/12/2026, come "Group by: Group" di Notion).
+    if (column?.type == ColumnType.STATUS) {
+        Spacer(modifier = Modifier.size(12.dp))
+        SheetGroup {
+            SettingsToggleRow(
+                icon = Icons.Filled.Contrast,
+                label = DbStrings.groupByStatusGroup,
+                checked = rule.statusGroups,
+                enabled = enabled,
+                onCheckedChange = { actions?.setStatusGroups?.invoke(board, rule.column, it) }
+            )
+        }
     }
     if (column?.type == ColumnType.DATE) {
         Spacer(modifier = Modifier.size(12.dp))
