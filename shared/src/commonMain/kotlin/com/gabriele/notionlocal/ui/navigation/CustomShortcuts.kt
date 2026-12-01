@@ -12,6 +12,7 @@ import com.gabriele.notionlocal.data.entity.BlockType
 import com.gabriele.notionlocal.data.settings.AppSettings
 import com.gabriele.notionlocal.ui.i18n.DbStrings
 import com.gabriele.notionlocal.ui.i18n.EditorStrings
+import com.gabriele.notionlocal.ui.i18n.FindStrings
 import com.gabriele.notionlocal.ui.i18n.Strings
 import com.gabriele.notionlocal.ui.screen.PasteMode
 import com.gabriele.notionlocal.viewmodel.FormatType
@@ -47,6 +48,8 @@ enum class ShortcutCommand(
     PASTE_TEXT_ONLY(pasteMode = PasteMode.TEXT_ONLY),
     NEW_PAGE,
     SEARCH,
+    FIND_IN_PAGE,
+    FIND_REPLACE,
     NEW_TAB,
     CLOSE_TAB;
 
@@ -73,6 +76,8 @@ enum class ShortcutCommand(
             PASTE_TEXT_ONLY -> EditorStrings.pasteTextOnly
             NEW_PAGE -> DbStrings.newPage
             SEARCH -> Strings.search
+            FIND_IN_PAGE -> FindStrings.findInPage
+            FIND_REPLACE -> FindStrings.replace
             NEW_TAB -> Strings.newTab
             CLOSE_TAB -> Strings.closeTab
         }
@@ -154,7 +159,9 @@ fun builtInShortcutName(combo: String): String? = when (combo) {
     "Ctrl+U" -> EditorStrings.underline
     "Ctrl+S" -> EditorStrings.strikethrough
     "Ctrl+Shift+S" -> EditorStrings.spoiler
-    "Ctrl+F" -> Strings.search
+    "Ctrl+F" -> FindStrings.findInPage
+    "Ctrl+H" -> FindStrings.replace
+    "Ctrl+P" -> Strings.search
     "Ctrl+N" -> DbStrings.newPage
     "Ctrl+T" -> Strings.newTab
     "Ctrl+W" -> Strings.closeTab

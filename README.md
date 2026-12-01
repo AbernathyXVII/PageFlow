@@ -1126,6 +1126,33 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.24 — 01/12/2026 · 16:05 — "Find in page" and "Replace"
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1438 tests passed)*
+
+- **[Change]** **[📱 Mobile · 💻 PC]** **"Find in page"**: on the PC Ctrl+F in a
+  page, on the phone "Find in page" in the ⋯ of the page. A bar under the top
+  of the page: what you type is found in every line (lists, to-dos, toggles
+  and the lines inside them, callouts, quotes, code), without minding capital
+  letters; every time it is found it is coloured in the text, the one you are
+  on in orange, and the page goes there. "3/12" says where you are; the
+  arrows (or Enter and Shift+Enter) go to the next and the previous one, Esc
+  or the × close the bar
+- **[Change]** **[📱 Mobile · 💻 PC]** **"Replace" and "Replace all"**: the
+  arrow at the left of the bar (Ctrl+H on the PC) opens the second line;
+  "Replace" changes the word you are on and goes to the next one, "Replace
+  all" changes all of them and says how many. Every word keeps its
+  formatting (a bold word stays bold); Ctrl+Z (Undo) brings them all back in
+  one step. Not in a read-only page
+- **[Change]** **[💻 PC]** **The search of the whole app is Ctrl+P**, as in
+  Notion; Ctrl+F is still the search outside the pages. Both, and Ctrl+H,
+  can be changed in "Custom shortcuts" ("Find in page", "Replace")
+- **[Project]** `FindInPage.kt` (`findMatches` in reading order,
+  `replaceRanges`, `markFound` in `MergedRunVisualTransformation` and
+  `RichTextVisualTransformation`, `FindInPageBar`), `FindStrings`,
+  `PageEditorViewModel.replaceFound` (one Undo step, `restoredBlocks`),
+  `Shortcuts.findInPage`, `ShortcutCommand.FIND_IN_PAGE` and `FIND_REPLACE`,
+  `jumpToBlockFrom(forFind)`. Test: `DesktopFindInPageTest`
+
 ### ✏️ v0.156.23 — 01/12/2026 · 15:24 — The Wi‑Fi sync starts by itself
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1436 tests passed)*
 
