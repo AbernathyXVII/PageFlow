@@ -123,6 +123,28 @@ object WifiSyncStrings {
         "휴대폰에서: Connections → \"PC와 동기화\", 같은 집 네트워크에서 (PC는 유선이어도 됩니다). 처음에는 Windows가 PageFlow의 네트워크 사용을 묻습니다. 허용을 선택하고 현재 네트워크 종류를 체크하세요 (집에서도 Windows가 공용이라고 부를 수 있습니다).",
         "スマホで：Connections →「PCと同期」、同じ家のネットワークで（PCは有線でも大丈夫）。初回はWindowsがPageFlowのネットワーク使用を尋ねます：「許可」を選び、今いるネットワークの種類にチェックを入れてください（自宅でもWindowsはパブリックと呼ぶことがあります）。"
     )
+    // --- "Sync automatically" (dal 01/12/2026) ---
+    val autoSync get() = t("Sync automatically", "Sincronizza da solo", "Automatisch synchronisieren", "Synchroniser automatiquement", "Sincronizar automáticamente", "自动同步", "자동 동기화", "自動で同期")
+    val autoSyncPhone get() = t(
+        "Opening PageFlow and leaving it, with the PC paired on the same Wi‑Fi and PageFlow open there. Never the code: a new pairing only with the button above.",
+        "Aprendo PageFlow e lasciandolo, col PC abbinato sulla stessa Wi‑Fi e PageFlow aperto anche lì. Mai il codice: un abbinamento nuovo solo col tasto qui sopra.",
+        "Beim Öffnen und Verlassen von PageFlow, mit dem gekoppelten PC im selben WLAN und PageFlow dort geöffnet. Nie der Code: eine neue Kopplung nur mit der Taste oben.",
+        "En ouvrant PageFlow et en le quittant, avec le PC associé sur le même Wi‑Fi et PageFlow ouvert dessus. Jamais le code : une nouvelle association seulement avec le bouton ci-dessus.",
+        "Al abrir PageFlow y al dejarlo, con el PC emparejado en la misma Wi‑Fi y PageFlow abierto allí. Nunca el código: un emparejamiento nuevo solo con el botón de arriba.",
+        "打开和离开 PageFlow 时，已配对的电脑在同一 Wi‑Fi 上且也打开了 PageFlow。从不要求代码：新的配对只能用上面的按钮。",
+        "PageFlow를 열 때와 나갈 때, 페어링된 PC가 같은 Wi‑Fi에 있고 그곳에서도 PageFlow가 열려 있으면. 코드는 묻지 않습니다: 새 페어링은 위 버튼으로만.",
+        "PageFlowを開いたときと離れたとき、ペアリング済みのPCが同じWi‑FiにあってPageFlowが開いていれば。コードは聞きません：新しいペアリングは上のボタンだけ。"
+    )
+    val autoSyncPc get() = t(
+        "Opening PageFlow and going to another window, the PC asks the paired phone to sync, if PageFlow is open there; closed, the phone syncs when it is opened.",
+        "Aprendo PageFlow e passando a un'altra finestra, il PC chiede al telefono abbinato di sincronizzare, se lì PageFlow è aperto; chiuso, sincronizza il telefono quando lo apri.",
+        "Beim Öffnen von PageFlow und beim Wechsel in ein anderes Fenster bittet der PC das gekoppelte Telefon zu synchronisieren, wenn PageFlow dort offen ist; geschlossen, synchronisiert das Telefon beim Öffnen.",
+        "En ouvrant PageFlow et en passant à une autre fenêtre, le PC demande au téléphone associé de se synchroniser, si PageFlow y est ouvert ; fermé, le téléphone se synchronise à l'ouverture.",
+        "Al abrir PageFlow y al pasar a otra ventana, el PC pide al teléfono emparejado que se sincronice, si allí PageFlow está abierto; cerrado, el teléfono se sincroniza al abrirlo.",
+        "打开 PageFlow 和切换到其他窗口时，电脑会请已配对的手机同步（如果手机上 PageFlow 已打开）；若已关闭，手机会在打开时同步。",
+        "PageFlow를 열 때와 다른 창으로 갈 때 PC가 페어링된 휴대폰에 동기화를 요청합니다 (그곳에서 PageFlow가 열려 있으면). 닫혀 있으면 휴대폰을 열 때 동기화합니다.",
+        "PageFlowを開いたときと別のウィンドウに移ったとき、PCはペアリング済みのスマホに同期を頼みます（スマホでPageFlowが開いていれば）。閉じていれば、スマホを開いたときに同期します。"
+    )
     val syncWithPhone get() = t("Sync with the phone", "Sincronizza col telefono", "Mit dem Telefon synchronisieren", "Synchroniser avec le téléphone", "Sincronizar con el teléfono", "与手机同步", "휴대폰과 동기화", "スマホと同期")
     val askingPhone get() = t(
         "Asking the phone… (PageFlow must be open on it)",

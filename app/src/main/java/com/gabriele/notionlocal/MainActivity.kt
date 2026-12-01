@@ -15,6 +15,7 @@ import com.gabriele.notionlocal.data.ink.InkPrefs
 import com.gabriele.notionlocal.data.security.AppLock
 import android.os.SystemClock
 import com.gabriele.notionlocal.data.backup.Backups
+import com.gabriele.notionlocal.data.sync.WifiSync
 import com.gabriele.notionlocal.data.notify.NoteAlarms
 import com.gabriele.notionlocal.data.notify.NotificationPermission
 import com.gabriele.notionlocal.data.notify.NotificationTarget
@@ -117,6 +118,8 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         // Rimasta fuori a lungo: le pagine bloccate si richiudono.
         AppLock.onAppStarted(SystemClock.elapsedRealtime())
+        // Col PC abbinato sulla stessa Wi‑Fi, quello che è cambiato là (dal 01/12/2026, vedi `WifiSync.auto`).
+        WifiSync.auto(this, leaving = false)
     }
 
     override fun onStop() {
@@ -127,6 +130,8 @@ class MainActivity : ComponentActivity() {
         NoteAlarms.reschedule()
         // E il backup di oggi, se manca (dal 28/10/2026).
         Backups.onAppStopped()
+        // E al PC quello che si è appena scritto (dal 01/12/2026, vedi `WifiSync.auto`).
+        WifiSync.auto(this, leaving = true)
     }
 
     override fun onDestroy() {

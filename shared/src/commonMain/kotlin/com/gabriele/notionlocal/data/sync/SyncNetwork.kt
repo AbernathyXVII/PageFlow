@@ -211,6 +211,27 @@ object SyncServer {
         return true
     }
 
+    @Volatile
+    private var lastAutoAsk = 0L
+
+    /**
+     * **Da sola** (dal 01/12/2026, chiesto dall'utente): aprendo PageFlow e passando a un'altra finestra il PC
+     * chiede al telefono di sincronizzare, come col tasto, se "Sync automatically" è acceso e il PC aspetta il
+     * telefono; al massimo una volta al minuto. Parte solo se sul telefono PageFlow è aperto: chiuso, sincronizza
+     * lui quando lo si riapre (vedi `WifiSync.auto`).
+     */
+    fun askPhonesSoon(side: SyncSide) {
+        if (!_running.value) return
+        val now = System.currentTimeMillis()
+        if (now - lastAutoAsk < AUTO_ASK_GAP_MS) return
+        lastAutoAsk = now
+        thread(isDaemon = true, name = "sync-ask") {
+            if (side.store.load().autoSync) runCatching { askPhones(side) }
+        }
+    }
+
+    private const val AUTO_ASK_GAP_MS = 60_000L
+
     @Synchronized
     fun stop() {
         runCatching { server?.close() }

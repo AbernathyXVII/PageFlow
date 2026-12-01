@@ -30,6 +30,12 @@ data class SyncState(
     val deviceId: String = UUID.randomUUID().toString(),
     /** Sul PC: se aspetta il telefono. */
     val acceptPhones: Boolean = false,
+    /**
+     * **"Sync automatically"** (dal 01/12/2026, chiesto dall'utente): sul telefono, la sincronizzazione parte da
+     * sola aprendo e lasciando PageFlow; sul PC, chiede al telefono di partire quando PageFlow si apre e quando
+     * si passa a un'altra finestra. Di suo acceso. Vedi `WifiSync.auto` e `SyncServer.askPhonesSoon`.
+     */
+    val autoSync: Boolean = true,
     val peers: List<SyncPeer> = emptyList()
 ) {
     fun peer(id: String): SyncPeer? = peers.firstOrNull { it.id == id }

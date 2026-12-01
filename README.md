@@ -1126,6 +1126,29 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.23 — 01/12/2026 · 15:24 — The Wi‑Fi sync starts by itself
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1436 tests passed)*
+
+- **[Change]** **[📱 Mobile · 💻 PC]** **"Sync automatically"** in Connections,
+  on by default, once the phone and the PC are paired:
+  - on the phone the sync starts by itself when PageFlow is opened or comes
+    back on the screen (not again within a minute) and when it is left, to
+    bring to the PC what was just written; a message says what arrived only
+    when something came from the PC
+  - on the PC, opening PageFlow and going to another window ask the paired
+    phone to sync, as the "Sync with the phone" button (at most once a
+    minute); the phone answers if PageFlow is open there, and if it is
+    closed it syncs by itself when it is opened
+  - started by itself it never asks for the code: with a PC that is not
+    paired any more it stops before the code, so no window opens on the PC;
+    a new pairing only with the button
+  - a sync asked while another one is going runs again right after it, so
+    what was written in the meantime goes too
+- **[Project]** `WifiSync.auto` (from `MainActivity.onStart` and `onStop`),
+  `SyncServer.askPhonesSoon` (start of the PC app and `windowDeactivated` of
+  its window), `SyncState.autoSync`, `SyncSession.runClient(allowPairing)`.
+  Test: `DesktopSyncTest.theAutomaticSyncNeverAsksForTheCode`
+
 ### 🔧 v0.156.22.1 — 01/12/2026 · 09:30 — The font of text copied in PageFlow is pasted too
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1435 tests passed)*
 
