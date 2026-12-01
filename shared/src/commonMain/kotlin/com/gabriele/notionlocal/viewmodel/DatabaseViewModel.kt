@@ -74,6 +74,7 @@ import com.gabriele.notionlocal.data.entity.GALLERY_DEFAULT_PREVIEW
 import com.gabriele.notionlocal.data.entity.GalleryCardPreview
 import com.gabriele.notionlocal.data.entity.GalleryCardSize
 import com.gabriele.notionlocal.data.entity.PageEntity
+import com.gabriele.notionlocal.data.entity.PageParagraph
 import com.gabriele.notionlocal.data.entity.MULTI_VALUE_SEPARATOR
 import com.gabriele.notionlocal.data.entity.parseColorCell
 import com.gabriele.notionlocal.data.entity.Calculation
@@ -207,6 +208,9 @@ data class FormulaPreview(val row: DatabaseRowEntity, val value: FormulaValue)
 
 /** L'id della colonna finta con cui si prova la formula di una proprietà che non c'è ancora. */
 private const val PREVIEW_COLUMN_ID = "__formula_preview__"
+
+/** Per chi crea una riga: "il template di sempre del database, se ne ha uno" (vedi `DatabaseViewModel.addRow`). */
+const val DEFAULT_TEMPLATE = "__default_template__"
 
 data class DatabaseTableState(
     val columns: List<DatabaseColumnEntity> = emptyList(),
@@ -487,6 +491,65 @@ class DatabaseViewModel(
     private val dataPageId: String?
         get() = _page.value?.let { it.sourceDatabaseId ?: it.id }
 
+    // --- **I template delle righe** (dal 01/12/2026, chiesto dall'utente come su Notion; vedi `PageParagraph.rowTemplateOf`) ---
+
+    private val _rowTemplates = MutableStateFlow<List<PageEntity>>(emptyList())
+
+    /** I template delle righe di questo database, per nome. */
+    val rowTemplates: StateFlow<List<PageEntity>> = _rowTemplates
+
+    /** Il template che prende ogni riga nuova, se c'è ancora. */
+    fun defaultRowTemplateId(): String? =
+        PageParagraph.parse(_dataPage.value?.paragraphJson).defaultRowTemplate?.takeIf { id -> _rowTemplates.value.any { it.id == id } }
+
+    /**
+     * La riga [rowId] appena nata prende il template [templateId] (null: niente): il nome, se lei non ne ha uno, le
+     * proprietà e, se il database ha le pagine, il contenuto. Prima dei valori dati da dove nasce (il gruppo, il
+     * giorno, il filtro): chi chiama li scrive dopo, e vincono loro.
+     */
+    private suspend fun applyRowTemplate(rowId: String, templateId: String?, title: String = "") {
+        val template = templateId?.let { id -> _rowTemplates.value.firstOrNull { it.id == id } } ?: return
+        if (title.isBlank() && template.title.isNotBlank()) repository.setRowTitle(rowId, template.title)
+        val columns = rawColumns.associateBy { it.id }
+        PageParagraph.parse(template.paragraphJson).rowTemplateCells.orEmpty().forEach { (columnId, value) ->
+            val column = columns[columnId]
+            when {
+                column == null || value.isEmpty() -> Unit
+                // Con la gemella, se la Relation vale nei due sensi (come `setCellValue`).
+                column.type == ColumnType.RELATION -> repository.setRelation(rowId, column, value)
+                else -> repository.setCellValue(rowId, columnId, value)
+            }
+        }
+        if (_dataPage.value?.isSimpleDatabase != true && pageRepository.hasContent(template.id)) {
+            val rowPage = pageRepository.ensureRowPage(rowId) ?: return
+            pageRepository.applyTemplate(template.id, rowPage, pageRepository.imageCopier)
+        }
+    }
+
+    /** "New template": un template nuovo, chiamato [name]; [onCreated] riceve il suo id, per aprirlo. */
+    fun createRowTemplate(name: String, onCreated: (String) -> Unit = {}) {
+        val id = dataPageId ?: return
+        viewModelScope.launch { onCreated(pageRepository.createRowTemplate(id, name.trim())) }
+    }
+
+    fun renameRowTemplate(templateId: String, name: String) {
+        viewModelScope.launch { pageRepository.renameRowTemplate(templateId, name) }
+    }
+
+    fun setRowTemplateCell(templateId: String, columnId: String, value: String) {
+        viewModelScope.launch { pageRepository.setRowTemplateCell(templateId, columnId, value) }
+    }
+
+    /** "Set as default" (o, di nuovo, niente): il template che prende ogni riga nuova. */
+    fun setDefaultRowTemplate(templateId: String?) {
+        val id = dataPageId ?: return
+        viewModelScope.launch { pageRepository.setDefaultRowTemplate(id, templateId) }
+    }
+
+    fun deleteRowTemplate(templateId: String) {
+        viewModelScope.launch { pageRepository.deleteRowTemplate(templateId) }
+    }
+
     /**
      * Le colonne **come sono nel database**. Quelle dello stato, per una
      * vista collegata, hanno `hidden` preso dalla vista: salvare una di
@@ -702,6 +765,13 @@ class DatabaseViewModel(
                 page?.sourceDatabaseId != null && source != null &&
                     (source.page == null || source.page.trashedAt != null)
             }.collect { _sourceMissing.value = it }
+        }
+        // I template delle righe del database (dal 01/12/2026): del database coi dati, anche da una vista collegata.
+        viewModelScope.launch {
+            _page.map { it?.let { p -> p.sourceDatabaseId ?: p.id } }
+                .distinctUntilChanged()
+                .flatMapLatest { id -> if (id == null) flowOf(emptyList()) else pageRepository.observeRowTemplates(id) }
+                .collect { _rowTemplates.value = it }
         }
 
         // L'id del database che ha i dati. Aspetta che la pagina sia letta:
@@ -1791,13 +1861,14 @@ class DatabaseViewModel(
      * serve: vuole una pagina, in quel giorno. La proprietà è
      * l'impalcatura che serve a noi, non una decisione da chiedergli.
      */
-    fun addRowOnDateCreatingColumn(dateMillis: Long) {
+    fun addRowOnDateCreatingColumn(dateMillis: Long, templateId: String? = DEFAULT_TEMPLATE) {
         val pageId = dataPageId ?: return
         val existing = calendarDateColumn()
         if (existing != null) {
-            addRowOnDate(existing.id, dateMillis)
+            addRowOnDate(existing.id, dateMillis, templateId)
             return
         }
+        val template = templateOf(templateId)
         // Stesso criterio di addColumn per l'indice: uno più del
         // massimo, non il numero di colonne.
         val nextIndex = nextColumnIndex()
@@ -1812,6 +1883,7 @@ class DatabaseViewModel(
             val row = DatabaseRowEntity(pageId = pageId, orderIndex = nextRowIndex())
             keepVisibleWhileSearching(row.id)
             repository.addRow(row)
+            applyRowTemplate(row.id, template)
             repository.setCellValue(row.id, column.id, dateMillis.toString())
         }
         // La vista deve usare proprio questa, non "la prima data che
@@ -1820,12 +1892,14 @@ class DatabaseViewModel(
         setCalendarDateColumn(column.id)
     }
 
-    fun addRowOnDate(columnId: String, dateMillis: Long) {
+    fun addRowOnDate(columnId: String, dateMillis: Long, templateId: String? = DEFAULT_TEMPLATE) {
         val pageId = dataPageId ?: return
+        val template = templateOf(templateId)
         viewModelScope.launch {
             val row = DatabaseRowEntity(pageId = pageId, orderIndex = nextRowIndex())
             keepVisibleWhileSearching(row.id)
             repository.addRow(row)
+            applyRowTemplate(row.id, template)
             repository.setCellValue(row.id, columnId, dateMillis.toString())
             fillFilterValue(row.id, skipColumnId = columnId)
         }
@@ -1851,6 +1925,7 @@ class DatabaseViewModel(
             orderIndex = nextColumnIndex()
         )
         val state = _tableState.value
+        val template = if (rowId == null) defaultRowTemplateId() else null
         viewModelScope.launch {
             if (existingColumn == null) repository.addColumn(column)
             if (rowId != null) {
@@ -1863,6 +1938,7 @@ class DatabaseViewModel(
                 val row = DatabaseRowEntity(pageId = pageId, title = title, orderIndex = nextRowIndex(), eventColor = color)
                 keepVisibleWhileSearching(row.id)
                 repository.addRow(row)
+                applyRowTemplate(row.id, template, title)
                 repository.setCellValue(row.id, column.id, dateValue)
                 fillFilterValue(row.id, skipColumnId = column.id)
             }
@@ -2452,15 +2528,21 @@ class DatabaseViewModel(
         viewModelScope.launch { repository.reorderColumns(changed, data.id, nameOrder) }
     }
 
-    fun addRow(title: String = "") {
+    /** [templateId]: il template della riga nuova ([DEFAULT_TEMPLATE]: quello di sempre, se c'è; null: nessuno). */
+    fun addRow(title: String = "", templateId: String? = DEFAULT_TEMPLATE) {
         val pageId = dataPageId ?: return
+        val template = templateOf(templateId)
         viewModelScope.launch {
             val row = DatabaseRowEntity(pageId = pageId, title = title, orderIndex = nextRowIndex())
             keepVisibleWhileSearching(row.id)
             repository.addRow(row)
+            applyRowTemplate(row.id, template, title)
             fillFilterValue(row.id)
         }
     }
+
+    /** Il template da usare: quello scelto, quello di sempre per [DEFAULT_TEMPLATE], o nessuno. */
+    private fun templateOf(choice: String?): String? = if (choice == DEFAULT_TEMPLATE) defaultRowTemplateId() else choice
 
     /**
      * **"New group"** (dal 26/11/2026, chiesto dall'utente): un'etichetta nuova [name] della proprietà dei
@@ -2479,12 +2561,14 @@ class DatabaseViewModel(
      * ognuno dei gruppi in cui sta ([path]: proprietà e chiave del gruppo,
      * dal primo livello), così compare lì dove la si è chiesta.
      */
-    fun addRowInGroups(path: List<Pair<String, String>>) {
+    fun addRowInGroups(path: List<Pair<String, String>>, templateId: String? = DEFAULT_TEMPLATE) {
         val pageId = dataPageId ?: return
+        val template = templateOf(templateId)
         viewModelScope.launch {
             val row = DatabaseRowEntity(pageId = pageId, orderIndex = nextRowIndex())
             keepVisibleWhileSearching(row.id)
             repository.addRow(row)
+            applyRowTemplate(row.id, template)
             path.forEach { (columnId, key) ->
                 if (key.isNotEmpty()) repository.setCellValue(row.id, columnId, groupCellValue(columnId, key))
             }

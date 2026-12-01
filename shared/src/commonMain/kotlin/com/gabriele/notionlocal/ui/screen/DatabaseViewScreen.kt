@@ -1,6 +1,7 @@
 package com.gabriele.notionlocal.ui.screen
 
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.filled.AddLink
 import androidx.compose.material.icons.filled.TextRotationAngleup
 import androidx.compose.foundation.layout.RowScope
@@ -350,6 +351,7 @@ import com.gabriele.notionlocal.ui.theme.DarkSurfaceVariant
 import com.gabriele.notionlocal.ui.theme.NotionWhite
 import com.gabriele.notionlocal.viewmodel.DatabaseTableState
 import com.gabriele.notionlocal.viewmodel.DatabaseViewModel
+import com.gabriele.notionlocal.viewmodel.DEFAULT_TEMPLATE
 import com.gabriele.notionlocal.viewmodel.ViewModelFactory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -1353,6 +1355,10 @@ private fun DatabaseViewBody(
     // "Link to" (dal 01/12/2026): le righe da copiare, collegate, in un altro database.
     var linkRowIds by remember { mutableStateOf<List<String>?>(null) }
     var showSettings by remember { mutableStateOf(false) }
+    // I template delle righe (dal 01/12/2026, vedi `RowTemplates.kt`): la finestra, e il template da aprirci subito.
+    var showTemplates by remember { mutableStateOf(false) }
+    var templateToOpen by remember { mutableStateOf<String?>(null) }
+    val rowTemplates by viewModel.rowTemplates.collectAsStateWithLifecycle()
     var showSort by remember { mutableStateOf(false) }
     var showFilter by remember { mutableStateOf(false) }
     /** La proprietà da cui parte il filtro aperto dal menu di un'intestazione; null dalle icone. */
@@ -1383,6 +1389,7 @@ private fun DatabaseViewBody(
     // sempre. Una funzione sola per le sei viste, così nessuna può
     // restare indietro.
     val simple = dataPage?.isSimpleDatabase == true
+    val defaultTemplateId = PageParagraph.parse(dataPage?.paragraphJson).defaultRowTemplate?.takeIf { id -> rowTemplates.any { it.id == id } }
     // Con una colonna che dà il nome alle righe, Name non c'è più in nessuna vista (dal 18/11/2026: vedi `LocalTitleColumnId`).
     val titleColumnId = dataPage?.titleColumnId()
     val nameHidden = page?.nameColumnHidden() == true || titleColumnId != null
@@ -1900,36 +1907,48 @@ private fun DatabaseViewBody(
                     }
                 }
             } else if (canShowNewRows) {
-            TextButton(
-                onClick = {
-                    // Una pagina creata da qui deve comparire dove la si
-                    // sta guardando. Nella tabella e nell'elenco basta
-                    // aggiungerla in fondo; nel calendario finirebbe fra
-                    // quelle senza data, e nella bacheca nella colonna in
-                    // fondo a destra — cioè fuori da quello che si ha
-                    // davanti, che è esattamente il motivo per cui
-                    // sembrava non venisse creata.
-                    if (layout == DatabaseLayout.CALENDAR) {
-                        // Datata oggi, creando la proprietà data se il
-                        // database non ne ha ancora una.
-                        viewModel.addRowOnDateCreatingColumn(todayAtStartOfDay())
-                    } else if (layout == DatabaseLayout.TIMELINE) {
-                        val dateColumn = viewModel.calendarDateColumn()
-                        if (dateColumn != null) {
-                            viewModel.addRowOnDate(dateColumn.id, todayAtStartOfDay())
-                        } else {
-                            viewModel.addRow()
-                        }
+            // Una pagina creata da qui deve comparire dove la si
+            // sta guardando. Nella tabella e nell'elenco basta
+            // aggiungerla in fondo; nel calendario finirebbe fra
+            // quelle senza data, e nella bacheca nella colonna in
+            // fondo a destra — cioè fuori da quello che si ha
+            // davanti, che è esattamente il motivo per cui
+            // sembrava non venisse creata. Il template: vedi `addRow`.
+            val addNewRow: (String?) -> Unit = { templateId ->
+                if (layout == DatabaseLayout.CALENDAR) {
+                    // Datata oggi, creando la proprietà data se il
+                    // database non ne ha ancora una.
+                    viewModel.addRowOnDateCreatingColumn(todayAtStartOfDay(), templateId)
+                } else if (layout == DatabaseLayout.TIMELINE) {
+                    val dateColumn = viewModel.calendarDateColumn()
+                    if (dateColumn != null) {
+                        viewModel.addRowOnDate(dateColumn.id, todayAtStartOfDay(), templateId)
                     } else {
-                        viewModel.addRow()
+                        viewModel.addRow(templateId = templateId)
                     }
-                    newRowTick++
-                },
-                modifier = Modifier.padding(start = 8.dp, top = 4.dp)
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.size(8.dp))
-                Text(if (simple) DbStrings.newRow else DbStrings.newPage)
+                } else {
+                    viewModel.addRow(templateId = templateId)
+                }
+                newRowTick++
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(
+                    onClick = { addNewRow(DEFAULT_TEMPLATE) },
+                    modifier = Modifier.padding(start = 8.dp, top = 4.dp)
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.size(8.dp))
+                    Text(if (simple) DbStrings.newRow else DbStrings.newPage)
+                }
+                // **I template** (dal 01/12/2026, come la freccia accanto a "New" di Notion).
+                NewRowTemplateArrow(
+                    templates = rowTemplates,
+                    defaultTemplateId = defaultTemplateId,
+                    simple = simple,
+                    onAdd = addNewRow,
+                    onNewTemplate = { viewModel.createRowTemplate("") { templateToOpen = it; showTemplates = true } },
+                    onOpenTemplates = { templateToOpen = null; showTemplates = true }
+                )
             }
             }
         }
@@ -2186,6 +2205,21 @@ private fun DatabaseViewBody(
         )
     }
 
+    if (showTemplates) {
+        RowTemplatesSheet(
+            viewModel = viewModel,
+            columns = state.columns,
+            defaultTemplateId = defaultTemplateId,
+            simple = simple,
+            initialTemplate = templateToOpen,
+            onOpenContent = {
+                showTemplates = false
+                onOpenRowPage(it)
+            },
+            onDismiss = { showTemplates = false }
+        )
+    }
+
     if (showSettings) {
         SettingsSheet(
             hasIcon = dataPage?.hasChosenIcon == true,
@@ -2237,6 +2271,15 @@ private fun DatabaseViewBody(
             onSetFreezeFirstRow = { viewModel.setFreezeFirstRow(it) },
             diagonalHeaders = PageParagraph.parse(page?.paragraphJson).diagonalHeaders == true,
             onSetDiagonalHeaders = { viewModel.setDiagonalHeaders(it) },
+            templatesSummary = rowTemplates.firstOrNull { it.id == defaultTemplateId }?.title?.ifBlank { Strings.untitled }
+                ?: rowTemplates.size.takeIf { it > 0 }?.toString(),
+            onOpenTemplates = if (contentLocked) null else {
+                {
+                    showSettings = false
+                    templateToOpen = null
+                    showTemplates = true
+                }
+            },
             cellSpoiler = PageParagraph.parse(page?.paragraphJson).cellSpoiler == true,
             onSetCellSpoiler = { viewModel.setCellSpoiler(it) },
             onSetColumnHidden = { columnId, hidden ->
@@ -10932,7 +10975,7 @@ private fun RowMoveGroup(move: RowMoveActions, onCreateSubRow: (() -> Unit)? = n
  * di una riga, e la scheda di una riga di un database semplice.
  */
 @Composable
-private fun RowPropertiesList(
+internal fun RowPropertiesList(
     row: DatabaseRowEntity,
     columns: List<DatabaseColumnEntity>,
     cellValues: Map<Pair<String, String>, String>,
@@ -11192,7 +11235,7 @@ fun RowPageProperties(
  * successivo, e riscrivendo il campo si mangerebbe il carattere.
  */
 @Composable
-private fun SimpleRowNameField(
+internal fun SimpleRowNameField(
     row: DatabaseRowEntity,
     editable: Boolean,
     onTitleChange: (String) -> Unit
@@ -11269,6 +11312,9 @@ private fun SettingsSheet(
     onSetFreezeFirstRow: ((Boolean) -> Unit)? = null,
     diagonalHeaders: Boolean = false,
     onSetDiagonalHeaders: ((Boolean) -> Unit)? = null,
+    /** "Templates" (dal 01/12/2026, vedi `RowTemplates.kt`): null col database bloccato. */
+    templatesSummary: String? = null,
+    onOpenTemplates: (() -> Unit)? = null,
     /** "Cell spoiler" (dal 13/11/2026): vedi `CellSpoiler.kt`. */
     cellSpoiler: Boolean = false,
     onSetCellSpoiler: ((Boolean) -> Unit)? = null,
@@ -11427,6 +11473,17 @@ private fun SettingsSheet(
                             value = filterSummary(filterColumn, filterValue),
                             onClick = onOpenFilter
                         )
+                        // **"Templates"** (dal 01/12/2026, chiesto dall'utente come su Notion): le righe già scritte
+                        // da cui partono quelle nuove. Sono del database, non della vista: anche con la vista bloccata.
+                        if (onOpenTemplates != null) {
+                            HorizontalDivider()
+                            SettingsRow(
+                                icon = Icons.Outlined.Description,
+                                label = DbStrings.templates,
+                                value = templatesSummary,
+                                onClick = onOpenTemplates
+                            )
+                        }
                         // "Group by" riguarda solo la bacheca: nelle
                         // altre viste non avrebbe alcun effetto.
                         if (layout == DatabaseLayout.BOARD) {
@@ -12361,7 +12418,7 @@ private fun PropertySheet(
 }
 
 @Composable
-private fun SheetAction(
+internal fun SheetAction(
     icon: ImageVector,
     label: String,
     isDestructive: Boolean = false,

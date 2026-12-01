@@ -125,6 +125,16 @@ data class PageParagraph(
      */
     val diagonalHeaders: Boolean? = null,
     /**
+     * **I template delle righe di un database** (dal 01/12/2026, chiesto dall'utente come su Notion): questa pagina
+     * (`isTemplate`) è un template delle righe del database [rowTemplateOf]. Il suo titolo è il nome della riga
+     * nuova, i suoi blocchi il contenuto della sua pagina, [rowTemplateCells] i valori delle proprietà (id della
+     * colonna → valore della cella). Non compare fra i template delle pagine. Vedi `RowTemplates.kt`.
+     */
+    val rowTemplateOf: String? = null,
+    val rowTemplateCells: Map<String, String>? = null,
+    /** Sul database: il template che prende ogni riga nuova ("Set as default"), o null. */
+    val defaultRowTemplate: String? = null,
+    /**
      * **La copertina sul PC** (dal 13/11/2026, chiesto dall'utente: le
      * modifiche fatte sul PC non devono cambiarla sul telefono): l'altezza in
      * dp, scelta trascinandone il bordo di sotto, e ingrandimento e
