@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -92,6 +93,8 @@ fun main() {
     // Un telefono nuovo chiede il codice: la finestra torna davanti, con la domanda.
     SyncPrompts.onRequest = { EventQueue.invokeLater { DesktopNotifications.bringToFront() } }
     if (sync.store.load().acceptPhones) SyncServer.start(sync)
+    // "Sync automatically" (dal 01/12/2026): il telefono con PageFlow aperto porta qui quello che ha di nuovo.
+    SyncServer.askPhonesSoon(sync)
     RollupFormatting.formatter = AppRollupFormatter
     val factory = ViewModelFactory(context)
     val icon = PlatformIcon.load()
@@ -142,6 +145,15 @@ fun main() {
                         windowState.isMinimized = false
                         window.toFront()
                     }
+                }
+                // **Passando a un'altra finestra** (dal 01/12/2026): quello scritto qui va al telefono, se PageFlow
+                // è aperto anche lì (vedi `SyncServer.askPhonesSoon`).
+                DisposableEffect(window) {
+                    val leaving = object : java.awt.event.WindowAdapter() {
+                        override fun windowDeactivated(e: java.awt.event.WindowEvent?) = SyncServer.askPhonesSoon(sync)
+                    }
+                    window.addWindowListener(leaving)
+                    onDispose { window.removeWindowListener(leaving) }
                 }
             }
             // La barra in alto scura come l'app, col vetro di Windows 11 (vedi `WindowFrame`).

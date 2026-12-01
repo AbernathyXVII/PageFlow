@@ -101,7 +101,19 @@ object SyncSession {
 
     // --- Il telefono ---
 
-    suspend fun runClient(side: SyncSide, host: String, port: Int, confirm: SyncConfirm, progress: (SyncStep) -> Unit = {}): SyncResult =
+    suspend fun runClient(
+        side: SyncSide,
+        host: String,
+        port: Int,
+        confirm: SyncConfirm,
+        progress: (SyncStep) -> Unit = {},
+        /**
+         * Falso per la sincronizzazione che parte da sola (dal 01/12/2026, vedi `WifiSync.auto`): con un PC che non
+         * ci conosce più si smette prima di chiedere il codice, che sul PC aprirebbe la finestra senza che nessuno
+         * l'abbia chiesto.
+         */
+        allowPairing: Boolean = true
+    ): SyncResult =
         withContext(Dispatchers.IO) {
             Socket().use { socket ->
                 progress(SyncStep.CONNECTING)
@@ -125,6 +137,7 @@ object SyncSession {
                 val serverNonce = readBytes(rawIn)
                 val knowsMe = rawIn.readBoolean()
                 val known = me.peer(serverId)
+                if (!allowPairing && (known == null || !knowsMe)) throw SyncException(SyncException.Reason.PAIRING_LOST)
                 val key = if (known != null && knowsMe) {
                     rawOut.writeByte(MODE_SESSION)
                     rawOut.flush()

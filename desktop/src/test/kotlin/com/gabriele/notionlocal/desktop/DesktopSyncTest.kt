@@ -11,6 +11,7 @@ import com.gabriele.notionlocal.data.repository.PageRepository
 import com.gabriele.notionlocal.data.sync.SyncConfirm
 import com.gabriele.notionlocal.data.sync.SyncDatabase
 import com.gabriele.notionlocal.data.sync.SyncDiscovery
+import com.gabriele.notionlocal.data.sync.SyncException
 import com.gabriele.notionlocal.data.sync.SyncPrompts
 import com.gabriele.notionlocal.data.sync.SyncServer
 import com.gabriele.notionlocal.data.sync.SyncResult
@@ -128,6 +129,46 @@ class DesktopSyncTest {
             assertTrue("$done", done is WifiSync.Status.Done)
             assertEquals(listOf("ciao"), phone.texts("nuova"))
         } finally {
+            WifiSync.stopListening()
+            SyncServer.stop()
+        }
+    }
+
+    /**
+     * **"Sync automatically"** (01/12/2026, chiesto dall'utente): partita da sola, la sincronizzazione non abbina
+     * mai un PC che non ci conosce (sul PC non si apre la finestra del codice); col PC abbinato porta a casa
+     * quello che è cambiato là, senza chiedere niente.
+     */
+    @Test
+    fun theAutomaticSyncNeverAsksForTheCode() = runBlocking<Unit> {
+        pc.page("lavoro", "riunione")
+        assertTrue(SyncServer.start(pc.side))
+        val asked = ArrayList<String>()
+        val watching = launch(Dispatchers.IO) { SyncPrompts.current.collect { request -> request?.let { asked += it.code; it.answer.complete(false) } } }
+        try {
+            // Mai abbinati: da sola non trova "il suo" PC, e non prova con gli altri.
+            WifiSync.start(phone.side, auto = true)
+            val first = withTimeout(30_000) { WifiSync.status.first { it is WifiSync.Status.Done || it is WifiSync.Status.Failed } }
+            assertEquals(WifiSync.Status.Failed(WifiSync.Problem.NOT_FOUND), first)
+            // Anche andando dritta al PC che aspetta: si ferma prima del codice.
+            val found = SyncDiscovery.search(waitMs = 1_500).single { it.name == "pc" }
+            val refused = runCatching { SyncSession.runClient(phone.side, found.host, found.port, phone.confirm, allowPairing = false) }
+            assertEquals(SyncException.Reason.PAIRING_LOST, (refused.exceptionOrNull() as? SyncException)?.reason)
+            assertTrue("il telefono non ha visto il codice: ${phone.codes}", phone.codes.isEmpty())
+            assertTrue("il PC non ha chiesto il codice: $asked", asked.isEmpty())
+
+            // Abbinati col tasto, una pagina nuova sul PC arriva da sola.
+            sync()
+            pc.page("nuova", "ciao")
+            WifiSync.start(phone.side, auto = true)
+            val second = withTimeout(30_000) {
+                WifiSync.status.first { it is WifiSync.Status.Done || (it is WifiSync.Status.Failed && it != first) }
+            }
+            assertTrue("$second", second is WifiSync.Status.Done)
+            assertEquals(listOf("ciao"), phone.texts("nuova"))
+            assertTrue("e mai il codice: $asked", asked.isEmpty())
+        } finally {
+            watching.cancel()
             WifiSync.stopListening()
             SyncServer.stop()
         }
