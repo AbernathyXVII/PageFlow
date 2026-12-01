@@ -1126,6 +1126,36 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.25 — 01/12/2026 · 16:39 — Database templates
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1440 tests passed)*
+
+- **[Change]** **[📱 Mobile · 💻 PC]** **Templates of the database
+  pages**, as in Notion: a page already written (its name, its properties and,
+  if the database has pages, its content) from which the new ones start. The
+  arrow next to "New page" lists them: choose one and the new page is a copy
+  of it; "Empty page" makes it empty as before. "New template" opens its
+  card: the name, the properties as in the card of a row, "Edit content"
+  (opens its page, to write what every new page will have), "Set as default"
+  and "Delete"
+- **[Change]** **[📱 Mobile · 💻 PC]** **"Set as default"**: every new
+  page takes that template, from "New page", from the "New page" of a group,
+  from a day of the calendar and from the timeline. Where the page is created
+  wins: in a group it gets the value of the group, on a day that date, with
+  a filter its value
+- **[Change]** **[📱 Mobile · 💻 PC]** **"Templates" in the settings of the
+  view** (the three lines), under "Filter": the list, with the default one
+  marked, and "New template"; the templates are of the database, so a
+  linked view uses the same ones. They are not among the page templates of
+  the sidebar
+- **[Project]** `PageParagraph.rowTemplateOf`, `rowTemplateCells`,
+  `defaultRowTemplate`; `PageRepository.observeRowTemplates`,
+  `createRowTemplate`, `setRowTemplateCell`, `setDefaultRowTemplate`,
+  `deleteRowTemplate`, `hasContent`; `DatabaseViewModel.applyRowTemplate`
+  and the `templateId` of `addRow`, `addRowInGroups`, `addRowOnDate`,
+  `addRowOnDateCreatingColumn` (`DEFAULT_TEMPLATE`); `RowTemplates.kt`
+  (`RowTemplatesSheet`, `NewRowTemplateArrow`). Tests: `RowTemplatesTest`,
+  `DesktopRowTemplatesTest`
+
 ### ✏️ v0.156.24 — 01/12/2026 · 16:05 — "Find in page" and "Replace"
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1438 tests passed)*
 
