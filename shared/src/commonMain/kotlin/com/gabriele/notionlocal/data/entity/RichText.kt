@@ -454,7 +454,9 @@ data class StyleRange(
     val size: Int? = null,
     /** **I colori della fonte** (dal 17/11/2026), `#RRGGBB` come [RichTextSpan.color]; null = quelli di sempre. */
     val color: String? = null,
-    val background: String? = null
+    val background: String? = null,
+    /** **Il font**, il nome di un `PageFont` (dal 01/12/2026: solo da una copia fatta in PageFlow); null = quello di sempre. */
+    val font: String? = null
 )
 
 /**
@@ -540,6 +542,7 @@ fun applyPaste(spans: List<RichTextSpan>, format: PasteFormat): List<RichTextSpa
                     underline = it.underline || style.underline,
                     strikethrough = it.strikethrough || style.strikethrough,
                     size = style.size ?: it.size,
+                    font = style.font ?: it.font,
                     color = style.color ?: it.color,
                     background = style.background ?: it.background
                 )

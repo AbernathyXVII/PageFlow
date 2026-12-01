@@ -1126,6 +1126,16 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🔧 v0.156.22.1 — 01/12/2026 · 09:30 — The font of text copied in PageFlow is pasted too
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1435 tests passed)*
+
+- **[Bug fix]** **[📱 Mobile · 💻 PC]** **The font chosen with the Aa bar comes
+  along when text copied in PageFlow is pasted**, like its size since
+  v0.156.22: before, the pasted text took the font of where it went
+- **[Project]** `spansToHtml` writes `data-pageflow-font`,
+  `htmlStyleRuns(fromPageFlow)` reads it back with the size, `StyleRange.font`
+  (`styleCode` "fGARAMOND") and `applyPaste`. Test: `DesktopPasteSizeTest`
+
 ### ✏️ v0.156.22 — 01/12/2026 · 09:07 — A bigger title keeps the lines still, its size comes along when pasted, diagonal headers
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1435 tests passed)*
 
