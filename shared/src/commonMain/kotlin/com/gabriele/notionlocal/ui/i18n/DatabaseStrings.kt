@@ -885,6 +885,43 @@ object DbStrings {
     val hideDataSourceTitles get() = t("Hide data source titles", "Nascondi i titoli della sorgente", "Titel der Datenquelle ausblenden", "Masquer les titres des sources", "Ocultar títulos de la fuente", "隐藏数据源标题", "데이터 소스 제목 숨기기", "データソースのタイトルを隠す")
     val showDataSourceTitles get() = t("Show data source titles", "Mostra i titoli della sorgente", "Titel der Datenquelle anzeigen", "Afficher les titres des sources", "Mostrar títulos de la fuente", "显示数据源标题", "데이터 소스 제목 표시", "データソースのタイトルを表示")
     val duplicateView get() = t("Duplicate view", "Duplica la vista", "Ansicht duplizieren", "Dupliquer la vue", "Duplicar vista", "复制视图", "보기 복제", "ビューを複製")
+
+    // --- "Link to" (dal 01/12/2026): una copia in un altro database, che resta collegata ---
+    val linkTo get() = t("Link to", "Collega a", "Verknüpfen mit", "Lier à", "Vincular a", "链接到", "링크", "リンク先")
+    val linkToHint get() = t(
+        "A copy goes into the database you choose, and stays linked: what changes in one changes in the other too. Deleting the original deletes the copy.",
+        "Una copia va nel database che scegli, e resta collegata: quello che cambia in una cambia anche nell'altra. Eliminando l'originale si elimina la copia.",
+        "Eine Kopie kommt in die gewählte Datenbank und bleibt verknüpft: Was sich in einer ändert, ändert sich auch in der anderen. Wird das Original gelöscht, verschwindet die Kopie.",
+        "Une copie va dans la base choisie et reste liée : ce qui change dans l'une change aussi dans l'autre. Supprimer l'original supprime la copie.",
+        "Una copia va a la base de datos elegida y queda vinculada: lo que cambia en una cambia también en la otra. Al eliminar el original se elimina la copia.",
+        "副本会放入所选数据库并保持链接：一处更改，另一处也会更改。删除原件会同时删除副本。",
+        "선택한 데이터베이스에 사본이 들어가고 연결된 상태로 남습니다. 한쪽을 바꾸면 다른 쪽도 바뀝니다. 원본을 삭제하면 사본도 삭제됩니다.",
+        "選んだデータベースにコピーが入り、リンクされたままになります。一方を変えるともう一方も変わります。元を削除するとコピーも削除されます。"
+    )
+    fun linkToTitle(database: String) = t(
+        "Link to “$database”", "Collega a “$database”", "Mit „$database“ verknüpfen", "Lier à « $database »",
+        "Vincular a «$database»", "链接到“$database”", "“$database”에 링크", "「$database」にリンク"
+    )
+    fun linkPropertiesHint(source: String) = t(
+        "Where each property of the copy takes its value from, in “$source”. Two of the same kind stay equal both ways; Name taken from another kind of property only follows the original.",
+        "Da quale proprietà di “$source” prende il valore ogni proprietà della copia. Due dello stesso tipo restano uguali nei due sensi; Name preso da una proprietà di un altro tipo segue solo l'originale.",
+        "Woher jede Eigenschaft der Kopie ihren Wert nimmt, aus „$source“. Zwei gleicher Art bleiben in beide Richtungen gleich; Name aus einer anderen Art folgt nur dem Original.",
+        "D'où chaque propriété de la copie prend sa valeur, dans « $source ». Deux du même type restent égales dans les deux sens ; Name pris d'un autre type suit seulement l'original.",
+        "De qué propiedad de «$source» toma su valor cada propiedad de la copia. Dos del mismo tipo siguen iguales en ambos sentidos; Name tomado de otro tipo solo sigue al original.",
+        "副本的每个属性从“$source”的哪个属性取值。同类的两个属性双向保持一致；从其他类型取值的 Name 只跟随原件。",
+        "사본의 각 속성이 “$source”의 어떤 속성에서 값을 가져오는지 정합니다. 같은 종류는 양쪽이 같게 유지되고, 다른 종류에서 가져온 Name은 원본만 따릅니다.",
+        "コピーの各プロパティが「$source」のどのプロパティから値を取るか。同じ種類なら双方向で同じに保たれ、別の種類から取った Name は元だけに従います。"
+    )
+    val link get() = t("Link", "Collega", "Verknüpfen", "Lier", "Vincular", "链接", "링크", "リンク")
+    fun linkedInto(count: Int, database: String) = t(
+        "$count linked to “$database”", "$count collegate a “$database”", "$count mit „$database“ verknüpft", "$count liées à « $database »",
+        "$count vinculadas a «$database»", "已将 $count 项链接到“$database”", "${count}개를 “$database”에 링크함", "$count 件を「$database」にリンクしました"
+    )
+    fun alreadyLinkedInto(database: String) = t(
+        "Already linked to “$database”: values updated", "Già collegate a “$database”: valori aggiornati", "Schon mit „$database“ verknüpft: Werte aktualisiert",
+        "Déjà liées à « $database » : valeurs mises à jour", "Ya vinculadas a «$database»: valores actualizados", "已链接到“$database”：数值已更新",
+        "이미 “$database”에 링크됨: 값을 업데이트했습니다", "すでに「$database」にリンク済み：値を更新しました"
+    )
     val editView get() =t("Edit view", "Modifica la vista", "Ansicht bearbeiten", "Modifier la vue", "Editar vista", "编辑视图", "보기 편집", "ビューを編集")
     val deleteView get() = t("Delete view", "Elimina la vista", "Ansicht löschen", "Supprimer la vue", "Eliminar vista", "删除视图", "보기 삭제", "ビューを削除")
     val deleteViewMessage get() = t(

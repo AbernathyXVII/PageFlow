@@ -6,6 +6,7 @@ import com.gabriele.notionlocal.data.entity.ReminderUnit
 import com.gabriele.notionlocal.data.entity.RichTextSpan
 import com.gabriele.notionlocal.data.entity.parseDateRange
 import com.gabriele.notionlocal.data.entity.plainText
+import com.gabriele.notionlocal.data.repository.linkedCopyRowIds
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import java.time.Instant
@@ -188,7 +189,12 @@ fun dateReminders(rows: List<DateReminderRow>, zone: ZoneId, from: Long, to: Lon
         }
     }
 
-/** Tutte le notifiche fra `from` (escluso) e `to` (compreso), dal database vero. */
-suspend fun loadReminders(db: AppDatabase, zone: ZoneId, from: Long, to: Long, words: ReminderWords): List<ReminderFire> =
-    blockReminders(db.blockDao().getNotificationRows(), from, to, words.untitled) +
-        dateReminders(db.databaseDao().getNotifyingDateCells(), zone, from, to, words)
+/**
+ * Tutte le notifiche fra `from` (escluso) e `to` (compreso), dal database vero. Le copie di "Link to" no: la
+ * stessa data la manda già l'originale (dal 01/12/2026).
+ */
+suspend fun loadReminders(db: AppDatabase, zone: ZoneId, from: Long, to: Long, words: ReminderWords): List<ReminderFire> {
+    val copies = linkedCopyRowIds(db)
+    return blockReminders(db.blockDao().getNotificationRows(), from, to, words.untitled) +
+        dateReminders(db.databaseDao().getNotifyingDateCells().filter { it.rowId !in copies }, zone, from, to, words)
+}

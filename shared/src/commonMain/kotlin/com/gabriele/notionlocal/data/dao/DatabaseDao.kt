@@ -184,6 +184,14 @@ interface DatabaseDao {
     @Query("SELECT * FROM database_columns WHERE pageId = :pageId ORDER BY orderIndex ASC")
     suspend fun getColumnsForPageOnce(pageId: String): List<DatabaseColumnEntity>
 
+    /** Le colonne Relation di tutti i database: fra loro quelle di "Link to" (vedi `LinkedCopies.kt`). */
+    @Query("SELECT * FROM database_columns WHERE type = 'RELATION'")
+    suspend fun getRelationColumns(): List<DatabaseColumnEntity>
+
+    /** Le celle di una colonna, in tutte le righe: in una colonna di "Link to", quale riga è copia di quale. */
+    @Query("SELECT * FROM database_cells WHERE columnId = :columnId")
+    suspend fun getCellsForColumn(columnId: String): List<DatabaseCellEntity>
+
     /** Una colonna, se c'è ancora: la gemella di una Relation nei due sensi (vedi `Relations.kt`). */
     @Query("SELECT * FROM database_columns WHERE id = :columnId LIMIT 1")
     suspend fun getColumnById(columnId: String): DatabaseColumnEntity?

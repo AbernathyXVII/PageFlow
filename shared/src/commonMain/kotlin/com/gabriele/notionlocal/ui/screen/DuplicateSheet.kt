@@ -241,7 +241,9 @@ fun DestinationPickerSheet(
      */
     pickDatabases: Boolean = false,
     /** In fondo, sotto l'elenco: "Move as inline" di "Move to" per un database; null = niente. */
-    footer: (@Composable () -> Unit)? = null
+    footer: (@Composable () -> Unit)? = null,
+    /** Anche i database semplici si scelgono ("Link to", dal 01/12/2026: le copie non hanno bisogno di pagine). */
+    allowSimpleDatabases: Boolean = false
 ) {
     val picker: PagePickerViewModel = viewModel(factory = factory, key = viewModelKey)
     LaunchedEffect(Unit) {
@@ -323,7 +325,7 @@ fun DestinationPickerSheet(
                             },
                             onToggle = { picker.toggle(node) },
                             enabled = excluded?.contains(node) != true &&
-                                !(pickDatabases && node.isDatabase && node.isSimpleDatabase)
+                                !(pickDatabases && node.isDatabase && node.isSimpleDatabase && !allowSimpleDatabases)
                         )
                         val id = node.pageId
                         if (id != null && id in expanded && node.hasChildren && children[id]?.isEmpty() == true) {

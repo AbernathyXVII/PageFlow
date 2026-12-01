@@ -29,6 +29,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import com.gabriele.notionlocal.data.automations.DatabaseChanges
+import com.gabriele.notionlocal.data.buttons.selectOptions
+import com.gabriele.notionlocal.data.buttons.splitTags
+import com.gabriele.notionlocal.data.entity.NAME_COLUMN_KEY
+import com.gabriele.notionlocal.data.entity.SelectOption
+import kotlinx.serialization.encodeToString
 
 /**
  * Una riga di testo dell'anteprima di una scheda della galleria: il tipo
@@ -89,6 +94,9 @@ class DatabaseRepository(private val db: AppDatabase) {
         dao.getColumnsForPage(pageId)
 
     suspend fun addColumn(column: DatabaseColumnEntity) = dao.insertColumn(column)
+
+    /** Le colonne di un database, lette una volta ("Link to"). */
+    suspend fun columnsOnce(pageId: String): List<DatabaseColumnEntity> = dao.getColumnsForPageOnce(pageId)
 
     suspend fun updateColumn(column: DatabaseColumnEntity) = dao.updateColumn(column)
 
@@ -273,6 +281,7 @@ class DatabaseRepository(private val db: AppDatabase) {
      */
     suspend fun setRowTitle(rowId: String, title: String) {
         dao.setRowTitle(rowId, title, System.currentTimeMillis())
+        propagateLinks(rowId, NAME_COLUMN_KEY)
         val linkedPageId = dao.getRowById(rowId)?.linkedPageId ?: return
         val page = db.pageDao().getById(linkedPageId) ?: return
         db.pageDao().update(page.copy(title = title, updatedAt = System.currentTimeMillis()))
@@ -293,6 +302,16 @@ class DatabaseRepository(private val db: AppDatabase) {
         val current = dao.getRowById(row.id) ?: row
         dao.reparentRows(row.id, row.parentRowId)
         dao.deleteRow(current)
+        // Le sue copie di "Link to" se ne vanno con lei (dal 01/12/2026); la pagina, se è la stessa, dopo l'ultima.
+        val gone = hashSetOf(current.id)
+        val doomed = ArrayDeque(copiesOf(current))
+        while (doomed.isNotEmpty()) {
+            val copy = doomed.removeFirst()
+            if (!gone.add(copy.id)) continue
+            doomed.addAll(copiesOf(copy))
+            dao.reparentRows(copy.id, copy.parentRowId)
+            dao.deleteRow(copy)
+        }
         current.linkedPageId
     }
 
@@ -341,6 +360,130 @@ class DatabaseRepository(private val db: AppDatabase) {
         // Le automazioni "Property edited" (vedi `Automations`).
         DatabaseChanges.cellChanged(rowId, columnId, existing?.value, value)
         syncTitle(rowId, columnId)
+        if (existing?.value != value) propagateLinks(rowId, columnId)
+    }
+
+    // --- **"Link to"** (dal 01/12/2026): vedi `LinkedCopies.kt` ---
+
+    /** Le copie collegate di [row], negli altri database. */
+    private suspend fun copiesOf(row: DatabaseRowEntity, links: List<CopyLink>? = null): List<DatabaseRowEntity> =
+        (links ?: copyLinks(db)).filter { it.source == row.pageId }.flatMap { link ->
+            dao.getCellsForColumn(link.column.id).filter { copySourceRowId(it.value) == row.id }.mapNotNull { dao.getRowById(it.rowId) }
+        }
+
+    /** Il valore di una proprietà di una riga: il nome per `NAME_COLUMN_KEY`, se no la cella. */
+    private suspend fun keyValue(row: DatabaseRowEntity, key: String): String =
+        if (key == NAME_COLUMN_KEY) row.title else dao.getCell(row.id, key)?.value.orEmpty()
+
+    /**
+     * Scrive [value] nella proprietà [key] di [rowId] se è diverso da quello che c'è: così i due sensi si
+     * fermano da soli. Ai tag che la colonna non ha si aggiungono, col colore che hanno di là ([from]).
+     */
+    private suspend fun writeLinked(rowId: String, key: String, value: String, from: DatabaseColumnEntity?) {
+        val row = dao.getRowById(rowId) ?: return
+        if (keyValue(row, key) == value) return
+        if (key == NAME_COLUMN_KEY) {
+            setRowTitle(rowId, value)
+            return
+        }
+        val column = dao.getColumnById(key) ?: return
+        if (column.type in TAG_TYPES) addMissingTags(column, value, from)
+        setCellValue(rowId, key, value)
+    }
+
+    private suspend fun addMissingTags(column: DatabaseColumnEntity, value: String, from: DatabaseColumnEntity?) {
+        val options = column.selectOptions()
+        val known = options.mapTo(HashSet()) { it.label }
+        val colors = from?.selectOptions().orEmpty().associateBy { it.label }
+        val added = splitTags(value).filter { it !in known }.map { label -> colors[label]?.copy(label = label) ?: SelectOption(label) }
+        if (added.isNotEmpty()) setColumnOptions(column.id, json.encodeToString(options + added))
+    }
+
+    /**
+     * **Una proprietà di [rowId] è cambiata ([key])**: se la riga ha copie collegate, la stessa proprietà
+     * cambia in loro (scritta come si legge, se è di un'altra specie: vedi `isTwoWay`); se è una copia,
+     * cambia anche nell'originale, ma solo dove le due sono la stessa cosa.
+     */
+    private suspend fun propagateLinks(rowId: String, key: String) {
+        val links = copyLinks(db)
+        if (links.isEmpty() || links.any { it.column.id == key }) return
+        val row = dao.getRowById(rowId) ?: return
+        val asSource = links.filter { it.source == row.pageId && key in it.map.values }
+        val asCopy = links.filter { it.column.pageId == row.pageId && key in it.map }
+        if (asSource.isEmpty() && asCopy.isEmpty()) return
+        val columns = (asSource.map { it.column.pageId } + asCopy.map { it.source } + row.pageId).distinct()
+            .flatMap { dao.getColumnsForPageOnce(it) }.associateBy { it.id }
+        val typeOf: (String) -> ColumnType? = { columns[it]?.type }
+        val raw = keyValue(row, key)
+        val column = columns[key]
+        // Da originale a copie.
+        asSource.forEach { link ->
+            val targets = link.map.filterValues { it == key }.keys
+            dao.getCellsForColumn(link.column.id).filter { copySourceRowId(it.value) == row.id }.forEach { cell ->
+                targets.forEach { target ->
+                    val value = if (column == null || isTwoWay(target, key, typeOf)) raw else titleText(column, row, raw)
+                    writeLinked(cell.rowId, target, value, column)
+                }
+            }
+        }
+        // Da copia a originale, solo dove sono la stessa cosa.
+        asCopy.forEach { link ->
+            val sourceKey = link.map.getValue(key)
+            if (!isTwoWay(key, sourceKey, typeOf)) return@forEach
+            val sourceId = copySourceRowId(dao.getCell(row.id, link.column.id)?.value) ?: return@forEach
+            writeLinked(sourceId, sourceKey, raw, column)
+        }
+    }
+
+    /**
+     * **"Link to"**: le righe [rowIds] di [sourceId] copiate in fondo a [targetId], collegate. La colonna di
+     * "Link to" verso [sourceId], se c'è già, prende la mappa nuova [map]; se no nasce in fondo, chiamata
+     * [columnName]. Le copie di prima non si rifanno, ma prendono di nuovo i valori. Quante ne sono nate.
+     */
+    suspend fun linkRows(sourceId: String, rowIds: List<String>, targetId: String, map: Map<String, String>, columnName: String): Int {
+        if (sourceId == targetId) return 0
+        val config = RelationConfig(database = sourceId, linkedCopies = map)
+        val existing = dao.getColumnsForPageOnce(targetId).firstOrNull { it.copyLink()?.source == sourceId }
+        val column = if (existing != null) {
+            existing.copy(optionsJson = encodeRelationConfig(config.copy(reverse = existing.relationConfig()?.reverse))).also { dao.updateColumn(it) }
+        } else {
+            val order = (dao.getColumnsForPageOnce(targetId).maxOfOrNull { it.orderIndex } ?: -1) + 1
+            DatabaseColumnEntity(
+                pageId = targetId,
+                name = columnName,
+                type = ColumnType.RELATION,
+                optionsJson = encodeRelationConfig(config),
+                orderIndex = order
+            ).also { dao.insertColumn(it) }
+        }
+        val copies = dao.getCellsForColumn(column.id).mapNotNull { cell -> copySourceRowId(cell.value)?.let { it to cell.rowId } }.toMap()
+        var order = (dao.getRowsForPageOnce(targetId).maxOfOrNull { it.orderIndex } ?: -1) + 1
+        var made = 0
+        val pairs = rowIds.distinct().mapNotNull { id ->
+            val source = dao.getRowById(id)?.takeIf { it.pageId == sourceId } ?: return@mapNotNull null
+            val copyId = copies[id] ?: run {
+                // La pagina della riga, se c'è, è la stessa: il contenuto è uno solo.
+                val copy = DatabaseRowEntity(pageId = targetId, linkedPageId = source.linkedPageId, orderIndex = order++, eventColor = source.eventColor)
+                addRow(copy)
+                writeCell(copy.id, column.id, encodeRelationIds(listOf(id)), System.currentTimeMillis())
+                made++
+                copy.id
+            }
+            source to copyId
+        }
+        // I valori, dall'originale: anche nelle copie di prima, se la mappa è cambiata.
+        val columns = (dao.getColumnsForPageOnce(sourceId) + dao.getColumnsForPageOnce(targetId)).associateBy { it.id }
+        val typeOf: (String) -> ColumnType? = { columns[it]?.type }
+        pairs.forEach { (source, copyId) ->
+            map.forEach { (target, key) ->
+                val from = columns[key]
+                if (key != NAME_COLUMN_KEY && from == null) return@forEach
+                val raw = keyValue(source, key)
+                val value = if (from == null || isTwoWay(target, key, typeOf)) raw else titleText(from, source, raw)
+                writeLinked(copyId, target, value, from)
+            }
+        }
+        return made
     }
 
     /**
@@ -581,19 +724,23 @@ class DatabaseRepository(private val db: AppDatabase) {
      */
     suspend fun setAllChecked(rowIds: List<String>, columnId: String, checked: Boolean) = db.withTransaction {
         val now = System.currentTimeMillis()
-        rowIds.forEach { rowId ->
+        val changed = rowIds.filter { rowId ->
             val existing = dao.getCell(rowId, columnId)
-            if ((existing?.value == "true") == checked) return@forEach
+            if ((existing?.value == "true") == checked) return@filter false
             if (existing != null) {
                 dao.updateCell(existing.copy(value = checked.toString()))
             } else {
                 dao.insertCell(DatabaseCellEntity(rowId = rowId, columnId = columnId, value = checked.toString()))
             }
             dao.touchRow(rowId, now)
+            true
         }
+        // Anche le copie di "Link to", o l'originale (dal 01/12/2026).
+        changed.forEach { propagateLinks(it, columnId) }
     }
 
     private companion object {
         val NOTIFY_SUFFIX = MULTI_VALUE_SEPARATOR + DATE_NOTIFY_FLAG
+        val TAG_TYPES = setOf(ColumnType.SELECT, ColumnType.MULTI_SELECT, ColumnType.PEOPLE)
     }
 }
