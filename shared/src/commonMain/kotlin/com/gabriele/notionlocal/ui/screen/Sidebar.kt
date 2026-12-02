@@ -141,8 +141,8 @@ fun SidebarContent(
     expanded: Set<String>,
     currentPageId: String?,
     actions: SidebarActions,
-    /** La barra è aperta: solo allora gli orologi dei widget si aggiornano ogni secondo. */
-    widgetsActive: Boolean = true,
+    /** Non serve più: i widget non stanno più nella barra laterale (dal 02/12/2026). */
+    @Suppress("UNUSED_PARAMETER") widgetsActive: Boolean = true,
     /** La voce "Notebooks" coi quaderni: vedi `NotebooksSidebarSection`. */
     notebooks: @Composable () -> Unit = {},
     /** "Recents" sotto l'albero delle pagine: vedi `RecentsSidebarSection`. */
@@ -167,6 +167,12 @@ fun SidebarContent(
             Box(modifier = Modifier.weight(1f)) { workspace() }
             header()
         }
+        // ½. I quaderni, subito sotto il Workspace (dal 02/12/2026, chiesto dall'utente; prima stavano sotto Recents).
+        notebooks()
+        HorizontalDivider(
+            color = NotionGray900,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+        )
         // 1. Il menu principale (in cima a tutto dall'11/11/2026, chiesto dall'utente).
         SidebarItem(Icons.Filled.Home, Strings.mainMenu, onClick = actions.onMainMenu)
         HorizontalDivider(
@@ -229,27 +235,10 @@ fun SidebarContent(
         // 3½. Le pagine aperte di recente, sotto l'albero (dal 13/11/2026, chiesto dall'utente).
         recents()
 
-        // 4. I quaderni (dal 26/09/2026, prima era una fascia grigia ferma):
-        // la stessa fascia di un altro colore, staccata dal resto, e sotto
-        // i quaderni come in OneNote. Un mondo a parte dal menu principale.
-        // Sopra i widget: chiesto dall'utente il 28/09/2026.
-        notebooks()
-        // Un divisore sotto i quaderni (chiesto dall'utente il 26/09/2026):
-        // senza, l'ultima riga dei quaderni e quello che segue sembravano
-        // la stessa lista.
-        HorizontalDivider(
-            color = NotionGray900,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-        )
-
-        // 5. Widget: fusi orari, avanzamento, contatore, pomodoro, con la
-        // freccetta per nasconderli tutti. Vedi `WidgetsSection`.
-        WidgetsSection(active = widgetsActive)
-        // Lo stesso divisore sotto i widget, prima delle voci di servizio.
-        HorizontalDivider(
-            color = NotionGray900,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-        )
+        // 4. I quaderni sono saliti sotto il Workspace (dal 02/12/2026), e **i widget non stanno più nella barra
+        // laterale** (dal 02/12/2026, chiesto dall'utente: "toglimi completamente la possibilità di mettere widget
+        // nella sidebar"): si mettono nelle pagine, vedi `WidgetBlock.kt`. Quelli che c'erano restano salvati e si
+        // possono ancora copiare in una pagina dalla scelta di "/widget".
 
         // 6. Le voci di servizio.
         SidebarItem(Icons.Filled.Search, Strings.search, onClick = actions.onSearch)

@@ -1,5 +1,8 @@
 package com.gabriele.notionlocal.ui.screen
 
+import com.gabriele.notionlocal.ui.i18n.WidgetStrings
+import com.gabriele.notionlocal.data.widgets.WidgetStore
+import androidx.compose.material.icons.filled.Visibility
 import com.gabriele.notionlocal.platform.isPc
 import com.gabriele.notionlocal.data.settings.OpenMode
 import androidx.compose.material.icons.filled.Fingerprint
@@ -228,6 +231,16 @@ fun SettingsScreen(
                     onClick = { dialog = SettingsDialog.CUSTOM_SHORTCUTS }
                 )
             }
+            // **"Show all hidden widgets"** (dal 02/12/2026, chiesto dall'utente): rimette i widget delle pagine
+            // nascosti su questo dispositivo con "Hide widget local only". Vedi `WidgetsState.hiddenBlockIds`.
+            val hiddenWidgets = WidgetStore.state.hiddenBlockIds.size
+            SettingsItem(
+                WidgetStrings.showAllHidden,
+                icon = Icons.Filled.Visibility,
+                value = WidgetStrings.hiddenHere(hiddenWidgets),
+                enabled = hiddenWidgets > 0,
+                onClick = { WidgetStore.showAllHiddenBlocks() }
+            )
             SettingsItem(
                 Strings.animations,
                 icon = Icons.Filled.Animation,

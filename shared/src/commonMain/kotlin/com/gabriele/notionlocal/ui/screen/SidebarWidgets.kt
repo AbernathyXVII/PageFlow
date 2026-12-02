@@ -157,6 +157,8 @@ import com.gabriele.notionlocal.platform.rememberSoundPicker
  * consumerebbe batteria. Il pomodoro invece conta e suona anche da chiusa:
  * lo fa `WidgetStore`, non questa schermata.
  */
+// shortcut: dal 02/12/2026 non sta più nella barra laterale (i widget sono solo nelle pagine); resta perché i test dei
+// widget (Countdown, sport, meteo, borsa, contatore) li disegnano con lei. Da togliere passando quei test a `WidgetBlockContent`.
 @Composable
 fun WidgetsSection(active: Boolean) {
     val state = WidgetStore.state
@@ -249,7 +251,9 @@ internal fun WidgetCard(
     now: Long,
     active: Boolean,
     /** Dentro una pagina (dal 02/12/2026): senza "Move up/down" né "Remove", che lì fa il menu del blocco. */
-    inPage: Boolean = false
+    inPage: Boolean = false,
+    /** "Hide widget local only" (dal 02/12/2026), solo nelle pagine: vedi `WidgetsState.hiddenBlockIds`. */
+    onHideHere: (() -> Unit)? = null
 ) {
     var menuOpen by remember(widget.id) { mutableStateOf(false) }
     var confirmRemove by remember(widget.id) { mutableStateOf(false) }
@@ -374,6 +378,10 @@ internal fun WidgetCard(
                             onClick = { menuOpen = false; WidgetStore.setProgressDecimals(widget.id, !widget.decimals) }
                         )
                     }
+                    if (onHideHere != null) DropdownMenuItem(
+                        text = { Text(WidgetStrings.hideHere) },
+                        onClick = { menuOpen = false; onHideHere() }
+                    )
                     if (!inPage) DropdownMenuItem(
                         text = { Text(WidgetStrings.remove, color = MaterialTheme.colorScheme.error) },
                         onClick = { menuOpen = false; confirmRemove = true }
@@ -912,8 +920,9 @@ private fun LifeProgressView(widget: LifeProgressWidget, now: Long) {
             labelWidth = labelWidth,
             fraction = bar.fractionAt(instant, WidgetStore.zone),
             onColor = { coloring = bar },
-            onEdit = if (bar.kind == ProgressKind.CUSTOM) { { editing = bar } } else null,
-            onDelete = if (bar.kind == ProgressKind.CUSTOM) { { WidgetStore.removeBar(widget.id, bar.id) } } else null
+            // Ogni barra si modifica e si toglie (dal 02/12/2026, chiesto dall'utente), anche Anno, Mese, Settimana e Giorno.
+            onEdit = { editing = bar },
+            onDelete = { WidgetStore.removeBar(widget.id, bar.id) }
         )
     }
     AddRow(label = WidgetStrings.addDate, onClick = { adding = true })
@@ -923,15 +932,16 @@ private fun LifeProgressView(widget: LifeProgressWidget, now: Long) {
         DateBarDialog(
             initial = initial,
             onDismiss = { adding = false; editing = null },
-            onConfirm = { name, start, end ->
+            onConfirm = { kind, name, start, end ->
+                // Le date servono solo a "Dates": un Anno non se le porta dietro.
+                val custom = kind == ProgressKind.CUSTOM
+                val from = if (custom) start.toEpochDay() else null
+                val to = if (custom) end.toEpochDay() else null
                 if (initial == null) {
-                    WidgetStore.addBar(
-                        widget.id,
-                        ProgressBarSetting(kind = ProgressKind.CUSTOM, name = name, startEpochDay = start.toEpochDay(), endEpochDay = end.toEpochDay())
-                    )
+                    WidgetStore.addBar(widget.id, ProgressBarSetting(kind = kind, name = name, startEpochDay = from, endEpochDay = to))
                 } else {
                     WidgetStore.updateBar(widget.id, initial.id) {
-                        it.copy(name = name, startEpochDay = start.toEpochDay(), endEpochDay = end.toEpochDay())
+                        it.copy(kind = kind, name = name, startEpochDay = from, endEpochDay = to)
                     }
                 }
                 adding = false
@@ -954,12 +964,15 @@ private fun LifeProgressView(widget: LifeProgressWidget, now: Long) {
     }
 }
 
-private fun ProgressBarSetting.label(): String = when (kind) {
+private fun ProgressBarSetting.label(): String = name.ifBlank { kind.defaultLabel() }
+
+/** Il nome di una barra a cui l'utente non ne ha dato uno: anche Anno e Mese si possono rinominare (dal 02/12/2026). */
+private fun ProgressKind.defaultLabel(): String = when (this) {
     ProgressKind.YEAR -> WidgetStrings.year
     ProgressKind.MONTH -> WidgetStrings.month
     ProgressKind.WEEK -> WidgetStrings.week
     ProgressKind.DAY -> WidgetStrings.dayOfToday
-    ProgressKind.CUSTOM -> name.ifBlank { Strings.untitled }
+    ProgressKind.CUSTOM -> Strings.untitled
 }
 
 /**
@@ -1038,45 +1051,64 @@ private val PROGRESS_LABEL_WIDTH = 112.dp
 /** Più larga di così la scritta non va: le barre devono restare barre. */
 private val PROGRESS_LABEL_MAX_WIDTH = 140.dp
 
-/** Una data dell'utente: nome, da quando e fino a quando. Si parte da oggi e da fra un mese. */
+/**
+ * Una barra: che periodo conta (Anno, Mese, Settimana, Giorno o le date dell'utente), il nome e, per le date, da quando
+ * e fino a quando. Si parte da oggi e da fra un mese. Il nome serve solo alle date: Anno e compagni senza nome si
+ * chiamano come il periodo.
+ */
 @Composable
 private fun DateBarDialog(
     initial: ProgressBarSetting?,
     onDismiss: () -> Unit,
-    onConfirm: (String, LocalDate, LocalDate) -> Unit
+    onConfirm: (ProgressKind, String, LocalDate, LocalDate) -> Unit
 ) {
     val today = LocalDate.now(WidgetStore.zone)
+    var kind by remember { mutableStateOf(initial?.kind ?: ProgressKind.CUSTOM) }
     var name by remember { mutableStateOf(initial?.name.orEmpty()) }
     var start by remember { mutableStateOf(initial?.startEpochDay?.let(LocalDate::ofEpochDay) ?: today) }
     var end by remember { mutableStateOf(initial?.endEpochDay?.let(LocalDate::ofEpochDay) ?: today.plusMonths(1)) }
     var pickingStart by remember { mutableStateOf(false) }
     var pickingEnd by remember { mutableStateOf(false) }
-    val valid = name.isNotBlank() && end.isAfter(start)
+    val custom = kind == ProgressKind.CUSTOM
+    val valid = !custom || (name.isNotBlank() && end.isAfter(start))
 
     FitAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) WidgetStrings.addDate else WidgetStrings.editDate) },
         text = {
             Column {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    ProgressKind.entries.forEach { k ->
+                        FilterChip(
+                            selected = k == kind,
+                            onClick = { kind = k },
+                            label = { Text(if (k == ProgressKind.CUSTOM) WidgetStrings.dates else k.defaultLabel()) }
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
                 AutoCaps {
                     OutlinedTextField(
                         value = name,
                         onValueChange = { name = it.replace("\n", "") },
                         singleLine = true,
                         label = { Text(WidgetStrings.name) },
+                        placeholder = if (custom) null else { { Text(kind.defaultLabel()) } },
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
-                Spacer(modifier = Modifier.height(12.dp))
-                DateField(WidgetStrings.from, start) { pickingStart = true }
-                DateField(WidgetStrings.to, end) { pickingEnd = true }
-                if (!end.isAfter(start)) {
-                    Text(WidgetStrings.endBeforeStart, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                if (custom) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    DateField(WidgetStrings.from, start) { pickingStart = true }
+                    DateField(WidgetStrings.to, end) { pickingEnd = true }
+                    if (!end.isAfter(start)) {
+                        Text(WidgetStrings.endBeforeStart, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             }
         },
         confirmButton = {
-            TextButton(enabled = valid, onClick = { onConfirm(name.trim(), start, end) }) { Text(Strings.done) }
+            TextButton(enabled = valid, onClick = { onConfirm(kind, name.trim(), start, end) }) { Text(Strings.done) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(Strings.cancel) } }
     )
