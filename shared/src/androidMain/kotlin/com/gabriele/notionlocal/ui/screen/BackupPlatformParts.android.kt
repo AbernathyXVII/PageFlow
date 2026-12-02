@@ -42,7 +42,7 @@ actual val noBackupsHere: String get() = BackupStrings.noBackupsOnPhone
 actual val dailyBackupNote: String get() = BackupStrings.dailyBackupNote
 
 /** Il nome del file scelto, per la domanda prima del ripristino. */
-private fun fileLabel(context: Context, uri: Uri): String =
+internal fun fileLabel(context: Context, uri: Uri): String =
     runCatching {
         context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
             if (cursor.moveToFirst()) cursor.getString(0) else null

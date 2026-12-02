@@ -16,6 +16,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FolderZip
+import androidx.compose.material.icons.filled.FileDownload
+import com.gabriele.notionlocal.data.AppDatabase
+import com.gabriele.notionlocal.data.PageImageStore
+import com.gabriele.notionlocal.data.importer.EvernoteImport
+import com.gabriele.notionlocal.data.importer.ImportResult
+import com.gabriele.notionlocal.data.importer.NotionImport
+import com.gabriele.notionlocal.ui.i18n.ImportStrings
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Restore
@@ -117,6 +124,26 @@ fun BackupScreen(onBack: () -> Unit, onRestart: (PlatformContext) -> Unit = ::re
 
     val pickFile = rememberBackupPicker { label, open -> restoreChoice = RestoreChoice(label, open) }
 
+    // **Importare da Notion e da Evernote** (dal 01/12/2026, chiesto dall'utente): tutto in una pagina nuova.
+    fun runImport(rootTitle: String, work: suspend (AppDatabase, PageImageStore) -> ImportResult) {
+        scope.launch {
+            busy = ImportStrings.importing
+            val result = runCatching {
+                withContext(Dispatchers.IO) { work(AppDatabase.getInstance(context), PageImageStore(context)) }
+            }.getOrNull()
+            busy = null
+            toast(result?.let { ImportStrings.done(it.pages, it.rows, rootTitle) } ?: ImportStrings.failed)
+        }
+    }
+    val pickNotion = rememberImportPicker(ImportStrings.fromNotion, setOf("zip")) { _, open ->
+        runImport(ImportStrings.notionRoot) { db, images -> NotionImport(db, images).import(open, ImportStrings.notionRoot) }
+    }
+    val pickEvernote = rememberImportPicker(ImportStrings.fromEvernote, setOf("enex")) { label, open ->
+        runImport(ImportStrings.evernoteRoot) { db, images ->
+            EvernoteImport(db, images).import(open, label.substringBeforeLast('.'), ImportStrings.evernoteRoot)
+        }
+    }
+
     Scaffold(
         topBar = { WorkspaceTopBar(title = Strings.backup, onBack = onBack) },
         containerColor = DarkBackground
@@ -199,6 +226,23 @@ fun BackupScreen(onBack: () -> Unit, onRestart: (PlatformContext) -> Unit = ::re
                 value = BackupStrings.restoreFromFileNote,
                 enabled = busy == null,
                 onClick = pickFile
+            )
+            HorizontalDivider(color = NotionGray900, modifier = Modifier.padding(vertical = 8.dp))
+
+            SectionHeader(ImportStrings.import)
+            SettingsItem(
+                ImportStrings.fromNotion,
+                icon = Icons.Filled.FolderZip,
+                value = ImportStrings.fromNotionNote,
+                enabled = busy == null,
+                onClick = pickNotion
+            )
+            SettingsItem(
+                ImportStrings.fromEvernote,
+                icon = Icons.Filled.FileDownload,
+                value = ImportStrings.fromEvernoteNote,
+                enabled = busy == null,
+                onClick = pickEvernote
             )
         }
     }

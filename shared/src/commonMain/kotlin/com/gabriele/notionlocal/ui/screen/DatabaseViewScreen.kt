@@ -154,6 +154,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.filled.Contrast
+import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.filled.ArrowDropDownCircle
 import com.gabriele.notionlocal.data.entity.StatusGroup
 import com.gabriele.notionlocal.data.entity.labelsIn
@@ -161,6 +162,9 @@ import com.gabriele.notionlocal.data.entity.statusAsCheckbox
 import com.gabriele.notionlocal.data.entity.statusCheckboxValue
 import com.gabriele.notionlocal.data.entity.statusGroup
 import com.gabriele.notionlocal.data.entity.statusGroupOfKey
+import com.gabriele.notionlocal.data.entity.RelativeDate
+import com.gabriele.notionlocal.data.entity.relativeDateOf
+import com.gabriele.notionlocal.data.entity.value
 import com.gabriele.notionlocal.data.entity.key
 import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
 import androidx.compose.material.icons.filled.FormatAlignCenter
@@ -7204,6 +7208,7 @@ private fun filterSummary(column: DatabaseColumnEntity?, value: String): String 
     if (column == null || value.isBlank()) return DbStrings.none
     when (column.type) {
         ColumnType.DATE -> {
+            relativeDateOf(value)?.let { return "${DbStrings.columnName(column.name)}: ${DbStrings.relativeDateName(it)}" }
             val range = parseDateRange(value) ?: return DbStrings.none
             return "${DbStrings.columnName(column.name)}: ${range.label()}"
         }
@@ -7576,6 +7581,21 @@ private fun DateFilterEditor(
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
     Spacer(modifier = Modifier.size(8.dp))
+
+    // **I giorni visti da oggi** (dal 01/12/2026, come su Notion): si spostano da soli col passare dei giorni.
+    val relative = relativeDateOf(value)
+    SheetGroup {
+        RelativeDate.entries.forEachIndexed { index, choice ->
+            if (index > 0) HorizontalDivider()
+            SettingsRow(
+                icon = Icons.Filled.Today,
+                label = DbStrings.relativeDateName(choice),
+                value = if (choice == relative) "✓" else null,
+                onClick = { onChange(if (choice == relative) "" else choice.value) }
+            )
+        }
+    }
+    Spacer(modifier = Modifier.size(12.dp))
 
     SheetGroup {
         SettingsRow(
