@@ -1,6 +1,5 @@
 package com.gabriele.notionlocal.data.automations
 
-import android.content.Context
 import com.gabriele.notionlocal.data.AppDatabase
 import com.gabriele.notionlocal.data.PageImageStore
 import com.gabriele.notionlocal.data.buttons.ButtonConfig
@@ -14,8 +13,8 @@ import com.gabriele.notionlocal.data.entity.AutomationEntity
 import com.gabriele.notionlocal.data.entity.AutomationTrigger
 import com.gabriele.notionlocal.data.entity.ColumnType
 import com.gabriele.notionlocal.data.entity.NewBlock
-import com.gabriele.notionlocal.data.notify.NoteAlarms
-import com.gabriele.notionlocal.data.notify.Notifier
+import com.gabriele.notionlocal.data.notify.postButtonNotification
+import com.gabriele.notionlocal.platform.PlatformContext
 import com.gabriele.notionlocal.data.repository.PageRepository
 import com.gabriele.notionlocal.data.settings.AppSettings
 import kotlinx.coroutines.CoroutineScope
@@ -49,7 +48,7 @@ import java.time.ZonedDateTime
  */
 object Automations {
 
-    private lateinit var appContext: Context
+    private lateinit var appContext: PlatformContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val pending = HashMap<String, Job>()
 
@@ -57,8 +56,9 @@ object Automations {
     var settleMs = 1_000L
 
     /** All'avvio dell'app: in ascolto delle modifiche, e quelle a orario arrivate mentre era chiusa. */
-    fun init(context: Context) {
-        appContext = context.applicationContext
+    fun init(context: PlatformContext) {
+        // Sul telefono arriva già il contesto dell'app (MainActivity, i ricevitori della sveglia).
+        appContext = context
         DatabaseChanges.listener = object : DatabaseChangeListener {
             override fun rowAdded(databaseId: String, rowId: String) {
                 scope.launch { onRowAdded(databaseId, rowId) }
@@ -69,8 +69,7 @@ object Automations {
             }
         }
         scope.launch {
-            runCatching { runDue(appContext) }
-            NoteAlarms.reschedule()
+            startScheduledAutomations(appContext)
         }
     }
 
@@ -97,7 +96,16 @@ object Automations {
             if (trigger.columnId != columnId || !trigger.fires(normal(before), normal(after))) continue
             later("${automation.id}:$rowId") {
                 // Con una condizione, deve valere ancora: spuntata e subito tolta, niente.
-                val current = normal(db.databaseDao().getCell(rowId, columnId)?.value.orEmpty())
+                suspend fun read() = normal(db.databaseDao().getCell(rowId, columnId)?.value.orEmpty())
+                var current = read()
+                // **La scrittura può non essere ancora salvata** (dal 02/12/2026): una casella spuntata avvisa da
+                // dentro la transazione che spunta anche le sue sotto-righe, e fuori si legge ancora il valore di
+                // prima. Si riguarda per un attimo, finché la transazione finisce.
+                var tries = 0
+                while (!trigger.matches(current) && current == normal(before) && tries++ < 20) {
+                    delay(50)
+                    current = read()
+                }
                 if (trigger.matches(current)) runFor(automation.id, rowId)
             }
         }
@@ -127,10 +135,18 @@ object Automations {
      * **Fa le azioni** di [automation] per [place] (la riga, o niente per
      * quelle a orario), segnate come fatte da un'automazione.
      */
-    suspend fun run(context: Context, db: AppDatabase, automation: AutomationEntity, place: ButtonPlace, now: Long = System.currentTimeMillis()): ButtonOutcome {
+    suspend fun run(
+        context: PlatformContext,
+        db: AppDatabase,
+        automation: AutomationEntity,
+        place: ButtonPlace,
+        now: Long = System.currentTimeMillis(),
+        /** False: le azioni si fanno ma l'ultima volta resta quella di prima (le notifiche del PC, vedi `DesktopAutomations`). */
+        markRun: Boolean = true
+    ): ButtonOutcome {
         // Un database nel cestino è fermo: le sue automazioni non fanno niente.
         if (!alive(db, automation)) return ButtonOutcome(0, false, emptyList(), 0, 0, 0)
-        val app = context.applicationContext
+        val app = context
         val store = PageImageStore(app)
         val steps = automation.config.actions.map { step ->
             // "Add page to" senza database: quello dell'automazione.
@@ -140,7 +156,7 @@ object Automations {
             ButtonRunner(PageRepository(db)) { store.copy(it) }
                 .run(ButtonConfig(name = automation.name, steps = steps), place, SilentHost(app), now = now, zone = AppSettings.zoneId)
         }
-        db.automationDao().setLastRun(automation.id, now)
+        if (markRun) db.automationDao().setLastRun(automation.id, now)
         return outcome
     }
 
@@ -148,8 +164,8 @@ object Automations {
      * **Le automazioni a orario arrivate**: ognuna la cui ultima volta è dopo
      * quella in cui è partita (o in cui è nata) parte adesso, una volta.
      */
-    suspend fun runDue(context: Context, now: ZonedDateTime = ZonedDateTime.now(AppSettings.zoneId)) {
-        val db = AppDatabase.getInstance(context.applicationContext)
+    suspend fun runDue(context: PlatformContext, now: ZonedDateTime = ZonedDateTime.now(AppSettings.zoneId)) {
+        val db = AppDatabase.getInstance(context)
         for (automation in db.automationDao().allEnabled()) {
             val schedule = automation.config.trigger as? AutomationTrigger.Schedule ?: continue
             val last = schedule.lastOccurrence(now)?.toInstant()?.toEpochMilli() ?: continue
@@ -160,9 +176,9 @@ object Automations {
     }
 
     /** Quando deve partire la prossima automazione a orario, per la sveglia; null se nessuna. */
-    suspend fun nextAt(context: Context, now: ZonedDateTime = ZonedDateTime.now(AppSettings.zoneId)): Long? =
+    suspend fun nextAt(context: PlatformContext, now: ZonedDateTime = ZonedDateTime.now(AppSettings.zoneId)): Long? =
         runCatching {
-            val db = AppDatabase.getInstance(context.applicationContext)
+            val db = AppDatabase.getInstance(context)
             db.automationDao().allEnabled()
                 .filter { alive(db, it) }
                 .mapNotNull { (it.config.trigger as? AutomationTrigger.Schedule)?.nextOccurrence(now)?.toInstant()?.toEpochMilli() }
@@ -170,15 +186,21 @@ object Automations {
         }.getOrNull()
 
     /** Se il database dell'automazione c'è ancora, fuori dal cestino. */
-    private suspend fun alive(db: AppDatabase, automation: AutomationEntity): Boolean =
+    suspend fun alive(db: AppDatabase, automation: AutomationEntity): Boolean =
         db.pageDao().getById(automation.databaseId)?.trashedAt == null
 
     /** Un'automazione non ha finestre: niente conferme né pagine da aprire; le notifiche sì. */
-    private class SilentHost(private val context: Context) : ButtonHost {
+    private class SilentHost(private val context: PlatformContext) : ButtonHost {
         override suspend fun confirm(message: String): Boolean = true
         override suspend fun insertBlocks(pageId: String, anchorBlockId: String?, place: InsertPlace, blocks: List<NewBlock>): Boolean? = null
         override fun openPage(pageId: String, isDatabase: Boolean) {}
         override fun openUrl(url: String) {}
-        override fun notify(title: String, text: String): Boolean = Notifier.postButton(context, title, text)
+        override fun notify(title: String, text: String): Boolean = postButtonNotification(context, title, text)
     }
 }
+
+/**
+ * **Quelle a orario**, all'avvio: sul telefono partono quelle arrivate ([Automations.runDue]) e la sveglia delle
+ * notifiche si rimette anche per la prossima (`NoteAlarms`); sul PC le guarda `DesktopAutomations`, con le sue regole.
+ */
+expect suspend fun startScheduledAutomations(context: PlatformContext)

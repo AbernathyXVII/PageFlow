@@ -924,7 +924,8 @@ private class Loaded(val page: PageEntity?)
 @Composable
 internal fun turnIntoEntries(): List<SlashEntry> = slashEntries().filter {
     it.action != SlashAction.LinkToPage && it.action !is SlashAction.Media && it.action != SlashAction.LinkButton &&
-        it.action != SlashAction.Record && it.action != SlashAction.Scan && it.action !is SlashAction.Columns
+        it.action != SlashAction.Record && it.action != SlashAction.Scan && it.action !is SlashAction.Columns &&
+        it.action != SlashAction.Widget
 }
 
 enum class BlockMenuStep {

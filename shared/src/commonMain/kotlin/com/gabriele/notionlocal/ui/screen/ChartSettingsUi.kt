@@ -1,5 +1,6 @@
 package com.gabriele.notionlocal.ui.screen
 
+import com.gabriele.notionlocal.data.entity.isChartValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -94,7 +95,7 @@ private fun groupName(settings: ChartSettings, columns: List<DatabaseColumnEntit
     settings.groupColumnId?.let { id -> columns.find { it.id == id } }?.let { DbStrings.columnName(it.name) } ?: nameLabel
 
 private fun valueColumn(settings: ChartSettings, columns: List<DatabaseColumnEntity>): DatabaseColumnEntity? =
-    settings.valueColumnId?.let { id -> columns.find { it.id == id && it.type == ColumnType.NUMBER } }
+    settings.valueColumnId?.let { id -> columns.find { it.id == id && it.type.isChartValue } }
 
 /** "Count", o "Price (Values)". */
 private fun valueName(settings: ChartSettings, columns: List<DatabaseColumnEntity>): String =
@@ -266,7 +267,7 @@ fun ChartSettingsDetail(
         }
 
         ChartSettingsPage.VALUE -> {
-            val numbers = columns.filter { it.type == ColumnType.NUMBER }
+            val numbers = columns.filter { it.type.isChartValue }
             SheetGroup {
                 ChoiceRow(Icons.Filled.Summarize, ChartStrings.count, settings.valueColumnId == null) {
                     onChange(settings.copy(valueColumnId = null))

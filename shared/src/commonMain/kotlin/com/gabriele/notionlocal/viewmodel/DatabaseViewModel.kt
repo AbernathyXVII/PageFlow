@@ -75,6 +75,7 @@ import com.gabriele.notionlocal.data.entity.GalleryCardPreview
 import com.gabriele.notionlocal.data.entity.GalleryCardSize
 import com.gabriele.notionlocal.data.entity.PageEntity
 import com.gabriele.notionlocal.data.entity.PageParagraph
+import com.gabriele.notionlocal.data.entity.inViewOrder
 import com.gabriele.notionlocal.data.entity.STATUS_AS_CHECKBOX
 import com.gabriele.notionlocal.data.entity.StatusGroup
 import com.gabriele.notionlocal.data.entity.defaultStatusOptions
@@ -110,6 +111,7 @@ import com.gabriele.notionlocal.data.entity.TAG_COLORS
 import com.gabriele.notionlocal.data.entity.TimelineZoom
 import com.gabriele.notionlocal.data.repository.DatabaseRepository
 import com.gabriele.notionlocal.data.repository.PageRepository
+import com.gabriele.notionlocal.data.repository.hasOwnIcon
 import com.gabriele.notionlocal.data.repository.RowPreviewLine
 import com.gabriele.notionlocal.data.repository.copyLink
 import com.gabriele.notionlocal.data.repository.isCopyable
@@ -460,6 +462,17 @@ class DatabaseViewModel(
         viewModelScope.launch { pageRepository.setActiveView(hostId, viewId) }
     }
 
+    /** La vista [viewId] un posto più su (-1) o più giù (+1) fra le viste (dal 02/12/2026): vedi `PageParagraph.viewOrder`. */
+    fun moveView(viewId: String, delta: Int) {
+        val host = _page.value ?: return
+        val ids = (listOf(host.id) + _views.value.map { it.id }).inViewOrder(PageParagraph.parse(host.paragraphJson).viewOrder) { it }.toMutableList()
+        val from = ids.indexOf(viewId)
+        val to = from + delta
+        if (from < 0 || to !in ids.indices) return
+        ids.add(to, ids.removeAt(from))
+        viewModelScope.launch { pageRepository.updatePageParagraph(host.id) { it.copy(viewOrder = ids) } }
+    }
+
     fun renameView(viewId: String, name: String?) {
         viewModelScope.launch { pageRepository.renameView(viewId, name) }
     }
@@ -531,7 +544,8 @@ class DatabaseViewModel(
                 else -> repository.setCellValue(rowId, columnId, value)
             }
         }
-        if (_dataPage.value?.isSimpleDatabase != true && pageRepository.hasContent(template.id)) {
+        // Anche solo per l'icona (dal 02/12/2026): la pagina della riga la prende dal template.
+        if (_dataPage.value?.isSimpleDatabase != true && (pageRepository.hasContent(template.id) || template.hasOwnIcon())) {
             val rowPage = pageRepository.ensureRowPage(rowId) ?: return
             pageRepository.applyTemplate(template.id, rowPage, pageRepository.imageCopier)
         }
@@ -2014,7 +2028,23 @@ class DatabaseViewModel(
     /** Cosa mostrano le schede della galleria: niente, la copertina o il testo. */
     fun setGalleryCardPreview(preview: GalleryCardPreview) {
         val current = _page.value ?: return
-        val updated = current.copy(galleryCardPreview = preview)
+        val paragraph = PageParagraph.parse(current.paragraphJson)
+        val updated = current.copy(
+            galleryCardPreview = preview,
+            paragraphJson = if (paragraph.galleryPreviewColumn == null) current.paragraphJson
+            else PageParagraph.encode(paragraph.copy(galleryPreviewColumn = null))
+        )
+        _page.value = updated
+        viewModelScope.launch { pageRepository.updatePage(updated) }
+    }
+
+    /** La proprietà Image [columnId] come anteprima delle schede (dal 02/12/2026): vedi `PageParagraph.galleryPreviewColumn`. */
+    fun setGalleryImageColumn(columnId: String) {
+        val current = _page.value ?: return
+        val updated = current.copy(
+            galleryCardPreview = GalleryCardPreview.PAGE_COVER,
+            paragraphJson = PageParagraph.encode(PageParagraph.parse(current.paragraphJson).copy(galleryPreviewColumn = columnId))
+        )
         _page.value = updated
         viewModelScope.launch { pageRepository.updatePage(updated) }
     }

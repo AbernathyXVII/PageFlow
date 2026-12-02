@@ -503,4 +503,35 @@ class ButtonRunnerTest {
         assertNull(outcome.problems.firstOrNull())
         assertFalse(outcome.cancelled)
     }
+
+    // --- Un template delle righe del database (dal 02/12/2026) ---
+
+    @Test
+    fun aRowTemplateGivesItsValuesContentAndIconButNotOverTheButtonOnes() = runBlocking<Unit> {
+        val templateId = pages.createRowTemplate(tasks.id, "Giornata")
+        pages.setRowTemplateCell(templateId, status.id, "Da fare")
+        pages.setRowTemplateCell(templateId, count.id, "7")
+        db.pageDao().setIcon(templateId, "📒", null, null)
+        db.blockDao().insert(BlockEntity(pageId = templateId, textJson = """[{"text":"Mattina"}]""", orderIndex = 0))
+        val outcome = run(
+            button(
+                ButtonStep.AddPage(
+                    databaseId = tasks.id,
+                    title = "",
+                    templateId = templateId,
+                    edits = listOf(PropertyEdit(columnId = count.id, op = EditOp.SET, value = "1"))
+                )
+            ),
+            ButtonPlace(pageId = page.id)
+        )
+        assertEquals(1, outcome.createdRows)
+        val row = db.databaseDao().getRowsForPageOnce(tasks.id).maxBy { it.orderIndex }
+        // Il nome del template, perché il bottone non ne dà uno; il suo Status; il Count del bottone, non il 7.
+        assertEquals("Giornata", row.title)
+        assertEquals("Da fare", value(row.id, status))
+        assertEquals("1", value(row.id, count))
+        val rowPage = db.pageDao().getById(row.linkedPageId!!)!!
+        assertEquals("📒", rowPage.icon)
+        assertEquals(listOf("Mattina"), db.blockDao().getBlocksForPageOnce(rowPage.id).map { text(it) })
+    }
 }

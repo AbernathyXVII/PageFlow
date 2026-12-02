@@ -89,7 +89,13 @@ enum class BlockType {
      */
     COLUMN_LIST,
     /** Una colonna di `COLUMN_LIST`: le sue righe sono i suoi figli. */
-    COLUMN
+    COLUMN,
+    /**
+     * **Un widget dentro la pagina** (dal 02/12/2026, chiesto dall'utente: prima stavano solo nella barra
+     * laterale): `BlockAttrs.widget` dice quale. È un widget suo, non quello della barra laterale. Vedi
+     * `WidgetStore.addToPage`.
+     */
+    WIDGET
 }
 
 /**

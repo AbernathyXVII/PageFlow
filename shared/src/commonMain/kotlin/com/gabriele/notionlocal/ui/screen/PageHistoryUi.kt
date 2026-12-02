@@ -379,6 +379,7 @@ private fun linesOf(
         BlockType.CODE -> one("", kind = OutlineKind.CODE)
         BlockType.NOTIFICATION -> one("🔔")
         BlockType.BUTTON -> one("▢")
+        BlockType.WIDGET -> one("▦")
         BlockType.SYNCED, BlockType.COLUMN_LIST, BlockType.COLUMN -> emptyList()
         BlockType.PAGE_MENTION -> one("@")
         BlockType.DIVIDER -> one("", "", OutlineKind.DIVIDER)
