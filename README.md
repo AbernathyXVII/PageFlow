@@ -1126,6 +1126,16 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.31 — 02/12/2026 · 19:34 — Three clocks per row
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1457 tests passed, two of them again on their own)*
+
+- **[Change]** **[📱 Mobile · 💻 PC]** **At most three clocks per row** in
+  the time zones widget: where there is room they stand side by side, 12
+  points apart, three per row (six make two rows of three, one under the
+  other); where there is room for two or less, as before
+- **[Project]** `MAX_CLOCKS_PER_ROW` in `clocksPerRow`; `TimeZonesWideTest`
+  with two rows of three
+
 ### ✏️ v0.156.30 — 02/12/2026 · 19:11 — Time zones side by side where there is room
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1457 tests passed)*
 

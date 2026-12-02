@@ -545,7 +545,8 @@ private fun TimeZonesView(widget: TimeZonesWidget, now: Long) {
             )
             // **Gli orologi**: nella barra laterale, larga 300 punti, due per riga, a metà larghezza. Dove c'è più
             // posto (un widget in una pagina, dal 02/12/2026, chiesto dall'utente: "il più vicino possibile, non
-            // attaccati") quanti ne stanno in una riga, accostati a [CLOCK_GAP] l'uno dall'altro.
+            // attaccati") quanti ne stanno in una riga, al massimo tre ("me li metti tre per riga?"), accostati a
+            // [CLOCK_GAP] l'uno dall'altro.
             val perRow = clocksPerRow(space)
             if (perRow <= 2) {
                 widget.clocks.chunked(2).forEach { pair ->
@@ -614,8 +615,11 @@ private val LIST_COLUMN_MIN = 220.dp
 private val LIST_COLUMN_MAX = 320.dp
 private val LIST_GAP = 24.dp
 
-/** Quanti orologi in una riga larga [space]: almeno uno. Con due o meno restano a metà larghezza, come nella barra laterale. */
-internal fun clocksPerRow(space: Dp): Int = ((space + CLOCK_GAP) / (CLOCK_CELL + CLOCK_GAP)).toInt().coerceAtLeast(1)
+/** Quanti orologi in una riga larga [space]: da uno a [MAX_CLOCKS_PER_ROW]. Con due o meno restano a metà larghezza, come nella barra laterale. */
+internal fun clocksPerRow(space: Dp): Int = ((space + CLOCK_GAP) / (CLOCK_CELL + CLOCK_GAP)).toInt().coerceIn(1, MAX_CLOCKS_PER_ROW)
+
+/** Al massimo tre orologi per riga (dal 02/12/2026, chiesto dall'utente): sei fanno due righe da tre. */
+private const val MAX_CLOCKS_PER_ROW = 3
 
 /**
  * Un orologio: il nome della città sopra, e l'orologio — analogico, con
