@@ -31,7 +31,13 @@ data class WidgetsState(
      * **I widget che stanno in una pagina** (dal 02/12/2026), non nella barra laterale: sono in [widgets] come gli
      * altri (timer, sveglie e aggiornamenti funzionano uguali), ma la barra laterale non li mostra.
      */
-    val pageWidgetIds: Set<String> = emptySet()
+    val pageWidgetIds: Set<String> = emptySet(),
+    /**
+     * **"Hide widget local only"** (dal 02/12/2026, chiesto dall'utente): i blocchi widget delle pagine nascosti
+     * **solo su questo dispositivo**. Lo stato dei widget non si sincronizza, quindi l'altro dispositivo li vede ancora:
+     * lo stesso widget può stare in un punto sul PC e in un altro sul telefono. "Show all hidden widgets" li rimette.
+     */
+    val hiddenBlockIds: Set<String> = emptySet()
 ) {
     /** Quelli della barra laterale, nel loro ordine. */
     val sidebarWidgets: List<Widget> get() = if (pageWidgetIds.isEmpty()) widgets else widgets.filter { it.id !in pageWidgetIds }

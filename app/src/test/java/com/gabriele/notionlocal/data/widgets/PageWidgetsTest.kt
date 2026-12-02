@@ -83,4 +83,26 @@ class PageWidgetsTest {
         val order = sidebarIds()
         assertTrue(order.indexOf(second) == order.indexOf(first) - 1)
     }
+
+    /** "Hide widget local only" (dal 02/12/2026): il blocco sparisce solo qui, e "Show all hidden widgets" lo rimette. */
+    @Test
+    fun hidingABlockIsLocalAndShowAllBringsItBack() {
+        WidgetStore.hideBlockHere("blocco-1")
+        WidgetStore.hideBlockHere("blocco-2")
+        assertEquals(setOf("blocco-1", "blocco-2"), WidgetStore.state.hiddenBlockIds - before)
+        WidgetStore.showAllHiddenBlocks()
+        assertTrue(WidgetStore.state.hiddenBlockIds.isEmpty())
+    }
+
+    /** Ogni barra di Life progress si toglie (dal 02/12/2026), anche l'Anno, non solo le date dell'utente. */
+    @Test
+    fun anyLifeProgressBarCanBeRemoved() {
+        val widget = WidgetStore.addToPage(WidgetKind.LIFE_PROGRESS) as LifeProgressWidget
+        val year = widget.bars.first { it.kind == ProgressKind.YEAR }
+        WidgetStore.updateBar(widget.id, year.id) { it.copy(kind = ProgressKind.MONTH, name = "Mese mio") }
+        WidgetStore.removeBar(widget.id, widget.bars.first { it.kind == ProgressKind.DAY }.id)
+        val bars = (WidgetStore.state.widgets.first { it.id == widget.id } as LifeProgressWidget).bars
+        assertEquals(listOf(ProgressKind.MONTH, ProgressKind.MONTH, ProgressKind.WEEK), bars.map { it.kind })
+        assertEquals("Mese mio", bars.first().name)
+    }
 }

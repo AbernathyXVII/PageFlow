@@ -19,7 +19,8 @@ object WidgetStrings {
 
     val newWidget get() = t("New widget", "Nuovo widget", "Neues Widget", "Nouveau widget", "Nuevo widget", "新小组件", "새 위젯", "新しいウィジェット")
     val resizeWidget get() = t("Resize the widget", "Ridimensiona il widget", "Widget-Größe ändern", "Redimensionner le widget", "Cambiar el tamaño del widget", "调整小组件大小", "위젯 크기 조절", "ウィジェットのサイズを変更")
-    val copyFromSidebar get() = t("Copy from the sidebar", "Copia dalla barra laterale", "Aus der Seitenleiste kopieren", "Copier depuis la barre latérale", "Copiar de la barra lateral", "从侧边栏复制", "사이드바에서 복사", "サイドバーからコピー")
+    // Dal 02/12/2026 la barra laterale non ha più widget: quelli che c'erano si copiano da qui.
+    val copyFromSidebar get() = t("Copy from the old sidebar", "Copia dalla vecchia barra laterale", "Aus der alten Seitenleiste kopieren", "Copier depuis l'ancienne barre latérale", "Copiar de la antigua barra lateral", "从旧侧边栏复制", "이전 사이드바에서 복사", "以前のサイドバーからコピー")
     val widgetElsewhere get() = t(
         "This widget was made on another device: here it can't be read.",
         "Questo widget è nato su un altro dispositivo: qui non si può leggere.",
@@ -299,7 +300,16 @@ object WidgetStrings {
     val month get() = t("Month", "Mese", "Monat", "Mois", "Mes", "月", "월", "月")
     val week get() = t("Week", "Settimana", "Woche", "Semaine", "Semana", "周", "주", "週")
     val dayOfToday get() = t("Day", "Giorno", "Tag", "Jour", "Día", "日", "일", "日")
-    val addDate get() = t("Add a date", "Aggiungi una data", "Datum hinzufügen", "Ajouter une date", "Añadir una fecha", "添加日期", "날짜 추가", "日付を追加")
+    val hideHere get() = t("Hide widget local only", "Nascondi il widget solo qui", "Widget nur hier ausblenden", "Masquer le widget ici seulement", "Ocultar el widget solo aquí", "仅在此设备隐藏小组件", "이 기기에서만 위젯 숨기기", "この端末だけでウィジェットを隠す")
+    val showAllHidden get() = t("Show all hidden widgets", "Mostra tutti i widget nascosti", "Alle ausgeblendeten Widgets zeigen", "Afficher tous les widgets masqués", "Mostrar todos los widgets ocultos", "显示所有隐藏的小组件", "숨긴 위젯 모두 표시", "隠したウィジェットをすべて表示")
+    fun hiddenHere(n: Int) = if (n == 0) {
+        t("None hidden on this device", "Nessuno nascosto su questo dispositivo", "Keines auf diesem Gerät ausgeblendet", "Aucun masqué sur cet appareil", "Ninguno oculto en este dispositivo", "此设备上没有隐藏的", "이 기기에서 숨긴 위젯 없음", "この端末で隠したものはありません")
+    } else {
+        t("$n hidden on this device", "$n nascosti su questo dispositivo", "$n auf diesem Gerät ausgeblendet", "$n masqués sur cet appareil", "$n ocultos en este dispositivo", "此设备上隐藏了 $n 个", "이 기기에서 ${n}개 숨김", "この端末で ${n} 個を非表示")
+    }
+    val addDate get() = t("Add a bar", "Aggiungi una barra", "Balken hinzufügen", "Ajouter une barre", "Añadir una barra", "添加进度条", "막대 추가", "バーを追加")
+    /** La scelta "le date dell'utente" fra Anno, Mese, Settimana e Giorno nel dialogo delle barre. */
+    val dates get() = t("Dates", "Date", "Daten", "Dates", "Fechas", "日期", "날짜", "日付")
     val editDate get() = t("Edit", "Modifica", "Bearbeiten", "Modifier", "Editar", "编辑", "편집", "編集")
     val name get() = t("Name", "Nome", "Name", "Nom", "Nombre", "名称", "이름", "名前")
     val from get() = t("From", "Da", "Von", "Du", "Desde", "从", "시작", "開始")

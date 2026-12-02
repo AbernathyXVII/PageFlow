@@ -73,6 +73,8 @@ fun WidgetBlockContent(
 ) {
     val ref = block.attrs.widget
     LaunchedEffect(ref) { ref?.let { WidgetStore.ensure(it) } }
+    // Nascosto con "Hide widget local only": qui non c'è, sull'altro dispositivo sì.
+    if (block.id in WidgetStore.state.hiddenBlockIds) return
     val widget = ref?.let { r -> WidgetStore.state.widgets.find { it.id == r.id } }
     val now by rememberNow(widget != null)
     val density = LocalDensity.current
@@ -92,7 +94,10 @@ fun WidgetBlockContent(
         val hovered by hover.collectIsHoveredAsState()
         Box(modifier = Modifier.width(with(density) { width.toDp() }).hoverable(hover)) {
             if (widget != null) {
-                WidgetCard(widget = widget, index = 0, count = 1, now = now, active = true, inPage = true)
+                WidgetCard(
+                    widget = widget, index = 0, count = 1, now = now, active = true, inPage = true,
+                    onHideHere = { WidgetStore.hideBlockHere(block.id) }
+                )
             } else {
                 Text(
                     WidgetStrings.widgetElsewhere,

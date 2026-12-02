@@ -1126,6 +1126,32 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.33 — 02/12/2026 · 22:55 — Widgets only in pages, hidden only here
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1459 tests passed)*
+
+- **[Change]** **[📱 Mobile · 💻 PC]** **The notebooks right under the
+  Workspace** in the sidebar, with a divider below them; before they came
+  after Recents
+- **[Removed]** **[📱 Mobile · 💻 PC]** **No more widgets in the sidebar**:
+  they go in pages, with "/widget". The ones that were there are still
+  saved and can still be copied into a page from the "/widget" list ("Copy
+  from the old sidebar"); the widgets already in pages stay as they are
+- **[Change]** **[📱 Mobile · 💻 PC]** **Every Life progress bar can be
+  edited or removed**, also Year, Month, Week and Day (before only the
+  user's dates). Holding a bar (or right-clicking it), Edit opens the bar
+  with its period to choose (Year, Month, Week, Day or Dates) and a name;
+  a period without a name is called like the period. "Add a bar" adds any
+  of them, so a removed Year can come back
+- **[Change]** **[📱 Mobile · 💻 PC]** **"Hide widget local only"**
+  in the "…" menu of a widget in a page: the widget disappears **only on
+  this device** and stays on the other one, so the same widget can be in
+  one place on the PC and in another on the phone. **"Show all hidden
+  widgets"** in Settings brings back all those hidden on this device
+- **[Project]** `WidgetsState.hiddenBlockIds` (the widget state is per
+  device and is not synced); `WidgetStore.hideBlockHere` and
+  `showAllHiddenBlocks`; `removeBar` no longer keeps the built-in bars;
+  `PageWidgetsTest` checks hiding and removing a Year bar
+
 ### ✏️ v0.156.32 — 02/12/2026 · 20:01 — The same space around the clocks
 *(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1457 tests passed)*
 
