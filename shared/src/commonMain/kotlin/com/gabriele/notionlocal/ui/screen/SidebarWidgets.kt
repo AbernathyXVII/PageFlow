@@ -196,15 +196,17 @@ fun WidgetsSection(active: Boolean) {
         return
     }
 
-    state.widgets.forEachIndexed { index, widget ->
-        WidgetCard(widget = widget, index = index, count = state.widgets.size, now = now, active = active)
+    // Quelli delle pagine no (dal 02/12/2026): stanno nel loro blocco, vedi `WidgetBlockContent`.
+    val shown = state.sidebarWidgets
+    shown.forEachIndexed { index, widget ->
+        WidgetCard(widget = widget, index = index, count = shown.size, now = now, active = active)
     }
     AddWidgetButton()
 }
 
 /** L'ora di adesso, rinfrescata allo scoccare di ogni secondo finché `active`. */
 @Composable
-private fun rememberNow(active: Boolean) = produceState(System.currentTimeMillis(), active) {
+internal fun rememberNow(active: Boolean) = produceState(System.currentTimeMillis(), active) {
     value = System.currentTimeMillis()
     while (active) {
         delay(1_000 - System.currentTimeMillis() % 1_000 + 5)
@@ -239,7 +241,15 @@ fun rememberTimerNow(endsAt: Long?, active: Boolean) =
 // --- La cornice di ogni widget ---
 
 @Composable
-private fun WidgetCard(widget: Widget, index: Int, count: Int, now: Long, active: Boolean) {
+internal fun WidgetCard(
+    widget: Widget,
+    index: Int,
+    count: Int,
+    now: Long,
+    active: Boolean,
+    /** Dentro una pagina (dal 02/12/2026): senza "Move up/down" né "Remove", che lì fa il menu del blocco. */
+    inPage: Boolean = false
+) {
     var menuOpen by remember(widget.id) { mutableStateOf(false) }
     var confirmRemove by remember(widget.id) { mutableStateOf(false) }
     var renaming by remember(widget.id) { mutableStateOf(false) }
@@ -255,7 +265,7 @@ private fun WidgetCard(widget: Widget, index: Int, count: Int, now: Long, active
     var countdownAdding by remember(widget.id) { mutableStateOf(false) }
     Column(
         modifier = Modifier
-            .padding(horizontal = 12.dp, vertical = 5.dp)
+            .padding(horizontal = if (inPage) 0.dp else 12.dp, vertical = 5.dp)
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(DarkSurface)
@@ -291,16 +301,18 @@ private fun WidgetCard(widget: Widget, index: Int, count: Int, now: Long, active
                     )
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(
-                        text = { Text(WidgetStrings.moveUp) },
-                        enabled = index > 0,
-                        onClick = { menuOpen = false; WidgetStore.move(widget.id, -1) }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(WidgetStrings.moveDown) },
-                        enabled = index < count - 1,
-                        onClick = { menuOpen = false; WidgetStore.move(widget.id, +1) }
-                    )
+                    if (!inPage) {
+                        DropdownMenuItem(
+                            text = { Text(WidgetStrings.moveUp) },
+                            enabled = index > 0,
+                            onClick = { menuOpen = false; WidgetStore.move(widget.id, -1) }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(WidgetStrings.moveDown) },
+                            enabled = index < count - 1,
+                            onClick = { menuOpen = false; WidgetStore.move(widget.id, +1) }
+                        )
+                    }
                     if (widget is CounterWidget) {
                         DropdownMenuItem(
                             text = { Text(WidgetStrings.rename) },
@@ -361,7 +373,7 @@ private fun WidgetCard(widget: Widget, index: Int, count: Int, now: Long, active
                             onClick = { menuOpen = false; WidgetStore.setProgressDecimals(widget.id, !widget.decimals) }
                         )
                     }
-                    DropdownMenuItem(
+                    if (!inPage) DropdownMenuItem(
                         text = { Text(WidgetStrings.remove, color = MaterialTheme.colorScheme.error) },
                         onClick = { menuOpen = false; confirmRemove = true }
                     )
@@ -435,7 +447,7 @@ private fun WidgetCard(widget: Widget, index: Int, count: Int, now: Long, active
     }
 }
 
-private fun Widget.kind(): WidgetKind = when (this) {
+internal fun Widget.kind(): WidgetKind = when (this) {
     is TimeZonesWidget -> WidgetKind.TIME_ZONES
     is LifeProgressWidget -> WidgetKind.LIFE_PROGRESS
     is CounterWidget -> WidgetKind.COUNTER

@@ -115,6 +115,8 @@ data class BlockAttrs(
      * una copia cambiano quelle del bottone vero, quindi di tutte.
      */
     val buttonLink: String? = null,
+    /** **Il widget del blocco** (dal 02/12/2026, `BlockType.WIDGET`): vedi `WidgetRef`. */
+    val widget: com.gabriele.notionlocal.data.widgets.WidgetRef? = null,
     /**
      * **Il gruppo di un blocco sincronizzato** (dal 03/11/2026): le copie con
      * lo stesso id hanno le stesse righe, in qualunque pagina stiano.

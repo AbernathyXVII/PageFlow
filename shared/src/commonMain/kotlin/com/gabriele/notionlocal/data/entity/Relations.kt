@@ -1,5 +1,7 @@
 package com.gabriele.notionlocal.data.entity
 
+import com.gabriele.notionlocal.data.formula.FormulaEngine
+import com.gabriele.notionlocal.data.formula.FormulaValue
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -97,11 +99,15 @@ fun rollupCalcsFor(type: ColumnType?): List<RollupCalc> {
         RollupCalc.COUNT_EMPTY, RollupCalc.COUNT_NOT_EMPTY,
         RollupCalc.PERCENT_EMPTY, RollupCalc.PERCENT_NOT_EMPTY
     )
+    val numbers = listOf(
+        RollupCalc.SUM, RollupCalc.AVERAGE, RollupCalc.MEDIAN,
+        RollupCalc.MIN, RollupCalc.MAX, RollupCalc.RANGE
+    )
+    val dates = listOf(RollupCalc.EARLIEST_DATE, RollupCalc.LATEST_DATE, RollupCalc.DATE_RANGE)
     return when (type) {
-        ColumnType.NUMBER -> common + listOf(
-            RollupCalc.SUM, RollupCalc.AVERAGE, RollupCalc.MEDIAN,
-            RollupCalc.MIN, RollupCalc.MAX, RollupCalc.RANGE
-        )
+        ColumnType.NUMBER -> common + numbers
+        // **Una formula** (dal 02/12/2026, chiesto dall'utente: la media del Punteggio del diario): i suoi numeri e le sue date.
+        ColumnType.FORMULA -> common + numbers + dates
         ColumnType.DATE, ColumnType.CREATED_TIME, ColumnType.LAST_EDITED_TIME ->
             common + listOf(RollupCalc.EARLIEST_DATE, RollupCalc.LATEST_DATE, RollupCalc.DATE_RANGE)
         ColumnType.CHECKBOX -> listOf(
@@ -214,11 +220,21 @@ fun computeRollup(
     related ?: return RollupValue.EMPTY
     val rows = relationIds(relationValue).mapNotNull { related.rowsById[it] }
     val column = related.columns.find { it.id == config.property }
+    // **Una formula** (dal 02/12/2026): non è fra le celle salvate, si calcola qui per le righe collegate.
+    // shortcut: senza i Rollup e le Relation del database collegato, quindi una formula che li legge qui resta vuota.
+    val formulaValues: Map<String, FormulaValue> =
+        if (column?.type != ColumnType.FORMULA || rows.isEmpty()) emptyMap()
+        else FormulaEngine.computeAll(
+            related.columns, rows, related.cells, emptyMap(), emptyMap(), setOf(FormulaEngine.NAME),
+            System.currentTimeMillis(), zone, format
+        ).entries.filter { it.key.second == column.id }.associate { it.key.first to it.value }
     // Quello che c'è in ogni riga collegata, già leggibile: una riga può
     // dare più valori (i tag, le righe di un'altra Relation).
     val readable: List<List<String>> = rows.map { row ->
         when {
             config.property == SORT_BY_NAME || column == null -> listOf(row.title)
+            column.type == ColumnType.FORMULA ->
+                listOfNotNull(formulaValues[row.id]?.let { FormulaEngine.display(it, format) }?.takeIf { it.isNotEmpty() })
             column.type == ColumnType.RELATION -> {
                 val next = column.relationConfig()?.let { hop(it.database) }
                 relationIds(related.cells[row.id to column.id]).mapNotNull { id -> next?.rowsById?.get(id)?.title }
@@ -241,11 +257,15 @@ fun computeRollup(
         return RollupValue(format.number(Math.round(p * 10) / 10.0) + "%", p)
     }
     val numbers: List<Double> by lazy {
-        if (column?.type != ColumnType.NUMBER) emptyList()
-        else rows.mapNotNull { related.cells[it.id to column.id]?.toDoubleOrNull() }
+        when (column?.type) {
+            ColumnType.NUMBER -> rows.mapNotNull { related.cells[it.id to column.id]?.toDoubleOrNull() }
+            ColumnType.FORMULA -> rows.mapNotNull { (formulaValues[it.id] as? FormulaValue.Num)?.value }
+            else -> emptyList()
+        }
     }
     val dates: List<Long> by lazy {
         when (column?.type) {
+            ColumnType.FORMULA -> rows.mapNotNull { (formulaValues[it.id] as? FormulaValue.Date)?.millis }
             ColumnType.DATE -> rows.mapNotNull { row ->
                 related.cells[row.id to column.id]?.substringBefore(MULTI_VALUE_SEPARATOR)?.toLongOrNull()
             }

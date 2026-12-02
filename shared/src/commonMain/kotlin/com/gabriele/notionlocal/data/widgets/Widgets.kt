@@ -26,8 +26,24 @@ import java.util.UUID
 data class WidgetsState(
     /** La sezione dei widget chiusa col suo interruttore: resta chiusa anche riaprendo l'app. */
     val hidden: Boolean = false,
-    val widgets: List<Widget> = emptyList()
-)
+    val widgets: List<Widget> = emptyList(),
+    /**
+     * **I widget che stanno in una pagina** (dal 02/12/2026), non nella barra laterale: sono in [widgets] come gli
+     * altri (timer, sveglie e aggiornamenti funzionano uguali), ma la barra laterale non li mostra.
+     */
+    val pageWidgetIds: Set<String> = emptySet()
+) {
+    /** Quelli della barra laterale, nel loro ordine. */
+    val sidebarWidgets: List<Widget> get() = if (pageWidgetIds.isEmpty()) widgets else widgets.filter { it.id !in pageWidgetIds }
+}
+
+/**
+ * **Il widget di un blocco** (dal 02/12/2026): il suo id e, in [snapshot], com'era fatto quando il blocco è nato
+ * (il JSON del widget). I widget non si sincronizzano — ognuno vive nelle impostazioni del suo dispositivo — e
+ * così l'altro dispositivo, trovando il blocco, se lo crea uguale; da lì in poi ognuno ha il suo.
+ */
+@Serializable
+data class WidgetRef(val id: String, val snapshot: String? = null)
 
 fun newWidgetId(): String = UUID.randomUUID().toString()
 
@@ -521,4 +537,18 @@ fun gmtLabel(zone: ZoneId, now: Instant): String {
 fun selectableZoneIds(): List<String> {
     val regions = setOf("Africa", "America", "Antarctica", "Arctic", "Asia", "Atlantic", "Australia", "Europe", "Indian", "Pacific")
     return ZoneId.getAvailableZoneIds().filter { it.substringBefore('/') in regions && it.contains('/') }
+}
+
+/** Lo stesso widget con un altro id: la copia di quello della barra laterale per una pagina (dal 02/12/2026). */
+fun Widget.withId(id: String): Widget = when (this) {
+    is TimeZonesWidget -> copy(id = id)
+    is LifeProgressWidget -> copy(id = id)
+    is CounterWidget -> copy(id = id)
+    is PomodoroWidget -> copy(id = id)
+    is StopwatchWidget -> copy(id = id)
+    is TimerWidget -> copy(id = id)
+    is WeatherWidget -> copy(id = id)
+    is SportsWidget -> copy(id = id)
+    is StocksWidget -> copy(id = id)
+    is CountdownWidget -> copy(id = id)
 }

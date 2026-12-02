@@ -111,6 +111,8 @@ private fun blockMarkdown(
         BlockType.BUTTON -> page.buttons[block.id]?.let(::buttonMarkdown)
         // Cornici: le loro righe si esportano al loro posto (vedi `exportLines`).
         BlockType.SYNCED, BlockType.COLUMN_LIST, BlockType.COLUMN -> null
+        // Un widget è vivo (l'ora, il meteo…): nel testo non c'è (dal 02/12/2026).
+        BlockType.WIDGET -> null
         BlockType.DIVIDER -> "---"
         BlockType.PAGE_LINK, BlockType.PAGE_MENTION -> {
             val id = if (block.type == BlockType.PAGE_MENTION) block.attrs.pageId ?: block.linkedPageId else block.linkedPageId

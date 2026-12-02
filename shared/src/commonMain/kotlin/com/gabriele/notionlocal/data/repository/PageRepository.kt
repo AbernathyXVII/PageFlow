@@ -224,8 +224,13 @@ class PageRepository(private val db: AppDatabase) {
         copyImage: suspend (String) -> String?
     ): Boolean {
         if (templateId == pageId) return false
-        pageDao.getById(templateId) ?: return false
+        val template = pageDao.getById(templateId) ?: return false
         return db.withTransaction {
+            // **L'icona del template** (dal 02/12/2026, chiesto dall'utente) va alla pagina che non ne ha una sua.
+            val target = pageDao.getById(pageId)
+            if (target != null && template.hasOwnIcon() && !target.hasOwnIcon()) {
+                pageDao.setIcon(pageId, template.icon, template.iconImage?.let { copyImage(it) }, template.iconSymbol)
+            }
             val existing = blockDao.getBlocksForPageOnce(pageId)
             val startAt = if (onlyEmptyLines(existing)) {
                 existing.forEach { blockDao.delete(it) }
@@ -4069,3 +4074,6 @@ class PageRepository(private val db: AppDatabase) {
         }
     }
 }
+
+/** Un'icona scelta: un'emoji che non sia il 📄 di riserva, un'immagine o un'icona di Material (dal 02/12/2026). */
+fun PageEntity.hasOwnIcon(): Boolean = iconImage != null || iconSymbol != null || (icon.isNotBlank() && icon != "📄")

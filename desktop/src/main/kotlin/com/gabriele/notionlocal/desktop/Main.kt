@@ -1,5 +1,6 @@
 package com.gabriele.notionlocal.desktop
 
+import com.gabriele.notionlocal.data.automations.DesktopAutomations
 import com.gabriele.notionlocal.ui.navigation.Shortcuts
 import com.gabriele.notionlocal.ui.navigation.PcWindowActions
 import com.gabriele.notionlocal.ui.navigation.PcTabs
@@ -75,6 +76,8 @@ fun main() {
     AppLock.init(context)
     // I promemoria delle pagine ("/notification", le date con la notifica), come `NoteAlarms` sul telefono.
     DesktopReminders.init(context)
+    // Le automazioni dei database, anche quelle a orario (dal 02/12/2026, vedi `DesktopAutomations`).
+    DesktopAutomations.init(context)
     // I backup: quello di ogni giorno e il promemoria per caricarne uno (vedi `Backups`).
     Backups.init(context)
     Backups.startDailyTasks()

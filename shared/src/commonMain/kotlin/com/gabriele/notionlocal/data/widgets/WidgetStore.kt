@@ -140,7 +140,11 @@ object WidgetStore {
      * (il prossimo Natale, dalla barra laterale), se c'è.
      */
     fun add(kind: WidgetKind, firstCountdown: CountdownEntry? = null) = update { s ->
-        val widget: Widget = when (kind) {
+        s.copy(widgets = s.widgets + newWidget(kind, firstCountdown))
+    }
+
+    private fun newWidget(kind: WidgetKind, firstCountdown: CountdownEntry? = null): Widget =
+        when (kind) {
             WidgetKind.TIME_ZONES -> TimeZonesWidget(clocks = listOf(ClockSetting(zoneId = AppSettings.timeZoneId)))
             WidgetKind.LIFE_PROGRESS -> LifeProgressWidget()
             WidgetKind.COUNTER -> CounterWidget()
@@ -152,18 +156,44 @@ object WidgetStore {
             WidgetKind.STOCKS -> StocksWidget()
             WidgetKind.COUNTDOWN -> CountdownWidget(countdowns = listOfNotNull(firstCountdown))
         }
-        s.copy(widgets = s.widgets + widget)
+
+    // --- **I widget delle pagine** (dal 02/12/2026, vedi `WidgetsState.pageWidgetIds` e `BlockType.WIDGET`) ---
+
+    /** Un widget nuovo per una pagina: [kind] da zero, o la copia di quello della barra laterale [copyOf]. */
+    fun addToPage(kind: WidgetKind, copyOf: String? = null): Widget {
+        val source = copyOf?.let { id -> stateHolder.value.widgets.find { it.id == id } }
+        val widget = source?.withId(newWidgetId()) ?: newWidget(kind)
+        update { s -> s.copy(widgets = s.widgets + widget, pageWidgetIds = s.pageWidgetIds + widget.id) }
+        return widget
     }
 
-    fun remove(id: String) = update { s -> s.copy(widgets = s.widgets.filterNot { it.id == id }) }
+    /** Il JSON di [widget], per il blocco (vedi `WidgetRef.snapshot`). */
+    fun snapshotOf(widget: Widget): String = json.encodeToString(Widget.serializer(), widget)
+
+    /** Il widget [ref] di un blocco arrivato da un altro dispositivo: se qui non c'è, nasce da com'era fatto là. */
+    fun ensure(ref: WidgetRef) {
+        if (stateHolder.value.widgets.any { it.id == ref.id }) return
+        val widget = ref.snapshot?.let { runCatching { json.decodeFromString(Widget.serializer(), it) }.getOrNull() }
+            ?.takeIf { it.id == ref.id } ?: return
+        update { s ->
+            if (s.widgets.any { it.id == ref.id }) s
+            else s.copy(widgets = s.widgets + widget, pageWidgetIds = s.pageWidgetIds + widget.id)
+        }
+    }
+
+    fun remove(id: String) = update { s -> s.copy(widgets = s.widgets.filterNot { it.id == id }, pageWidgetIds = s.pageWidgetIds - id) }
 
     /** Su (-1) o giù (+1) di un posto. */
     fun move(id: String, delta: Int) = update { s ->
+        // Fra quelli della barra laterale: quelli delle pagine non contano (dal 02/12/2026).
+        val shown = s.sidebarWidgets
+        val at = shown.indexOfFirst { it.id == id }
+        val other = shown.getOrNull(at + delta)
+        if (at < 0 || other == null) return@update s
         val list = s.widgets.toMutableList()
         val from = list.indexOfFirst { it.id == id }
-        val to = from + delta
-        if (from < 0 || to !in list.indices) return@update s
-        list.add(to, list.removeAt(from))
+        val to = list.indexOfFirst { it.id == other.id }
+        list[from] = list[to].also { list[to] = list[from] }
         s.copy(widgets = list)
     }
 

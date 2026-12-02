@@ -3725,6 +3725,7 @@ class PageEditorViewModel(
             type != BlockType.DATABASE_LINK &&
             type != BlockType.PAGE_MENTION &&
             type != BlockType.BUTTON &&
+            type != BlockType.WIDGET &&
             type !in MEDIA_TYPES
 
     /**
@@ -5208,6 +5209,17 @@ class PageEditorViewModel(
                 blocksDb.setTypeAndAttrs(block.id, BlockType.BUTTON, BlockAttrs(button = ButtonConfig(name = clean)))
             }
             _buttonEditRequest.value = block.id
+        }
+    }
+
+    /** **"Widget"** (dal 02/12/2026): la riga diventa il blocco del [widget] appena scelto (vedi `WidgetBlock.kt`). */
+    fun convertToWidget(block: BlockEntity, widget: com.gabriele.notionlocal.data.widgets.Widget) {
+        snapshotForStructuralChange()
+        viewModelScope.launch {
+            structuralEdits.withLock {
+                val ref = com.gabriele.notionlocal.data.widgets.WidgetRef(widget.id, com.gabriele.notionlocal.data.widgets.WidgetStore.snapshotOf(widget))
+                blocksDb.setTypeAndAttrs(block.id, BlockType.WIDGET, BlockAttrs(widget = ref))
+            }
         }
     }
 

@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.filled.ArrowRight
 import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.filled.Description
@@ -408,6 +409,8 @@ sealed class SlashAction {
     object LinkButton : SlashAction()
     /** "Synced block": righe uguali in più pagine (dal 03/11/2026, vedi `data/sync/SyncedBlocks.kt`). */
     object Synced : SlashAction()
+    /** "Widget": un widget dentro la pagina (dal 02/12/2026); prima si sceglie quale (vedi `WidgetPickerSheet`). */
+    object Widget : SlashAction()
     /** "Create two/three/four columns": [count] colonne affiancate, solo sul PC (dal 12/11/2026, vedi `PageRepository.makeColumns`). */
     data class Columns(val count: Int) : SlashAction()
     /** "Record audio": un blocco audio che registra subito (dal 03/11/2026, vedi `AudioRecorder`). */
@@ -470,6 +473,8 @@ val SLASH_ENTRIES: List<SlashEntry> = listOf(
     SlashEntry("Button", SlashCategory.BASIC, SlashAction.Button, Icons.Filled.TouchApp),
     SlashEntry("Link to button", SlashCategory.BASIC, SlashAction.LinkButton, Icons.Filled.Link),
     SlashEntry("Synced block", SlashCategory.BASIC, SlashAction.Synced, Icons.Filled.Sync),
+    // I widget anche nelle pagine (dal 02/12/2026, chiesto dall'utente): vedi `WidgetBlock.kt`.
+    SlashEntry("Widget", SlashCategory.BASIC, SlashAction.Widget, Icons.Filled.Widgets),
     // Le colonne affiancate (dal 12/11/2026, chieste dall'utente): solo sul PC, vedi `slashEntries`.
     SlashEntry("Create two columns", SlashCategory.BASIC, SlashAction.Columns(2), Icons.Filled.ViewColumn),
     SlashEntry("Create three columns", SlashCategory.BASIC, SlashAction.Columns(3), Icons.Filled.ViewColumn),

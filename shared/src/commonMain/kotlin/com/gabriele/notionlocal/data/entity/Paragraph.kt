@@ -135,6 +135,18 @@ data class PageParagraph(
     /** Sul database: il template che prende ogni riga nuova ("Set as default"), o null. */
     val defaultRowTemplate: String? = null,
     /**
+     * **Una proprietà Image come anteprima delle schede della galleria** (dal 02/12/2026, chiesto dall'utente, come
+     * "Files & media" su Notion): l'id della colonna. Con lei `galleryCardPreview` vale "copertina", così una
+     * versione vecchia mostra la copertina. Null: quello che dice `galleryCardPreview`.
+     */
+    val galleryPreviewColumn: String? = null,
+    /**
+     * **L'ordine delle viste** (dal 02/12/2026, chiesto dall'utente: sul telefono non si potevano riordinare), sul
+     * database: gli id delle viste, compreso il suo. Null, o una vista che non c'è: quella di partenza e poi le
+     * altre come sono nate. Vedi [inViewOrder].
+     */
+    val viewOrder: List<String>? = null,
+    /**
      * **La copertina sul PC** (dal 13/11/2026, chiesto dall'utente: le
      * modifiche fatte sul PC non devono cambiarla sul telefono): l'altezza in
      * dp, scelta trascinandone il bordo di sotto, e ingrandimento e
@@ -249,3 +261,10 @@ const val SPACING_KEY_PREFIX = "space:"
 /** La pagina principale di un Workspace: quella di sempre o una creata dopo (vedi `PageParagraph.workspace`). */
 val PageEntity.isWorkspaceRoot: Boolean
     get() = id == PageEntity.ROOT_PAGE_ID || PageParagraph.parse(paragraphJson).workspace == true
+
+/** Le viste nell'ordine scelto ([order], vedi `PageParagraph.viewOrder`); quelle che non ci sono restano in fondo, come erano. */
+fun <T> List<T>.inViewOrder(order: List<String>?, id: (T) -> String): List<T> {
+    if (order.isNullOrEmpty()) return this
+    val place = order.withIndex().associate { it.value to it.index }
+    return withIndex().sortedWith(compareBy({ place[id(it.value)] ?: Int.MAX_VALUE }, { it.index })).map { it.value }
+}

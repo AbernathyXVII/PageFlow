@@ -1,5 +1,7 @@
 package com.gabriele.notionlocal.ui.screen
 
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -65,6 +67,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gabriele.notionlocal.data.entity.DatabaseLayout
 import com.gabriele.notionlocal.data.entity.PageParagraph
+import com.gabriele.notionlocal.data.entity.inViewOrder
 import androidx.compose.runtime.compositionLocalOf
 import com.gabriele.notionlocal.data.entity.PageEntity
 import com.gabriele.notionlocal.data.repository.PageRepository
@@ -121,8 +124,8 @@ fun PageEntity.viewDisplayName(): String =
 /** La vista di partenza (il database) e poi le altre, nell'ordine in cui sono nate. */
 fun databaseViews(host: PageEntity, extra: List<PageEntity>): List<DatabaseView> {
     val own = host.sourceDatabaseId ?: host.id
-    return listOf(host.toView(removable = false, deletable = extra.any { it.sourceDatabaseId == own })) +
-        extra.map { it.toView(removable = true) }
+    return (listOf(host.toView(removable = false, deletable = extra.any { it.sourceDatabaseId == own })) +
+        extra.map { it.toView(removable = true) }).inViewOrder(PageParagraph.parse(host.paragraphJson).viewOrder) { it.id }
 }
 
 private fun PageEntity.toView(removable: Boolean, deletable: Boolean = true) =
@@ -252,7 +255,9 @@ fun ViewsSheet(
     onRename: (DatabaseView) -> Unit,
     onDelete: (DatabaseView) -> Unit,
     onAdd: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    /** Su (-1) o giù (+1) di un posto (dal 02/12/2026). */
+    onMove: (DatabaseView, Int) -> Unit = { _, _ -> }
 ) {
     NoteBottomSheet(
         onDismissRequest = onDismiss,
@@ -284,7 +289,9 @@ fun ViewsSheet(
                         onPick = { onPick(view.id) },
                         onEdit = { onEdit(view) },
                         onRename = { onRename(view) },
-                        onDelete = { onDelete(view) }
+                        onDelete = { onDelete(view) },
+                        onMoveUp = if (index > 0) { { onMove(view, -1) } } else null,
+                        onMoveDown = if (index < views.lastIndex) { { onMove(view, +1) } } else null
                     )
                 }
             }
@@ -312,7 +319,9 @@ private fun ViewRow(
     onPick: () -> Unit,
     onEdit: () -> Unit,
     onRename: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onMoveUp: (() -> Unit)? = null,
+    onMoveDown: (() -> Unit)? = null
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     Row(
@@ -367,6 +376,25 @@ private fun ViewRow(
                     onClick = {
                         menuOpen = false
                         onRename()
+                    }
+                )
+                // **Spostarla** (dal 02/12/2026, chiesto dall'utente): l'ordine vale anche per le schede del PC.
+                DropdownMenuItem(
+                    text = { Text(EditorStrings.moveUp) },
+                    leadingIcon = { Icon(Icons.Filled.KeyboardArrowUp, contentDescription = null) },
+                    enabled = onMoveUp != null,
+                    onClick = {
+                        menuOpen = false
+                        onMoveUp?.invoke()
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text(EditorStrings.moveDown) },
+                    leadingIcon = { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null) },
+                    enabled = onMoveDown != null,
+                    onClick = {
+                        menuOpen = false
+                        onMoveDown?.invoke()
                     }
                 )
                 if (canDelete) {

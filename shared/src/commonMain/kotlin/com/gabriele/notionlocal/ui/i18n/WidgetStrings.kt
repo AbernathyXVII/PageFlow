@@ -14,6 +14,21 @@ object WidgetStrings {
     val hideWidgets get() = t("Hide widgets", "Nascondi i widget", "Widgets ausblenden", "Masquer les widgets", "Ocultar widgets", "隐藏小组件", "위젯 숨기기", "ウィジェットを隠す")
     val showWidgets get() = t("Show widgets", "Mostra i widget", "Widgets anzeigen", "Afficher les widgets", "Mostrar widgets", "显示小组件", "위젯 보기", "ウィジェットを表示")
     val addWidget get() = t("Add widget", "Aggiungi widget", "Widget hinzufügen", "Ajouter un widget", "Añadir widget", "添加小组件", "위젯 추가", "ウィジェットを追加")
+
+    // --- I widget nelle pagine (dal 02/12/2026), vedi `WidgetBlock.kt` ---
+
+    val newWidget get() = t("New widget", "Nuovo widget", "Neues Widget", "Nouveau widget", "Nuevo widget", "新小组件", "새 위젯", "新しいウィジェット")
+    val copyFromSidebar get() = t("Copy from the sidebar", "Copia dalla barra laterale", "Aus der Seitenleiste kopieren", "Copier depuis la barre latérale", "Copiar de la barra lateral", "从侧边栏复制", "사이드바에서 복사", "サイドバーからコピー")
+    val widgetElsewhere get() = t(
+        "This widget was made on another device: here it can't be read.",
+        "Questo widget è nato su un altro dispositivo: qui non si può leggere.",
+        "Dieses Widget wurde auf einem anderen Gerät erstellt und kann hier nicht gelesen werden.",
+        "Ce widget a été créé sur un autre appareil : il ne peut pas être lu ici.",
+        "Este widget se creó en otro dispositivo: aquí no se puede leer.",
+        "此小组件创建于另一台设备，这里无法读取。",
+        "이 위젯은 다른 기기에서 만들어져 여기서는 읽을 수 없습니다.",
+        "このウィジェットは別のデバイスで作成されたため、ここでは読み込めません。"
+    )
     val showDecimals get() = t("Show decimals", "Mostra i decimali", "Dezimalstellen zeigen", "Afficher les décimales", "Mostrar decimales", "显示小数", "소수점 표시", "小数を表示")
     val widgetOptions get() = t("Widget options", "Opzioni del widget", "Widget-Optionen", "Options du widget", "Opciones del widget", "小组件选项", "위젯 옵션", "ウィジェットのオプション")
     val moveUp get() = t("Move up", "Sposta su", "Nach oben", "Monter", "Subir", "上移", "위로 이동", "上へ移動")

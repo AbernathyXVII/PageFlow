@@ -1,5 +1,6 @@
 package com.gabriele.notionlocal.ui.screen
 
+import com.gabriele.notionlocal.data.entity.isChartValue
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -112,7 +113,7 @@ private fun ChartHeight.dp(): Dp = when (this) {
  */
 @Composable
 fun ChartLayout(state: DatabaseTableState, settings: ChartSettings) {
-    val valueColumn = settings.valueColumnId?.let { id -> state.columns.find { it.id == id && it.type == ColumnType.NUMBER } }
+    val valueColumn = settings.valueColumnId?.let { id -> state.columns.find { it.id == id && it.type.isChartValue } }
     val labels = ChartLabels(
         untitled = Strings.untitled,
         empty = ChartStrings.empty,
@@ -121,8 +122,8 @@ fun ChartLayout(state: DatabaseTableState, settings: ChartSettings) {
         day = { day -> Formats.date(day) }
     )
     val related = LocalRelated.current
-    val points = remember(state.rows, state.columns, state.cellValues, settings, AppSettings.zoneId, related) {
-        chartPoints(state.rows, state.columns, state.cellValues, settings, labels, AppSettings.zoneId, related)
+    val points = remember(state.rows, state.columns, state.cellValues, state.formulas, settings, AppSettings.zoneId, related) {
+        chartPoints(state.rows, state.columns, state.cellValues, settings, labels, AppSettings.zoneId, related, state.formulas)
     }
     val formatter = remember(valueColumn, settings.decimals, settings.aggregation) { ChartFormatter(valueColumn, settings) }
     val seriesName = valueColumn?.let { DbStrings.columnName(it.name) } ?: ChartStrings.count

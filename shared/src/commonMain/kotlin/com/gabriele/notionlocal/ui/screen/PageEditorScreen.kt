@@ -1815,6 +1815,8 @@ private fun PageEditorContent(
     var linkToPageFor by remember { mutableStateOf<BlockEntity?>(null) }
     // "Link to button": la riga per cui si sta scegliendo il bottone (dal 27/10/2026).
     var linkButtonFor by remember { mutableStateOf<BlockEntity?>(null) }
+    // "Widget": la riga per cui si sta scegliendo il widget (dal 02/12/2026).
+    var widgetFor by remember { mutableStateOf<BlockEntity?>(null) }
     var linkableDatabases by remember { mutableStateOf<List<PageRepository.LinkableDatabase>?>(null) }
     val askLinkedViewSource: (BlockEntity, Boolean) -> Unit = { block, keepText ->
         // La tastiera se ne va sotto la finestra comunque, e la riga che
@@ -1858,7 +1860,7 @@ private fun PageEditorContent(
             // Il testo della riga diventa la prima riga del blocco.
             SlashAction.Synced -> viewModel.makeSyncedBlock(block)
             // Non sono in "Turn into" (vedi `TurnIntoList`): il testo andrebbe perso.
-            is SlashAction.Media, SlashAction.LinkToPage, SlashAction.LinkButton, SlashAction.Record, SlashAction.Scan, is SlashAction.Columns,
+            is SlashAction.Media, SlashAction.LinkToPage, SlashAction.LinkButton, SlashAction.Record, SlashAction.Scan, is SlashAction.Columns, SlashAction.Widget,
             SlashAction.NotYet -> Unit
         }
     }
@@ -2580,6 +2582,11 @@ private fun PageEditorContent(
                     SlashAction.LinkButton -> {
                         focusManager.clearFocus()
                         linkButtonFor = block
+                    }
+                    // Prima si sceglie il widget (dal 02/12/2026): vedi `WidgetPickerSheet`.
+                    SlashAction.Widget -> {
+                        focusManager.clearFocus()
+                        widgetFor = block
                     }
                     // Il cursore va sulla prima riga dentro il blocco.
                     SlashAction.Synced -> viewModel.makeSyncedBlock(block)
@@ -4411,6 +4418,16 @@ private fun PageEditorContent(
 
     // La finestra delle azioni di un bottone (dal 27/10/2026): vedi `ButtonEditHost`.
     ButtonEditHost(viewModel)
+
+    widgetFor?.let { block ->
+        WidgetPickerSheet(
+            onDismiss = { widgetFor = null },
+            onPick = { widget ->
+                widgetFor = null
+                viewModel.convertToWidget(block, widget)
+            }
+        )
+    }
 
     linkButtonFor?.let { block ->
         LinkToButtonSheet(
@@ -7978,6 +7995,15 @@ private fun BlockRow(
             block = block,
             viewModel = viewModel,
             onOpenPage = { page -> if (page.isDatabase) onNavigateToDatabase(page.id) else onNavigateToPage(page.id) },
+            onLongPress = onOpenBlockMenu?.let { open -> { open(block.id) } },
+            modifier = Modifier.padding(start = PAGE_SIDE_PADDING + (depth * 20).dp, end = PAGE_SIDE_PADDING)
+        )
+        return
+    }
+
+    if (block.type == BlockType.WIDGET) {
+        WidgetBlockContent(
+            block = block,
             onLongPress = onOpenBlockMenu?.let { open -> { open(block.id) } },
             modifier = Modifier.padding(start = PAGE_SIDE_PADDING + (depth * 20).dp, end = PAGE_SIDE_PADDING)
         )
