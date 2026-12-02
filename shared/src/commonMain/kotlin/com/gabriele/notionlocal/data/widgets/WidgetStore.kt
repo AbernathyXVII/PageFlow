@@ -183,6 +183,12 @@ object WidgetStore {
 
     fun remove(id: String) = update { s -> s.copy(widgets = s.widgets.filterNot { it.id == id }, pageWidgetIds = s.pageWidgetIds - id) }
 
+    /** "Hide widget local only": il blocco [blockId] non si vede più qui (vedi `WidgetsState.hiddenBlockIds`). */
+    fun hideBlockHere(blockId: String) = update { s -> s.copy(hiddenBlockIds = s.hiddenBlockIds + blockId) }
+
+    /** "Show all hidden widgets", nelle impostazioni. */
+    fun showAllHiddenBlocks() = update { s -> s.copy(hiddenBlockIds = emptySet()) }
+
     /** Su (-1) o giù (+1) di un posto. */
     fun move(id: String, delta: Int) = update { s ->
         // Fra quelli della barra laterale: quelli delle pagine non contano (dal 02/12/2026).
@@ -321,7 +327,7 @@ object WidgetStore {
     }
 
     fun removeBar(widgetId: String, barId: String) = updateWidget<LifeProgressWidget>(widgetId) { w ->
-        w.copy(bars = w.bars.filterNot { it.id == barId && it.kind == ProgressKind.CUSTOM })
+        w.copy(bars = w.bars.filterNot { it.id == barId })
     }
 
     // --- Contatore ---
