@@ -1126,6 +1126,19 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.30 — 02/12/2026 · 19:11 — Time zones side by side where there is room
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1457 tests passed)*
+
+- **[Change]** **[📱 Mobile · 💻 PC]** **The time zones side by side where
+  there is room**: in a wide widget (one in a page) the clocks stand in a
+  row as many as fit, 12 points apart, instead of two per row at half the
+  width; the list of zones goes in two columns, the first half on the left
+  and the rest on the right, so it still reads from west to east. Where
+  there is no room (the sidebar, the phone) it stays as before
+- **[Project]** `TimeZonesView`: `clocksPerRow`, `CLOCK_CELL`/`CLOCK_GAP`,
+  `LIST_COLUMN_MIN`/`MAX`; test `TimeZonesWideTest` (with a picture in
+  `app/build/widget-screenshots/time-zones-wide.png`)
+
 ### ✏️ v0.156.29 — 02/12/2026 · 18:23 — Widgets in pages can be resized
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1456 tests passed, two of them again on their own)*
 
