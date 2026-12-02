@@ -544,9 +544,11 @@ private fun TimeZonesView(widget: TimeZonesWidget, now: Long) {
                 modifier = modifier
             )
             // **Gli orologi**: nella barra laterale, larga 300 punti, due per riga, a metà larghezza. Dove c'è più
-            // posto (un widget in una pagina, dal 02/12/2026, chiesto dall'utente: "il più vicino possibile, non
-            // attaccati") quanti ne stanno in una riga, al massimo tre ("me li metti tre per riga?"), accostati a
-            // [CLOCK_GAP] l'uno dall'altro.
+            // posto (un widget in una pagina, dal 02/12/2026, chiesto dall'utente) quanti ne stanno in una riga, al
+            // massimo tre ("me li metti tre per riga?"), **con lo stesso spazio dappertutto** ("C'è troppo spazio a
+            // destra… uniforme anche in base alla distanza tra un orologio ed un altro"): a sinistra, fra l'uno e
+            // l'altro, a destra, fra una riga e l'altra e sotto l'ultima ([evenClockGap]). L'ultima riga, se non è
+            // piena, tiene le colonne di quelle sopra.
             val perRow = clocksPerRow(space)
             if (perRow <= 2) {
                 widget.clocks.chunked(2).forEach { pair ->
@@ -556,10 +558,15 @@ private fun TimeZonesView(widget: TimeZonesWidget, now: Long) {
                     }
                 }
             } else {
+                val gap = evenClockGap(space, perRow)
                 widget.clocks.chunked(perRow).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(CLOCK_GAP)) {
-                        row.forEach { clock -> Clock(clock, Modifier.width(CLOCK_CELL)) }
+                    Row {
+                        row.forEach { clock ->
+                            Spacer(modifier = Modifier.width(gap))
+                            Clock(clock, Modifier.width(CLOCK_CELL))
+                        }
                     }
+                    Spacer(modifier = Modifier.height(gap))
                 }
             }
             AddRow(label = WidgetStrings.addClock, onClick = { picking = ZonePick.NewClock })
@@ -620,6 +627,12 @@ internal fun clocksPerRow(space: Dp): Int = ((space + CLOCK_GAP) / (CLOCK_CELL +
 
 /** Al massimo tre orologi per riga (dal 02/12/2026, chiesto dall'utente): sei fanno due righe da tre. */
 private const val MAX_CLOCKS_PER_ROW = 3
+
+/**
+ * Lo spazio uguale intorno a [perRow] orologi in una riga larga [space] (dal 02/12/2026): quello che avanza diviso
+ * per i [perRow] + 1 spazi, il primo a sinistra e l'ultimo a destra. Mai meno di [CLOCK_GAP].
+ */
+internal fun evenClockGap(space: Dp, perRow: Int): Dp = ((space - CLOCK_CELL * perRow) / (perRow + 1)).coerceAtLeast(CLOCK_GAP)
 
 /**
  * Un orologio: il nome della città sopra, e l'orologio — analogico, con

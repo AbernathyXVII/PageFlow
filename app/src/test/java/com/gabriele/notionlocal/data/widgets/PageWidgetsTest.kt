@@ -7,6 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -14,6 +15,23 @@ import org.robolectric.RobolectricTestRunner
 /** **I widget delle pagine** (dal 02/12/2026): suoi, fuori dalla barra laterale, e rifatti dall'altro dispositivo. */
 @RunWith(RobolectricTestRunner::class)
 class PageWidgetsTest {
+
+    /** I widget che questo test aggiunge allo store, che è uno per tutta la JVM: tolti dopo, così non disturbano gli altri test. */
+    private val before = mutableSetOf<String>()
+
+    @Before
+    fun rememberWidgets() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.gabriele.notionlocal.data.settings.AppSettings.init(context)
+        com.gabriele.notionlocal.data.widgets.WidgetStore.init(context)
+        before += com.gabriele.notionlocal.data.widgets.WidgetStore.state.widgets.map { it.id }
+    }
+
+    @After
+    fun removeOwnWidgets() {
+        com.gabriele.notionlocal.data.widgets.WidgetStore.state.widgets.filter { it.id !in before }
+            .forEach { com.gabriele.notionlocal.data.widgets.WidgetStore.remove(it.id) }
+    }
 
     @Before
     fun setUp() {
