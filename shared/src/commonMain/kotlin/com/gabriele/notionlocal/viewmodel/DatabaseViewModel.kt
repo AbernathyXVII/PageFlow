@@ -79,6 +79,8 @@ import com.gabriele.notionlocal.data.entity.STATUS_AS_CHECKBOX
 import com.gabriele.notionlocal.data.entity.StatusGroup
 import com.gabriele.notionlocal.data.entity.defaultStatusOptions
 import com.gabriele.notionlocal.data.entity.labelsIn
+import com.gabriele.notionlocal.data.entity.days
+import com.gabriele.notionlocal.data.entity.relativeDateOf
 import com.gabriele.notionlocal.data.entity.inStatusOrder
 import com.gabriele.notionlocal.data.entity.statusFilterLabels
 import com.gabriele.notionlocal.data.entity.statusGroupOfKey
@@ -686,6 +688,13 @@ class DatabaseViewModel(
             // Filtrata su un gruppo: la sua prima etichetta.
             ColumnType.STATUS -> statusFilterLabels(optionsOf(column.optionsJson), wanted.take(1)).firstOrNull() ?: return
             ColumnType.CHECKBOX -> if (wanted == listOf("true")) "true" else return
+            // Filtrata su "Today", "This week"…: oggi, che c'è in tutti.
+            ColumnType.DATE -> if (relativeDateOf(page.filterValue) != null) {
+                LocalDate.now(com.gabriele.notionlocal.data.settings.AppSettings.zoneId)
+                    .atStartOfDay(com.gabriele.notionlocal.data.settings.AppSettings.zoneId).toInstant().toEpochMilli().toString()
+            } else {
+                return
+            }
             else -> return
         }
         repository.setCellValue(rowId, columnId, value)
@@ -1050,11 +1059,12 @@ class DatabaseViewModel(
      * ripetere.
      */
     private fun matchesDateFilter(cellValue: String, filterValue: String): Boolean {
-        val wanted = parseDateRange(filterValue) ?: return true
+        // "Today", "This week"… (dal 01/12/2026): i giorni visti da oggi.
+        val (from, to) = relativeDateOf(filterValue)?.days(LocalDate.now(com.gabriele.notionlocal.data.settings.AppSettings.zoneId))
+            ?: parseDateRange(filterValue)?.let { wanted -> wanted.start.toLocalDate().let { it to (wanted.end?.toLocalDate() ?: it) } }
+            ?: return true
         val cell = parseDateRange(cellValue) ?: return false
 
-        val from = wanted.start.toLocalDate()
-        val to = wanted.end?.toLocalDate() ?: from
         val start = cell.start.toLocalDate()
         val end = cell.end?.toLocalDate() ?: start
 

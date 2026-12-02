@@ -893,6 +893,15 @@ object DbStrings {
     /** "Diagonal headers" (dal 01/12/2026): i nomi delle colonne inclinati, come in Excel. */
     val diagonalHeaders get() = t("Diagonal headers", "Intestazioni diagonali", "Diagonale Überschriften", "En-têtes en diagonale", "Encabezados en diagonal", "斜向表头", "대각선 머리글", "斜めの見出し")
 
+    // --- I filtri per data relativi (dal 01/12/2026): vedi `RelativeDates.kt` ---
+    fun relativeDateName(date: com.gabriele.notionlocal.data.entity.RelativeDate): String = when (date) {
+        com.gabriele.notionlocal.data.entity.RelativeDate.TODAY -> t("Today", "Oggi", "Heute", "Aujourd'hui", "Hoy", "今天", "오늘", "今日")
+        com.gabriele.notionlocal.data.entity.RelativeDate.THIS_WEEK -> t("This week", "Questa settimana", "Diese Woche", "Cette semaine", "Esta semana", "本周", "이번 주", "今週")
+        com.gabriele.notionlocal.data.entity.RelativeDate.THIS_MONTH -> t("This month", "Questo mese", "Dieser Monat", "Ce mois-ci", "Este mes", "本月", "이번 달", "今月")
+        com.gabriele.notionlocal.data.entity.RelativeDate.LAST_7_DAYS -> t("Last 7 days", "Ultimi 7 giorni", "Letzte 7 Tage", "7 derniers jours", "Últimos 7 días", "过去 7 天", "지난 7일", "過去7日間")
+        com.gabriele.notionlocal.data.entity.RelativeDate.NEXT_7_DAYS -> t("Next 7 days", "Prossimi 7 giorni", "Nächste 7 Tage", "7 prochains jours", "Próximos 7 días", "未来 7 天", "다음 7일", "今後7日間")
+    }
+
     // --- La proprietà Status (dal 01/12/2026): vedi `Status.kt` ---
     val statusNotStarted get() = t("Not started", "Da iniziare", "Nicht begonnen", "Pas commencé", "Sin empezar", "未开始", "시작 전", "未着手")
     val statusInProgress get() = t("In progress", "In corso", "In Bearbeitung", "En cours", "En curso", "进行中", "진행 중", "進行中")
