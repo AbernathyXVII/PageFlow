@@ -1,5 +1,6 @@
 package com.gabriele.notionlocal.data.entity
 
+import com.gabriele.notionlocal.data.formula.FormulaValue
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -139,10 +140,12 @@ fun chartPoints(
     labels: ChartLabels,
     zone: ZoneId = ZoneId.systemDefault(),
     /** I database collegati dalle Relation: i nomi delle righe di un gruppo per Relation. */
-    related: Map<String, DatabaseSnapshot> = emptyMap()
+    related: Map<String, DatabaseSnapshot> = emptyMap(),
+    /** I risultati delle formule (dal 02/12/2026): una formula che dà numeri può essere il valore delle barre. */
+    formulas: Map<Pair<String, String>, FormulaValue> = emptyMap()
 ): List<ChartPoint> {
     val groupColumn = settings.groupColumnId?.let { id -> columns.find { it.id == id } }
-    val valueColumn = settings.valueColumnId?.let { id -> columns.find { it.id == id && it.type == ColumnType.NUMBER } }
+    val valueColumn = settings.valueColumnId?.let { id -> columns.find { it.id == id && it.type.isChartValue } }
 
     // Gruppo -> righe, nell'ordine in cui si incontrano.
     data class Group(val label: String, val key: ChartKey, val rows: MutableList<DatabaseRowEntity> = mutableListOf())
@@ -207,7 +210,7 @@ fun chartPoints(
     }
 
     var points = groups.values.map { group ->
-        ChartPoint(group.label, valueOf(group.rows, valueColumn, cellValues, settings.aggregation), group.key)
+        ChartPoint(group.label, valueOf(group.rows, valueColumn, cellValues, formulas, settings.aggregation), group.key)
     }
     val byName = points.indices.sortedWith(compareBy { points[it].key })
     val rank = IntArray(points.size).also { r -> byName.forEachIndexed { place, i -> r[i] = place } }
@@ -226,16 +229,23 @@ fun chartPoints(
     return points
 }
 
+/** Le proprietà che possono dare il numero delle barre: Number, e dal 02/12/2026 le formule (contano i loro numeri). */
+val ColumnType.isChartValue: Boolean get() = this == ColumnType.NUMBER || this == ColumnType.FORMULA
+
 /** Il numero di un gruppo: quante righe, o la proprietà Number fatta come chiede `aggregation`. */
 private fun valueOf(
     rows: List<DatabaseRowEntity>,
     valueColumn: DatabaseColumnEntity?,
     cellValues: Map<Pair<String, String>, String>,
+    formulas: Map<Pair<String, String>, FormulaValue>,
     aggregation: ChartAggregation
 ): Double {
     if (valueColumn == null) return rows.size.toDouble()
-    val raw = rows.map { cellValues[it.id to valueColumn.id].orEmpty().trim() }.filter { it.isNotEmpty() }
-    val numbers = raw.mapNotNull { it.toBigDecimalOrNull() }
+    val numbers = if (valueColumn.type == ColumnType.FORMULA) {
+        rows.mapNotNull { (formulas[it.id to valueColumn.id] as? FormulaValue.Num)?.value?.let { n -> BigDecimal.valueOf(n) } }
+    } else {
+        rows.map { cellValues[it.id to valueColumn.id].orEmpty().trim() }.filter { it.isNotEmpty() }.mapNotNull { it.toBigDecimalOrNull() }
+    }
     if (numbers.isEmpty()) return 0.0
     return when (aggregation) {
         ChartAggregation.VALUES, ChartAggregation.SUM -> numbers.fold(BigDecimal.ZERO, BigDecimal::add).toDouble()

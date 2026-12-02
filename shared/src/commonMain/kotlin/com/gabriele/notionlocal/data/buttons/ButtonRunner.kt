@@ -8,6 +8,7 @@ import com.gabriele.notionlocal.data.entity.DatabaseColumnEntity
 import com.gabriele.notionlocal.data.entity.DatabaseRowEntity
 import com.gabriele.notionlocal.data.entity.NewBlock
 import com.gabriele.notionlocal.data.entity.PageEntity
+import com.gabriele.notionlocal.data.entity.PageParagraph
 import com.gabriele.notionlocal.data.entity.RichTextSpan
 import com.gabriele.notionlocal.data.repository.DatabaseRepository
 import com.gabriele.notionlocal.data.repository.PageRepository
@@ -115,7 +116,7 @@ class ButtonRunner(
                     val target = database(step.databaseId, problems) ?: continue
                     val row = addRow(target, step, now, zone, problems)
                     created++
-                    step.templateId?.let { templateId -> applyTemplate(row, templateId, problems) }
+                    step.templateId?.let { templateId -> applyTemplate(row, step, templateId, problems) }
                     if (step.openAfter) {
                         val rowPage = pages.ensureRowPage(row.id)
                         if (rowPage != null) pageToOpen = rowPage to false else problems += ButtonProblem.NO_PAGE
@@ -180,11 +181,35 @@ class ButtonRunner(
         row
     }
 
-    /** La pagina della riga nuova col contenuto del template; il template sparito è un problema, la riga resta. */
-    private suspend fun applyTemplate(row: DatabaseRowEntity, templateId: String, problems: MutableList<ButtonProblem>) {
+    /**
+     * La pagina della riga nuova col contenuto del template; il template sparito è un problema, la riga resta.
+     * **Un template delle righe del database** (dal 02/12/2026, chiesto dall'utente: prima il bottone vedeva solo
+     * quelli delle pagine) mette anche i valori delle proprietà — non quelli che il bottone scrive già — e il suo
+     * nome, se il bottone non ne dà uno.
+     */
+    private suspend fun applyTemplate(row: DatabaseRowEntity, step: ButtonStep.AddPage, templateId: String, problems: MutableList<ButtonProblem>) {
         val template = db.pageDao().getById(templateId)?.takeIf { it.trashedAt == null }
-        val rowPage = template?.let { pages.ensureRowPage(row.id) }
-        if (template == null || rowPage == null) {
+        if (template == null) {
+            problems += ButtonProblem.NO_PAGE
+            return
+        }
+        val paragraph = PageParagraph.parse(template.paragraphJson)
+        if (paragraph.rowTemplateOf != null) {
+            if (step.title.isBlank() && template.title.isNotBlank()) rows.setRowTitle(row.id, template.title)
+            val written = step.edits.mapTo(HashSet()) { it.columnId }
+            val columns = dao.getColumnsForPageOnce(row.pageId).associateBy { it.id }
+            paragraph.rowTemplateCells.orEmpty().forEach { (columnId, value) ->
+                val column = columns[columnId]
+                when {
+                    column == null || value.isEmpty() || columnId in written -> Unit
+                    // Con la gemella, se la Relation vale nei due sensi.
+                    column.type == ColumnType.RELATION -> rows.setRelation(row.id, column, value)
+                    else -> rows.setCellValue(row.id, columnId, value)
+                }
+            }
+        }
+        val rowPage = pages.ensureRowPage(row.id)
+        if (rowPage == null) {
             problems += ButtonProblem.NO_PAGE
             return
         }

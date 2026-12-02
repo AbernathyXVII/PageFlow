@@ -1126,6 +1126,55 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.28 — 02/12/2026 · 14:11 — Widgets in pages, formulas in Rollups and charts, reorderable views
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1455 tests passed)*
+
+- **[Change]** **[📱 Mobile · 💻 PC]** **Widgets in pages**: "Widget" in the
+  "/" and "+" menus puts a widget in the page, a new one of any kind or a
+  copy of one of the sidebar with its settings (cities, bars, countdowns…).
+  It is the page's own: the sidebar stays as it is, and removing a widget
+  from there doesn't touch the pages. Widgets don't sync: the other device,
+  finding the block, makes the widget as it was when the block was created,
+  and from then on each device has its own, like the sidebar's. Held down,
+  or with the right click, the block opens its menu
+- **[Change]** **[📱 Mobile · 💻 PC]** **Formulas in Rollups and charts**: a
+  Rollup that reads a formula has Sum, Average, Median, Min, Max and Range of
+  its numbers, and Earliest date, Latest date and Date range of its dates;
+  in a chart the Y axis can show a formula that gives numbers
+- **[Change]** **[📱 Mobile · 💻 PC]** **Buttons with the database's
+  templates**: the Template menu of "Add page to" lists first the templates
+  of the chosen database's rows. The new page gets their name (when the
+  button doesn't give one), their properties (except those the button
+  writes), their content and their icon
+- **[Change]** **[📱 Mobile · 💻 PC]** **Card preview from an Image
+  property**: in a Gallery the Image properties are among the choices of
+  "Card preview", also in simple databases; their picture takes the place of
+  the cover
+- **[Change]** **[📱 Mobile · 💻 PC]** **Views in the order you choose**: on
+  the phone the ⋯ of a view in the list has "Move up" and "Move down", on
+  the PC the menu of a view's tab "Move to left" and "Move to right". The
+  order is the database's, the same on both
+- **[Change]** **[💻 PC]** **Automations on the PC too**: "Page added" and
+  "Property edited" as on the phone; the scheduled ones while PageFlow is
+  open. Those that only send a notification arrive on both devices; the
+  others wait three minutes after their time on the PC, and if the phone has
+  already done them (the sync brings it) the PC doesn't do them again
+- **[Bug fix]** **[📱 Mobile · 💻 PC]** **The template's icon** goes to the
+  new page that doesn't have one of its own (the templates of a database's
+  rows and those of pages)
+- **[Bug fix]** **[📱 Mobile · 💻 PC]** **"Property edited" on a checkbox**:
+  ticking a checkbox told the automations from inside the save that also
+  ticks its sub-rows, and they could read the value of before and not start;
+  now they look again for a moment
+- **[Project]** `BlockType.WIDGET`, `BlockAttrs.widget` (`WidgetRef`: id and
+  snapshot), `WidgetsState.pageWidgetIds`, `WidgetStore.addToPage` /
+  `ensure`, `WidgetBlock.kt`; `rollupCalcsFor(FORMULA)` and the formulas
+  computed in `computeRollup`, `isChartValue`; `PageParagraph.galleryPreviewColumn`
+  and `viewOrder` (`inViewOrder`); `Automations` moved to `commonMain`
+  (`startScheduledAutomations`), `DesktopAutomations`. Tests:
+  `FormulaRollupTest`, `PageWidgetsTest`, `ButtonRunnerTest`,
+  `DesktopAutomationsTest`
+
 ### ✏️ v0.156.27 — 02/12/2026 · 08:14 — Import from Notion and Evernote, relative date filters
 *(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1447 tests passed)*
 

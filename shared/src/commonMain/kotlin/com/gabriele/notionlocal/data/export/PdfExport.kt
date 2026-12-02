@@ -340,7 +340,8 @@ class PdfExport(
                 paragraph(sheets, text, bodyPaint, left, width, fixed = fixed)
             }
             BlockType.BUTTON -> page.buttons[block.id]?.let { button(sheets, it, left, width) }
-            BlockType.SYNCED, BlockType.COLUMN_LIST, BlockType.COLUMN -> Unit
+            // Un widget è vivo (l'ora, il meteo…): nel PDF non c'è (dal 02/12/2026).
+            BlockType.SYNCED, BlockType.COLUMN_LIST, BlockType.COLUMN, BlockType.WIDGET -> Unit
             BlockType.DIVIDER -> {
                 sheets.ensure(dividerHeight)
                 val y = sheets.y + dividerHeight / 2

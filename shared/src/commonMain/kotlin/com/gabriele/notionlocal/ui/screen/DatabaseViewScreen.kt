@@ -1125,6 +1125,11 @@ fun DatabaseContent(
                 }
                 if (canEditViews) {
                     add(PcMenuSeparator)
+                    // Spostarla a sinistra o a destra (dal 02/12/2026): lo stesso ordine del telefono.
+                    val order = databaseViews(host, extraViews).map { it.id }
+                    val at = order.indexOf(view.id)
+                    if (at > 0) add(PcMenuItem(DbStrings.moveLeft, icon(Icons.Filled.KeyboardArrowLeft), onClick = { hostViewModel.moveView(view.id, -1) }))
+                    if (at in 0 until order.lastIndex) add(PcMenuItem(DbStrings.moveRight, icon(Icons.Filled.KeyboardArrowRight), onClick = { hostViewModel.moveView(view.id, +1) }))
                     add(PcMenuItem(DbStrings.duplicateView, icon(Icons.Filled.ContentCopy), onClick = {
                         hostViewModel.duplicateView(view.id, view.name + Strings.copySuffix)
                     }))
@@ -1199,7 +1204,8 @@ fun DatabaseContent(
                 showViews = false
                 showNewView = true
             },
-            onDismiss = { showViews = false }
+            onDismiss = { showViews = false },
+            onMove = { view, delta -> hostViewModel.moveView(view.id, delta) }
         )
     }
     if (showNewView) {
@@ -1293,7 +1299,16 @@ private fun DatabaseViewBody(
     val checkFlash by viewModel.checkFlash.collectAsStateWithLifecycle()
     // Copertine e testo delle pagine delle righe: arrivano solo quando la
     // vista è la galleria (vedi `DatabaseViewModel.load`).
-    val rowCovers by viewModel.rowCovers.collectAsStateWithLifecycle()
+    val pageCovers by viewModel.rowCovers.collectAsStateWithLifecycle()
+    // **Una proprietà Image come anteprima** delle schede (dal 02/12/2026): la sua immagine fa da copertina.
+    val galleryImageColumn = PageParagraph.parse(page?.paragraphJson).galleryPreviewColumn
+        ?.let { id -> state.columns.find { it.id == id && it.type == ColumnType.IMAGE } }
+    val rowCovers = if (galleryImageColumn == null) pageCovers else remember(state.rows, state.cellValues, galleryImageColumn.id) {
+        state.rows.mapNotNull { row ->
+            state.cellValues[row.id to galleryImageColumn.id]?.takeIf { it.isNotEmpty() }
+                ?.let { file -> row.id to RowCover(rowId = row.id, coverImage = file, coverScale = 1f, coverOffsetX = 0f, coverOffsetY = 0f) }
+        }.toMap()
+    }
     val rowPreviews by viewModel.rowPreviews.collectAsStateWithLifecycle()
     val lockedRows by viewModel.lockedRows.collectAsStateWithLifecycle()
     // Le prime righe e "Load more" (vedi `RowLimits`): quante se ne vedono
@@ -2183,7 +2198,9 @@ private fun DatabaseViewBody(
                     // Copertina e testo sono della pagina della riga: in
                     // un database semplice le pagine non ci sono, e le
                     // schede hanno solo nome e proprietà.
-                    preview = if (simple) {
+                    preview = if (galleryImageColumn != null) {
+                        GalleryCardPreview.PAGE_COVER
+                    } else if (simple) {
                         GalleryCardPreview.NONE
                     } else {
                         page?.galleryCardPreview ?: GALLERY_DEFAULT_PREVIEW
@@ -2339,6 +2356,9 @@ private fun DatabaseViewBody(
             gallerySize = page?.galleryCardSize ?: GALLERY_DEFAULT_SIZE,
             simple = simple,
             onSetGalleryPreview = { viewModel.setGalleryCardPreview(it) },
+            galleryImageColumns = state.columns.filter { it.type == ColumnType.IMAGE },
+            galleryImageColumnId = galleryImageColumn?.id,
+            onSetGalleryImageColumn = { viewModel.setGalleryImageColumn(it) },
             onSetGallerySize = { viewModel.setGalleryCardSize(it) },
             onEditProperty = { column ->
                 showSettings = false
@@ -2549,6 +2569,7 @@ private fun DatabaseViewBody(
                     page?.databaseLayout == DatabaseLayout.GALLERY &&
                     !simple &&
                     (page?.galleryCardPreview ?: GALLERY_DEFAULT_PREVIEW) == GalleryCardPreview.PAGE_COVER &&
+                    galleryImageColumn == null &&
                     rowCovers.containsKey(live.id) &&
                     !contentLocked
                 ) {
@@ -11497,6 +11518,10 @@ private fun SettingsSheet(
     galleryPreview: GalleryCardPreview = GALLERY_DEFAULT_PREVIEW,
     gallerySize: GalleryCardSize = GALLERY_DEFAULT_SIZE,
     onSetGalleryPreview: (GalleryCardPreview) -> Unit = {},
+    /** Le proprietà Image, e quella scelta come anteprima (dal 02/12/2026): vedi `PageParagraph.galleryPreviewColumn`. */
+    galleryImageColumns: List<DatabaseColumnEntity> = emptyList(),
+    galleryImageColumnId: String? = null,
+    onSetGalleryImageColumn: (String) -> Unit = {},
     onSetGallerySize: (GalleryCardSize) -> Unit = {},
     /**
      * Database semplice: niente "Card preview" nella galleria (copertina
@@ -11788,13 +11813,14 @@ private fun SettingsSheet(
                         // subito sotto la vista. Sono impaginazione, quindi
                         // "Lock view" le spegne come le altre.
                         if (layout == DatabaseLayout.GALLERY) {
-                            if (!simple) {
+                            if (!simple || galleryImageColumns.isNotEmpty()) {
                                 HorizontalDivider()
                                 SettingsRow(
                                     icon = galleryPreview.icon(),
                                     label = DbStrings.cardPreview,
                                     enabled = !viewLocked,
-                                    value = DbStrings.galleryPreviewName(galleryPreview),
+                                    value = galleryImageColumns.find { it.id == galleryImageColumnId }?.let { DbStrings.columnName(it.name) }
+                                        ?: DbStrings.galleryPreviewName(galleryPreview),
                                     onClick = { page = SettingsPage.CARD_PREVIEW }
                                 )
                             }
@@ -11915,8 +11941,18 @@ private fun SettingsSheet(
                             SettingsRow(
                                 icon = option.icon(),
                                 label = DbStrings.galleryPreviewName(option),
-                                value = if (option == galleryPreview) "✓" else null,
+                                value = if (option == galleryPreview && galleryImageColumnId == null) "✓" else null,
                                 onClick = { onSetGalleryPreview(option) }
+                            )
+                        }
+                        // Le proprietà Image (dal 02/12/2026): la loro immagine al posto della copertina.
+                        galleryImageColumns.forEach { column ->
+                            HorizontalDivider()
+                            SettingsRow(
+                                icon = column.type.icon(),
+                                label = DbStrings.columnName(column.name),
+                                value = if (column.id == galleryImageColumnId) "✓" else null,
+                                onClick = { onSetGalleryImageColumn(column.id) }
                             )
                         }
                     }
