@@ -33,8 +33,8 @@ import java.io.File
 import kotlin.math.abs
 
 /**
- * **I fusi orari in una pagina larga** (dal 02/12/2026, chiesto dall'utente): gli orologi accostati in una riga sola,
- * a 12 punti l'uno dall'altro, e l'elenco in due colonne. Come il widget della home del PC: 6 orologi.
+ * **I fusi orari in una pagina larga** (dal 02/12/2026, chiesto dall'utente): gli orologi accostati, a 12 punti l'uno
+ * dall'altro e al massimo tre per riga, e l'elenco in due colonne. Come il widget della home del PC: 6 orologi.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "w1000dp-h2400dp-mdpi")
@@ -61,11 +61,17 @@ class TimeZonesWideTest {
 
         fun bounds(text: String) = compose.onAllNodesWithText(text).onFirst().getBoundsInRoot()
         val clocks = listOf("Los Angeles", "New York", "Shanghai", "Seoul", "Canberra", "Auckland").map { bounds(it) }
-        // Tutti sulla stessa riga…
-        assertTrue("una riga sola: ${clocks.map { it.top }}", clocks.all { abs(it.top.value - clocks[0].top.value) < 1f })
-        // …e accostati: i centri a 132 punti (120 l'orologio, 12 lo spazio).
-        val centers = clocks.map { (it.left.value + it.right.value) / 2 }
-        centers.zipWithNext { a, b -> assertEquals(132f, b - a, 1.5f) }
+        // Tre per riga (chiesto dall'utente): due righe da tre, una sotto l'altra…
+        val (first, second) = clocks.take(3) to clocks.drop(3)
+        assertTrue("prima riga: ${first.map { it.top }}", first.all { abs(it.top.value - first[0].top.value) < 1f })
+        assertTrue("seconda riga: ${second.map { it.top }}", second.all { abs(it.top.value - second[0].top.value) < 1f })
+        assertTrue("la seconda sotto la prima", second[0].top.value > first[0].bottom.value)
+        // …e accostati: i centri a 132 punti (120 l'orologio, 12 lo spazio), le colonne allineate.
+        listOf(first, second).forEach { row ->
+            val centers = row.map { (it.left.value + it.right.value) / 2 }
+            centers.zipWithNext { a, b -> assertEquals(132f, b - a, 1.5f) }
+        }
+        assertEquals(first[0].left.value + first[0].right.value, second[0].left.value + second[0].right.value, 3f)
 
         // L'elenco da ovest a est in due colonne: Honolulu, Denver, London a sinistra; Dubai, Bangkok, Fiji a destra.
         val honolulu = bounds("Honolulu")
