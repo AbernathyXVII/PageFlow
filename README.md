@@ -1126,6 +1126,32 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.27 — 02/12/2026 · 08:14 — Import from Notion and Evernote, relative date filters
+*(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1447 tests passed)*
+
+- **[Change]** **[📱 Mobile · 💻 PC]** **"Import from Notion"**, in Backup →
+  Import: the .zip of Notion's export ("Markdown & CSV", also with the zips
+  of its parts inside). Pages and subpages with their text (bold, italic,
+  strikethrough, code, links), headings as big bold text, lists with their
+  indentation, to-dos, quotes, code, callouts, tables, images and dividers;
+  every database with its rows, the content of their pages, and properties
+  of the right type (checkbox, number, date, link, email, Select,
+  Multi-select, Status with its groups, text). Everything goes into a new
+  page, "Notion import", at the bottom of the sidebar
+- **[Change]** **[📱 Mobile · 💻 PC]** **"Import from Evernote"**: a notebook
+  exported as .enex becomes a database with Created and Tags, and each note
+  a page with its text, checkboxes, images where they were and the other
+  attachments at the bottom
+- **[Change]** **[📱 Mobile · 💻 PC]** **Relative date filters**: the filter
+  of a Date property has "Today", "This week", "This month", "Last 7 days"
+  and "Next 7 days", which move with today (the week from Monday to
+  Sunday). A page created in a view filtered like that gets today's date
+- **[Project]** `data/importer`: `ImportWriter` (`ImportItem` → blocks),
+  `MarkdownImport` (Markdown, inline styles, CSV), `NotionImport` (zip,
+  pages, databases, column types), `EvernoteImport` (ENML through
+  `parseClipHtml`); `rememberImportPicker`; `RelativeDates.kt` ("rel:"
+  filter values). Tests: `DesktopImportTest`, `RelativeDateFilterTest`
+
 ### ✏️ v0.156.26 — 01/12/2026 · 21:24 — The "Status" property
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1442 tests passed)*
 
