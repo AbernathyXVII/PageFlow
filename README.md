@@ -1126,6 +1126,18 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.29 — 02/12/2026 · 18:23 — Widgets in pages can be resized
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1456 tests passed, two of them again on their own)*
+
+- **[Change]** **[📱 Mobile · 💻 PC]** **Resizable widgets in pages**, like
+  images: the handle on the right edge, with the finger or the mouse,
+  makes the widget narrower or wider (at least 200 points, at most the
+  page); it stays on the left and its height follows the content. Two taps
+  on the handle bring it back as wide as the page. On the PC the handle
+  shows with the mouse over the widget; in a locked page it isn't there
+- **[Project]** `WidgetBlockContent`: `BlockAttrs.width` (a fraction of the
+  page, as for images), `onResize`; test `WidgetBlockResizeTest`
+
 ### ✏️ v0.156.28 — 02/12/2026 · 14:11 — Widgets in pages, formulas in Rollups and charts, reorderable views
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1455 tests passed)*
 
