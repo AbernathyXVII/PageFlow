@@ -9,6 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -530,32 +531,59 @@ private fun TimeZonesView(widget: TimeZonesWidget, now: Long) {
     var picking by remember(widget.id) { mutableStateOf<ZonePick?>(null) }
     val instant = Instant.ofEpochMilli(now)
 
-    // Gli orologi, due per riga: la barra è larga 300 punti, e due
-    // quadranti affiancati si leggono ancora bene.
-    widget.clocks.chunked(2).forEach { pair ->
-        Row(modifier = Modifier.fillMaxWidth()) {
-            pair.forEach { clock ->
-                ClockCell(
-                    clock = clock,
-                    instant = instant,
-                    onSetAnalog = { analog -> WidgetStore.updateClock(widget.id, clock.id) { it.copy(analog = analog) } },
-                    onChangeZone = { picking = ZonePick.Clock(clock.id) },
-                    onRemove = { WidgetStore.removeClock(widget.id, clock.id) },
-                    modifier = Modifier.weight(1f)
-                )
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val space = maxWidth
+        Column {
+            @Composable
+            fun Clock(clock: ClockSetting, modifier: Modifier) = ClockCell(
+                clock = clock,
+                instant = instant,
+                onSetAnalog = { analog -> WidgetStore.updateClock(widget.id, clock.id) { it.copy(analog = analog) } },
+                onChangeZone = { picking = ZonePick.Clock(clock.id) },
+                onRemove = { WidgetStore.removeClock(widget.id, clock.id) },
+                modifier = modifier
+            )
+            // **Gli orologi**: nella barra laterale, larga 300 punti, due per riga, a metà larghezza. Dove c'è più
+            // posto (un widget in una pagina, dal 02/12/2026, chiesto dall'utente: "il più vicino possibile, non
+            // attaccati") quanti ne stanno in una riga, accostati a [CLOCK_GAP] l'uno dall'altro.
+            val perRow = clocksPerRow(space)
+            if (perRow <= 2) {
+                widget.clocks.chunked(2).forEach { pair ->
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        pair.forEach { clock -> Clock(clock, Modifier.weight(1f)) }
+                        if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            } else {
+                widget.clocks.chunked(perRow).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(CLOCK_GAP)) {
+                        row.forEach { clock -> Clock(clock, Modifier.width(CLOCK_CELL)) }
+                    }
+                }
             }
-            if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
+            AddRow(label = WidgetStrings.addClock, onClick = { picking = ZonePick.NewClock })
+
+            // L'elenco, sotto gli orologi: sempre da ovest a est, ricalcolato a
+            // ogni secondo, perché l'ora legale sposta i fusi. **In due colonne** dove c'è posto (dal 02/12/2026,
+            // chiesto dall'utente): la prima metà a sinistra, il resto a destra, così si legge ancora da ovest a est.
+            if (widget.list.isNotEmpty()) Spacer(modifier = Modifier.height(4.dp))
+            val zones = sortedWestToEast(widget.list, instant)
+            @Composable
+            fun ZoneRow(zoneId: String) =
+                ZoneListRow(zoneId = zoneId, instant = instant, onRemove = { WidgetStore.removeFromZoneList(widget.id, zoneId) })
+            if (space >= LIST_COLUMN_MIN * 2 + LIST_GAP && zones.size > 1) {
+                val column = minOf((space - LIST_GAP) / 2, LIST_COLUMN_MAX)
+                val half = (zones.size + 1) / 2
+                Row(horizontalArrangement = Arrangement.spacedBy(LIST_GAP)) {
+                    Column(modifier = Modifier.width(column)) { zones.take(half).forEach { ZoneRow(it) } }
+                    Column(modifier = Modifier.width(column)) { zones.drop(half).forEach { ZoneRow(it) } }
+                }
+            } else {
+                zones.forEach { ZoneRow(it) }
+            }
+            AddRow(label = WidgetStrings.addToList, onClick = { picking = ZonePick.List })
         }
     }
-    AddRow(label = WidgetStrings.addClock, onClick = { picking = ZonePick.NewClock })
-
-    // L'elenco, sotto gli orologi: sempre da ovest a est, ricalcolato a
-    // ogni secondo, perché l'ora legale sposta i fusi.
-    if (widget.list.isNotEmpty()) Spacer(modifier = Modifier.height(4.dp))
-    sortedWestToEast(widget.list, instant).forEach { zoneId ->
-        ZoneListRow(zoneId = zoneId, instant = instant, onRemove = { WidgetStore.removeFromZoneList(widget.id, zoneId) })
-    }
-    AddRow(label = WidgetStrings.addToList, onClick = { picking = ZonePick.List })
 
     picking?.let { target ->
         ZonePickerSheet(
@@ -576,6 +604,18 @@ private fun TimeZonesView(widget: TimeZonesWidget, now: Long) {
 private fun zoneOf(id: String): ZoneId = runCatching { ZoneId.of(id) }.getOrDefault(AppSettings.zoneId)
 
 private val CLOCK_SIZE = 108.dp
+
+/** Un orologio accostato agli altri: il quadrante e un po' di posto per il nome della città. */
+private val CLOCK_CELL = 120.dp
+private val CLOCK_GAP = 12.dp
+
+/** L'elenco dei fusi in due colonne: ognuna almeno così larga (il nome, l'ora, il sole) e al massimo così. */
+private val LIST_COLUMN_MIN = 220.dp
+private val LIST_COLUMN_MAX = 320.dp
+private val LIST_GAP = 24.dp
+
+/** Quanti orologi in una riga larga [space]: almeno uno. Con due o meno restano a metà larghezza, come nella barra laterale. */
+internal fun clocksPerRow(space: Dp): Int = ((space + CLOCK_GAP) / (CLOCK_CELL + CLOCK_GAP)).toInt().coerceAtLeast(1)
 
 /**
  * Un orologio: il nome della città sopra, e l'orologio — analogico, con
