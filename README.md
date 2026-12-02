@@ -1126,6 +1126,20 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.32 — 02/12/2026 · 20:01 — The same space around the clocks
+*(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1457 tests passed)*
+
+- **[Change]** **[📱 Mobile · 💻 PC]** **The same space around the clocks**
+  of a wide time zones widget: what is left of the row is shared out
+  equally, on the left, between one clock and the next and on the right, and
+  the same space goes between one row and the next and under the last one.
+  Before they stood 12 points apart on the left, with all the rest empty on
+  the right. With two per row (the sidebar, the phone), as before
+- **[Project]** `evenClockGap` in `TimeZonesView`; `TimeZonesWideTest` at the
+  width of the user's widget (620 points) checks the equal spaces; the
+  widget tests remove the widgets they add (the store is one for the whole
+  test run, and `WidgetsRenderTest` found two time zones)
+
 ### ✏️ v0.156.31 — 02/12/2026 · 19:34 — Three clocks per row
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1457 tests passed, two of them again on their own)*
 

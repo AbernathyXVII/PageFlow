@@ -26,6 +26,8 @@ import com.gabriele.notionlocal.ui.theme.NotionLocalTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -35,6 +37,23 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "w400dp-h2400dp-xhdpi")
 class WidgetBlockResizeTest {
+
+    /** I widget che questo test aggiunge allo store, che è uno per tutta la JVM: tolti dopo, così non disturbano gli altri test. */
+    private val before = mutableSetOf<String>()
+
+    @Before
+    fun rememberWidgets() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.gabriele.notionlocal.data.settings.AppSettings.init(context)
+        com.gabriele.notionlocal.data.widgets.WidgetStore.init(context)
+        before += com.gabriele.notionlocal.data.widgets.WidgetStore.state.widgets.map { it.id }
+    }
+
+    @After
+    fun removeOwnWidgets() {
+        com.gabriele.notionlocal.data.widgets.WidgetStore.state.widgets.filter { it.id !in before }
+            .forEach { com.gabriele.notionlocal.data.widgets.WidgetStore.remove(it.id) }
+    }
 
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()

@@ -24,6 +24,8 @@ import com.gabriele.notionlocal.ui.theme.NotionLocalTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -33,13 +35,31 @@ import java.io.File
 import kotlin.math.abs
 
 /**
- * **I fusi orari in una pagina larga** (dal 02/12/2026, chiesto dall'utente): gli orologi accostati, a 12 punti l'uno
- * dall'altro e al massimo tre per riga, e l'elenco in due colonne. Come il widget della home del PC: 6 orologi.
+ * **I fusi orari in una pagina larga** (dal 02/12/2026, chiesto dall'utente): al massimo tre orologi per riga, con lo
+ * stesso spazio a sinistra, fra l'uno e l'altro e a destra, e l'elenco in due colonne. Come il widget della home del
+ * PC: 6 orologi.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "w1000dp-h2400dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class TimeZonesWideTest {
+
+    /** I widget che questo test aggiunge allo store, che è uno per tutta la JVM: tolti dopo, così non disturbano gli altri test. */
+    private val before = mutableSetOf<String>()
+
+    @Before
+    fun rememberWidgets() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.gabriele.notionlocal.data.settings.AppSettings.init(context)
+        com.gabriele.notionlocal.data.widgets.WidgetStore.init(context)
+        before += com.gabriele.notionlocal.data.widgets.WidgetStore.state.widgets.map { it.id }
+    }
+
+    @After
+    fun removeOwnWidgets() {
+        com.gabriele.notionlocal.data.widgets.WidgetStore.state.widgets.filter { it.id !in before }
+            .forEach { com.gabriele.notionlocal.data.widgets.WidgetStore.remove(it.id) }
+    }
 
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
@@ -55,7 +75,7 @@ class TimeZonesWideTest {
         listOf("Pacific/Honolulu", "America/Denver", "Europe/London", "Asia/Dubai", "Asia/Bangkok", "Pacific/Fiji").forEach { WidgetStore.addToZoneList(widget.id, it) }
         val block = BlockEntity(pageId = "home", type = BlockType.WIDGET, attrsJson = BlockAttrs.encode(BlockAttrs(widget = WidgetRef(widget.id))))
         compose.setContent {
-            NotionLocalTheme { WidgetBlockContent(block = block, onLongPress = null, modifier = Modifier.width(900.dp)) }
+            NotionLocalTheme { WidgetBlockContent(block = block, onLongPress = null, modifier = Modifier.width(620.dp)) }
         }
         compose.waitForIdle()
 
@@ -66,11 +86,19 @@ class TimeZonesWideTest {
         assertTrue("prima riga: ${first.map { it.top }}", first.all { abs(it.top.value - first[0].top.value) < 1f })
         assertTrue("seconda riga: ${second.map { it.top }}", second.all { abs(it.top.value - second[0].top.value) < 1f })
         assertTrue("la seconda sotto la prima", second[0].top.value > first[0].bottom.value)
-        // …e accostati: i centri a 132 punti (120 l'orologio, 12 lo spazio), le colonne allineate.
+        // …con lo stesso spazio a sinistra, fra l'uno e l'altro e a destra (chiesto dall'utente): l'orologio è largo
+        // 120, e il contenuto della scheda va da 12 a 620 - 12 (i margini della scheda e della colonna).
         listOf(first, second).forEach { row ->
             val centers = row.map { (it.left.value + it.right.value) / 2 }
-            centers.zipWithNext { a, b -> assertEquals(132f, b - a, 1.5f) }
+            val steps = centers.zipWithNext { a, b -> b - a }
+            steps.forEach { assertEquals(steps[0], it, 1.5f) }
+            val gap = steps[0] - 120f
+            val left = centers.first() - 60f - 12f
+            val right = (620f - 12f) - (centers.last() + 60f)
+            assertEquals("a sinistra come fra due orologi", gap, left, 2f)
+            assertEquals("a destra come fra due orologi", gap, right, 2f)
         }
+        // Le colonne allineate fra le due righe.
         assertEquals(first[0].left.value + first[0].right.value, second[0].left.value + second[0].right.value, 3f)
 
         // L'elenco da ovest a est in due colonne: Honolulu, Denver, London a sinistra; Dubai, Bangkok, Fiji a destra.
@@ -84,7 +112,7 @@ class TimeZonesWideTest {
         val bitmap = android.graphics.Bitmap.createBitmap(root.width, root.height, android.graphics.Bitmap.Config.ARGB_8888)
         root.draw(android.graphics.Canvas(bitmap))
         val height = (dubai.bottom.value + 120).toInt().coerceAtMost(bitmap.height)
-        val cropped = android.graphics.Bitmap.createBitmap(bitmap, 0, 0, minOf(920, bitmap.width), height)
+        val cropped = android.graphics.Bitmap.createBitmap(bitmap, 0, 0, minOf(640, bitmap.width), height)
         val dir = File("build/widget-screenshots").apply { mkdirs() }
         File(dir, "time-zones-wide.png").outputStream().use { cropped.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
