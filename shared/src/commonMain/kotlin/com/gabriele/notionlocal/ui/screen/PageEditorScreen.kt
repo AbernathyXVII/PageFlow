@@ -8005,7 +8005,9 @@ private fun BlockRow(
         WidgetBlockContent(
             block = block,
             onLongPress = onOpenBlockMenu?.let { open -> { open(block.id) } },
-            modifier = Modifier.padding(start = PAGE_SIDE_PADDING + (depth * 20).dp, end = PAGE_SIDE_PADDING)
+            modifier = Modifier.padding(start = PAGE_SIDE_PADDING + (depth * 20).dp, end = PAGE_SIDE_PADDING),
+            // La larghezza, come per le immagini (vedi `WidgetBlockContent`); non in una pagina bloccata.
+            onResize = if (LocalPageLocked.current) null else { width -> viewModel.updateBlockAttrs(block.id) { it.copy(width = width) } }
         )
         return
     }

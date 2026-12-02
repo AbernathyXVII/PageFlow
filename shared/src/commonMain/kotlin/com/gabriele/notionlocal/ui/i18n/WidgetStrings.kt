@@ -18,6 +18,7 @@ object WidgetStrings {
     // --- I widget nelle pagine (dal 02/12/2026), vedi `WidgetBlock.kt` ---
 
     val newWidget get() = t("New widget", "Nuovo widget", "Neues Widget", "Nouveau widget", "Nuevo widget", "新小组件", "새 위젯", "新しいウィジェット")
+    val resizeWidget get() = t("Resize the widget", "Ridimensiona il widget", "Widget-Größe ändern", "Redimensionner le widget", "Cambiar el tamaño del widget", "调整小组件大小", "위젯 크기 조절", "ウィジェットのサイズを変更")
     val copyFromSidebar get() = t("Copy from the sidebar", "Copia dalla barra laterale", "Aus der Seitenleiste kopieren", "Copier depuis la barre latérale", "Copiar de la barra lateral", "从侧边栏复制", "사이드바에서 복사", "サイドバーからコピー")
     val widgetElsewhere get() = t(
         "This widget was made on another device: here it can't be read.",
