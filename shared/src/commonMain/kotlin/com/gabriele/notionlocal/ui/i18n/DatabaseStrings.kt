@@ -809,6 +809,13 @@ object DbStrings {
         val word = newShort
         return t("Hide “$word”", "Nascondi “$word”", "„$word“ ausblenden", "Masquer « $word »", "Ocultar «$word»", "隐藏“$word”", "‘$word’ 숨기기", "「$word」を非表示")
     }
+    /** "Hide No …" della bacheca (dal 03/12/2026), col nome della colonna senza valore com'è scritto in cima. */
+    fun hideNoValue(property: String): String {
+        val column = noValue(property)
+        return t("Hide “$column”", "Nascondi “$column”", "„$column“ ausblenden", "Masquer « $column »", "Ocultar «$column»", "隐藏“$column”", "‘$column’ 숨기기", "「$column」を非表示")
+    }
+    val previousViews get() = t("Previous views", "Viste precedenti", "Vorherige Ansichten", "Vues précédentes", "Vistas anteriores", "前面的视图", "이전 보기", "前のビュー")
+    val nextViews get() = t("Next views", "Viste successive", "Nächste Ansichten", "Vues suivantes", "Vistas siguientes", "后面的视图", "다음 보기", "次のビュー")
     val allShown get() = t("All shown", "Tutte visibili", "Alle sichtbar", "Toutes affichées", "Todas visibles", "全部显示", "모두 표시", "すべて表示")
     fun nHidden(n: Int) = t("$n hidden", "$n nascoste", "$n ausgeblendet", "$n masquées", "$n ocultas", "已隐藏 $n 个", "${n}개 숨김", "${n}件非表示")
     val change get() = t("Change", "Cambia", "Ändern", "Changer", "Cambiar", "更改", "변경", "変更")

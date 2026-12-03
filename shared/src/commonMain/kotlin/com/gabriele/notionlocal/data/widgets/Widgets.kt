@@ -37,7 +37,13 @@ data class WidgetsState(
      * **solo su questo dispositivo**. Lo stato dei widget non si sincronizza, quindi l'altro dispositivo li vede ancora:
      * lo stesso widget può stare in un punto sul PC e in un altro sul telefono. "Show all hidden widgets" li rimette.
      */
-    val hiddenBlockIds: Set<String> = emptySet()
+    val hiddenBlockIds: Set<String> = emptySet(),
+    /**
+     * **Lo zoom di ogni widget** (dal 03/12/2026, chiesto dall'utente: "gli stemmi delle squadre del widget Sport sono
+     * troppo piccoli"): id del widget → quanto si ingrandisce quello che c'è dentro (1 = com'era). Come lo stato dei
+     * widget, vale su questo dispositivo: il telefono e il PC hanno schermi diversi.
+     */
+    val zooms: Map<String, Float> = emptyMap()
 ) {
     /** Quelli della barra laterale, nel loro ordine. */
     val sidebarWidgets: List<Widget> get() = if (pageWidgetIds.isEmpty()) widgets else widgets.filter { it.id !in pageWidgetIds }

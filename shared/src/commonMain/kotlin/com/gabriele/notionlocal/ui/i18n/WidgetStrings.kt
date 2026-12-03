@@ -300,6 +300,9 @@ object WidgetStrings {
     val month get() = t("Month", "Mese", "Monat", "Mois", "Mes", "月", "월", "月")
     val week get() = t("Week", "Settimana", "Woche", "Semaine", "Semana", "周", "주", "週")
     val dayOfToday get() = t("Day", "Giorno", "Tag", "Jour", "Día", "日", "일", "日")
+    val zoom get() = t("Zoom", "Zoom", "Zoom", "Zoom", "Zoom", "缩放", "확대/축소", "ズーム")
+    val zoomIn get() = t("Zoom in", "Ingrandisci", "Vergrößern", "Agrandir", "Ampliar", "放大", "확대", "拡大")
+    val zoomOut get() = t("Zoom out", "Rimpicciolisci", "Verkleinern", "Réduire", "Reducir", "缩小", "축소", "縮小")
     val hideHere get() = t("Hide widget local only", "Nascondi il widget solo qui", "Widget nur hier ausblenden", "Masquer le widget ici seulement", "Ocultar el widget solo aquí", "仅在此设备隐藏小组件", "이 기기에서만 위젯 숨기기", "この端末だけでウィジェットを隠す")
     val showAllHidden get() = t("Show all hidden widgets", "Mostra tutti i widget nascosti", "Alle ausgeblendeten Widgets zeigen", "Afficher tous les widgets masqués", "Mostrar todos los widgets ocultos", "显示所有隐藏的小组件", "숨긴 위젯 모두 표시", "隠したウィジェットをすべて表示")
     fun hiddenHere(n: Int) = if (n == 0) {

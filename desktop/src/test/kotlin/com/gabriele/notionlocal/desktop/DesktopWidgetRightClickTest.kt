@@ -107,4 +107,67 @@ class DesktopWidgetRightClickTest {
             onWindowThread { scene.close() }
         }
     }
+
+    /**
+     * **Lo zoom di un widget** (03/12/2026, chiesto dall'utente: gli stemmi dello Sport troppo piccoli): "+" in "Zoom"
+     * nei tre puntini ingrandisce quello che c'è dentro, non il nome del widget in cima.
+     */
+    @Test
+    fun zoomMakesTheInsideBigger() {
+        AppSettings.init(context)
+        WidgetStore.init(context)
+        val widget = WidgetStore.addToPage(WidgetKind.LIFE_PROGRESS)
+        added = widget.id
+        val block = BlockEntity(pageId = "page", type = BlockType.WIDGET, attrsJson = BlockAttrs.encode(BlockAttrs(widget = WidgetRef(widget.id))))
+        val scene = onWindowThread {
+            ImageComposeScene(width = 700, height = 700, density = Density(1f)) {
+                CompositionLocalProvider(LocalPlatformContext provides context) {
+                    NotionLocalTheme {
+                        Box(Modifier.fillMaxSize()) {
+                            WidgetBlockContent(block = block, onLongPress = {}, modifier = Modifier.width(600.dp))
+                        }
+                    }
+                }
+            }
+        }
+        var time = 0L
+        fun frames(count: Int) = repeat(count) {
+            onWindowThread { scene.render(time) }
+            time += 100_000_000L
+            Thread.sleep(30)
+        }
+        fun nodes(): List<Pair<String, Rect>> = onWindowThread {
+            scene.semanticsOwners.flatMap { it.getAllSemanticsNodes(mergingEnabled = false) }.mapNotNull { node ->
+                (node.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }
+                    ?: node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(""))?.let { it to node.boundsInRoot }
+            }
+        }
+        fun node(label: String) = nodes().lastOrNull { it.first.startsWith(label) }?.second ?: throw AssertionError("manca \"$label\": ${nodes().map { it.first }}")
+        fun click(label: String) {
+            val at = node(label).center
+            onWindowThread {
+                scene.sendPointerEvent(PointerEventType.Move, at, type = PointerType.Mouse)
+                scene.sendPointerEvent(PointerEventType.Press, at, type = PointerType.Mouse, buttons = PointerButtons(isPrimaryPressed = true), button = PointerButton.Primary)
+                scene.sendPointerEvent(PointerEventType.Release, at, type = PointerType.Mouse, buttons = PointerButtons(), button = PointerButton.Primary)
+            }
+            frames(10)
+        }
+        try {
+            frames(20)
+            val barBefore = node("Year:")
+            val titleBefore = node("Life progress")
+            click("Widget options")
+            assertTrue("lo zoom nel menu: ${nodes().map { it.first }}", nodes().any { it.first == "100%" })
+            click("Zoom in")
+            click("Zoom in")
+            assertEquals(1.25f, WidgetStore.state.zooms[widget.id])
+            frames(10)
+            val barAfter = node("Year:")
+            val titleAfter = node("Life progress")
+            assertTrue("il contenuto più grande: $barBefore → $barAfter", barAfter.height > barBefore.height * 1.15f)
+            assertEquals("il nome in cima uguale", titleBefore.height, titleAfter.height, 0.5f)
+        } finally {
+            onWindowThread { scene.close() }
+        }
+    }
 }

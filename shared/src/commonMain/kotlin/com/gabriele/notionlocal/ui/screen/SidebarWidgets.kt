@@ -118,10 +118,13 @@ import androidx.compose.material.icons.automirrored.filled.VolumeDown
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.ui.platform.testTag
 import kotlin.math.roundToInt
+import androidx.compose.material3.IconButton
 import com.gabriele.notionlocal.data.widgets.CounterSound
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.runtime.CompositionLocalProvider
 import com.gabriele.notionlocal.data.widgets.progressPercentText
 import com.gabriele.notionlocal.ui.i18n.Strings
 import com.gabriele.notionlocal.ui.i18n.WidgetStrings
@@ -378,6 +381,11 @@ internal fun WidgetCard(
                             onClick = { menuOpen = false; WidgetStore.setProgressDecimals(widget.id, !widget.decimals) }
                         )
                     }
+                    // **Lo zoom di quello che c'è dentro** (dal 03/12/2026, chiesto dall'utente), per ogni widget.
+                    DropdownMenuItem(
+                        text = { WidgetZoomRow(widget.id) },
+                        onClick = {}
+                    )
                     if (onHideHere != null) DropdownMenuItem(
                         text = { Text(WidgetStrings.hideHere) },
                         onClick = { menuOpen = false; onHideHere() }
@@ -392,6 +400,9 @@ internal fun WidgetCard(
         // Una colonna e non un Box: ogni widget mette in fila più righe
         // (orologi, elenco, barre), e un Box le disegnerebbe una sopra
         // l'altra — visto nel primo disegno di prova.
+        val zoom = WidgetStore.state.zooms[widget.id] ?: 1f
+        val density = LocalDensity.current
+        CompositionLocalProvider(LocalDensity provides Density(density.density * zoom, density.fontScale)) {
         Column(modifier = Modifier.padding(end = 8.dp)) {
             when (widget) {
                 is TimeZonesWidget -> TimeZonesView(widget, now)
@@ -427,6 +438,7 @@ internal fun WidgetCard(
                     onAddingChange = { countdownAdding = it }
                 )
             }
+        }
         }
     }
 
@@ -961,6 +973,27 @@ private fun LifeProgressView(widget: LifeProgressWidget, now: Long) {
             },
             showTargetSwitch = false
         )
+    }
+}
+
+/** Gli scatti dello zoom di un widget, da 75% a 200%. */
+private val WIDGET_ZOOMS = listOf(0.75f, 0.9f, 1f, 1.1f, 1.25f, 1.5f, 1.75f, 2f)
+
+/** "Zoom" nel menu di un widget: − e + passano allo scatto vicino, in mezzo quanto è adesso. */
+@Composable
+private fun WidgetZoomRow(widgetId: String) {
+    val zoom = WidgetStore.state.zooms[widgetId] ?: 1f
+    val at = WIDGET_ZOOMS.indexOfFirst { it >= zoom - 0.001f }.coerceAtLeast(0)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(WidgetStrings.zoom, modifier = Modifier.weight(1f, fill = false))
+        Spacer(modifier = Modifier.width(12.dp))
+        IconButton(onClick = { WidgetStore.setZoom(widgetId, WIDGET_ZOOMS[at - 1]) }, enabled = at > 0, modifier = Modifier.size(32.dp)) {
+            Icon(Icons.Filled.Remove, contentDescription = WidgetStrings.zoomOut, modifier = Modifier.size(18.dp))
+        }
+        Text("${(zoom * 100).roundToInt()}%", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(48.dp), textAlign = TextAlign.Center)
+        IconButton(onClick = { WidgetStore.setZoom(widgetId, WIDGET_ZOOMS[at + 1]) }, enabled = at < WIDGET_ZOOMS.lastIndex, modifier = Modifier.size(32.dp)) {
+            Icon(Icons.Filled.Add, contentDescription = WidgetStrings.zoomIn, modifier = Modifier.size(18.dp))
+        }
     }
 }
 
