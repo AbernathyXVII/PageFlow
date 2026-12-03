@@ -186,6 +186,11 @@ object WidgetStore {
     /** "Hide widget local only": il blocco [blockId] non si vede più qui (vedi `WidgetsState.hiddenBlockIds`). */
     fun hideBlockHere(blockId: String) = update { s -> s.copy(hiddenBlockIds = s.hiddenBlockIds + blockId) }
 
+    /** Lo zoom del widget [widgetId] (vedi `WidgetsState.zooms`): 1 lo toglie. */
+    fun setZoom(widgetId: String, zoom: Float) = update { s ->
+        s.copy(zooms = if (zoom == 1f) s.zooms - widgetId else s.zooms + (widgetId to zoom))
+    }
+
     /** "Show all hidden widgets", nelle impostazioni. */
     fun showAllHiddenBlocks() = update { s -> s.copy(hiddenBlockIds = emptySet()) }
 

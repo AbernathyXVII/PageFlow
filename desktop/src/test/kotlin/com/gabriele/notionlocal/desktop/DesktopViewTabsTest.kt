@@ -13,6 +13,9 @@ import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -46,7 +49,8 @@ import java.nio.file.Files
 /**
  * **Sul PC le viste di un database in fila** (18/11/2026, chiesto dall'utente: "come fa Notion, su
  * PC concedimi di vedere più viste di un database in ordine orizzontalmente… se ce ne sono troppe…
- * una barra di scorrimento. Più a sinistra lascia sempre il pulsante… in ordine verticalmente").
+ * una barra di scorrimento. Più a sinistra lascia sempre il pulsante… in ordine verticalmente"). Dal 03/12/2026
+ * al posto della barra si trascinano col mouse, con due frecce ai lati quando non ci stanno tutte.
  */
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
 class DesktopViewTabsTest {
@@ -114,53 +118,80 @@ class DesktopViewTabsTest {
             scene.sendPointerEvent(PointerEventType.Release, at, type = PointerType.Mouse, buttons = PointerButtons(), button = PointerButton.Primary)
         }
         fun active(): String? = runBlocking { db.pageDao().getById("db")?.activeViewId }
+        fun nodes(): List<Pair<String, androidx.compose.ui.geometry.Rect>> = onWindowThread {
+            scene.semanticsOwners.flatMap { it.getAllSemanticsNodes(mergingEnabled = false) }.mapNotNull { node ->
+                (node.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }
+                    ?: node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(""))?.let { it to node.boundsInRoot }
+            }
+        }
+        fun node(label: String) = nodes().lastOrNull { it.first == label }?.second
+        fun drag(fromX: Float, toX: Float, y: Float) = onWindowThread {
+            scene.sendPointerEvent(PointerEventType.Move, Offset(fromX, y), type = PointerType.Mouse)
+            scene.sendPointerEvent(PointerEventType.Press, Offset(fromX, y), type = PointerType.Mouse, buttons = PointerButtons(isPrimaryPressed = true), button = PointerButton.Primary)
+            for (i in 1..10) {
+                val x = fromX + (toX - fromX) * i / 10
+                scene.sendPointerEvent(PointerEventType.Move, Offset(x, y), type = PointerType.Mouse, buttons = PointerButtons(isPrimaryPressed = true))
+            }
+            scene.sendPointerEvent(PointerEventType.Release, Offset(toX, y), type = PointerType.Mouse, buttons = PointerButtons(), button = PointerButton.Primary)
+        }
         /** La riga della barra delle viste: dove c'è del testo chiaro, da sinistra a destra. */
         fun brightColumns(bitmap: Bitmap, y: IntRange = 90..106): List<Int> =
             (0 until bitmap.width).filter { x -> y.any { yy -> bitmap.getColor(x, yy).let { c -> ((c shr 16) and 0xFF) > 150 && (c and 0xFF) > 150 } } }
         try {
             frames(40)
             val start = shot("viewtabs_start")
-            // L'ultima creata è davanti, e la fila è scorsa fino a lei: la barra sotto ha la sua maniglia.
+            // L'ultima creata è davanti, e la fila è scorsa fino a lei. Non ci stanno tutte: ai lati le due frecce,
+            // e niente barra sotto (dal 03/12/2026, chiesto dall'utente).
             assertEquals(viewIds.last(), active())
-            val thumb = (300 until 700).filter { x -> start.getColor(x, 115).let { c -> ((c shr 16) and 0xFF) in 50..110 } }
-            assertTrue("la barra di scorrimento: $thumb", thumb.size > 100)
+            val previous = node("Previous views") ?: throw AssertionError("manca la freccia a sinistra: ${nodes().map { it.first }}")
+            val next = node("Next views") ?: throw AssertionError("manca la freccia a destra")
+            val y = previous.center.y
             // Le icone a destra restano dove stanno: niente scheda le copre.
             val right = brightColumns(start).filter { it > 700 }
             assertTrue("le icone a destra: $right", right.isNotEmpty() && right.max() < 820)
 
             // Un clic su "Vista numero 6": davanti lei, e la fila non torna all'inizio.
-            click(370f, 98f)
+            val six = node("Vista numero 6") ?: throw AssertionError("manca la vista 6: ${nodes().map { it.first }}")
+            click(six.center.x, y)
             frames(20)
             assertEquals(viewIds[5], active())
-            val six = shot("viewtabs_six")
-            // L'icona di "Vista numero 5" è dov'era.
-            assertEquals("la fila resta dov'era", brightColumns(start).first { it >= 170 }, brightColumns(six).first { it >= 170 })
+            assertEquals("la fila resta dov'era", six.left, node("Vista numero 6")!!.left, 1f)
 
-            // Anche la rotella col mouse sopra fa scorrere la fila.
-            onWindowThread { scene.sendPointerEvent(PointerEventType.Scroll, Offset(400f, 98f), scrollDelta = Offset(0f, -3f), type = PointerType.Mouse) }
+            // Trascinata col mouse verso destra: la fila torna verso l'inizio, e il clic sulla scheda non parte.
+            val fiveBefore = node("Vista numero 5")!!.left
+            drag(fiveBefore + 10, fiveBefore + 160, y)
             frames(10)
-            // Su: la fila torna verso l'inizio, e la maniglia della barra va a sinistra.
-            fun thumbStart(bitmap: Bitmap) = (100 until 700).first { x -> bitmap.getColor(x, 115).let { c -> ((c shr 16) and 0xFF) in 50..110 } }
-            val thumbBefore = thumbStart(six)
-            val wheeled = thumbStart(shot("viewtabs_wheel"))
-            assertTrue("la rotella sposta la fila: maniglia da $thumbBefore a $wheeled", wheeled < thumbBefore - 30)
-            // Col touchpad la fila scorre fino all'inizio: lì la vista di partenza.
-            repeat(10) {
-                onWindowThread { scene.sendPointerEvent(PointerEventType.Scroll, Offset(400f, 98f), scrollDelta = Offset(-10f, 0f), type = PointerType.Mouse) }
-                frames(1)
+            assertTrue("il trascinamento sposta la fila: ${node("Vista numero 5")}", node("Vista numero 5")!!.left > fiveBefore + 100)
+            assertEquals("nessuna vista aperta trascinando", viewIds[5], active())
+
+            // La rotella col mouse sopra la fa scorrere anche lei.
+            val fiveAfterDrag = node("Vista numero 5")!!.left
+            onWindowThread { scene.sendPointerEvent(PointerEventType.Scroll, Offset(400f, y), scrollDelta = Offset(0f, 3f), type = PointerType.Mouse) }
+            frames(10)
+            assertTrue("la rotella sposta la fila", node("Vista numero 5")!!.left < fiveAfterDrag - 30)
+
+            // La freccia a sinistra, più volte, fino all'inizio: lì la vista di partenza.
+            repeat(6) {
+                click(previous.center.x, y)
+                frames(8)
             }
-            frames(10)
             shot("viewtabs_scrolled")
-            click(140f, 98f)
+            val first = node("Table") ?: throw AssertionError("manca la vista di partenza: ${nodes().map { it.first }}")
+            click(first.center.x, y)
             frames(20)
             assertEquals("la vista di partenza (nessuna in più davanti)", null, active())
+            // La freccia a destra la porta avanti.
+            val tableLeft = node("Table")!!.left
+            click(next.center.x, y)
+            frames(10)
+            assertTrue("la freccia a destra sposta la fila", node("Table")?.left?.let { it < tableLeft - 50 } ?: true)
 
             // Il pulsante più a sinistra: tutte le viste in colonna.
             val before = shot("viewtabs_before_list")
             click(96f, 99f)
             frames(20)
             val list = shot("viewtabs_list")
-            val changed = (0 until list.height step 4).sumOf { y -> (0 until list.width step 4).count { x -> list.getColor(x, y) != before.getColor(x, y) } }
+            val changed = (0 until list.height step 4).sumOf { yy -> (0 until list.width step 4).count { x -> list.getColor(x, yy) != before.getColor(x, yy) } }
             assertTrue("l'elenco delle viste: $changed punti cambiati", changed > 2000)
         } finally {
             onWindowThread { scene.close() }

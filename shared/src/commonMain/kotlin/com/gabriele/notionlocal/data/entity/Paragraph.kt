@@ -125,6 +125,11 @@ data class PageParagraph(
      */
     val diagonalHeaders: Boolean? = null,
     /**
+     * **"Hide No …" della bacheca** (dal 03/12/2026, chiesto dall'utente): niente colonna grigia delle schede senza
+     * valore ("No Select"). Null = c'è, come prima.
+     */
+    val boardHideNoValue: Boolean? = null,
+    /**
      * **I template delle righe di un database** (dal 01/12/2026, chiesto dall'utente come su Notion): questa pagina
      * (`isTemplate`) è un template delle righe del database [rowTemplateOf]. Il suo titolo è il nome della riga
      * nuova, i suoi blocchi il contenuto della sua pagina, [rowTemplateCells] i valori delle proprietà (id della

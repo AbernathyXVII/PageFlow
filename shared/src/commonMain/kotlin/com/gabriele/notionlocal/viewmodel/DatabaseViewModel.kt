@@ -1815,6 +1815,12 @@ class DatabaseViewModel(
     }
 
     /** **"Diagonal headers"** (dal 01/12/2026): i nomi delle colonne inclinati, come in Excel (vedi `DiagonalHeaders.kt`). */
+    /** "Hide No …" della bacheca (dal 03/12/2026): niente colonna delle schede senza valore. */
+    fun setBoardHideNoValue(hide: Boolean) {
+        val pageId = _page.value?.id ?: return
+        viewModelScope.launch { pageRepository.updatePageParagraph(pageId) { it.copy(boardHideNoValue = hide.takeIf { hide }) } }
+    }
+
     fun setDiagonalHeaders(on: Boolean) {
         val pageId = _page.value?.id ?: return
         viewModelScope.launch { pageRepository.updatePageParagraph(pageId) { it.copy(diagonalHeaders = on.takeIf { on }) } }
