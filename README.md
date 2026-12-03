@@ -1126,6 +1126,26 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🔧 v0.156.33.1 — 03/12/2026 · 08:54 — The "+" of diagonal headers, Life progress bars on the PC, the frozen column
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1461 tests passed)*
+
+- **[Bug fix]** **[📱 Mobile · 💻 PC]** **With "Diagonal headers" the "+"
+  next to the last column is as far from the slanted line as from the top
+  and the bottom**: it was stuck to the line
+- **[Bug fix]** **[💻 PC]** **A right click on a bar of a Life progress
+  widget in a page opens the bar's menu** (Color, Edit, Delete), as the long
+  press does on the phone: the right click went to the menu of the block.
+  The same for the clocks of the time zones
+- **[Bug fix]** **[💻 PC]** **"Freeze first column"**: scrolling the table
+  sideways, the columns that pass under the frozen one no longer show in
+  the margin at its left (the edges of the checkboxes); with "Diagonal
+  headers" the slanted names of those columns pass under the frozen one
+  instead of over its name
+- **[Project]** `AddPropertyCell` (`ADD_ICON_SIZE`), `onRightClickInnerFirst`
+  for `WidgetBlockContent`, `FrozenColumn.gutter` and
+  `frozenFirstCell(slanted)`. Tests: `DesktopWidgetRightClickTest`,
+  `DesktopFrozenDiagonalTest`
+
 ### ✏️ v0.156.33 — 02/12/2026 · 22:55 — Widgets only in pages, hidden only here
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1459 tests passed)*
 

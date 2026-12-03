@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -89,8 +90,11 @@ val LocalStickyViewport = staticCompositionLocalOf<StickyViewport?> { null }
 fun Modifier.stickyViewport(viewport: StickyViewport): Modifier =
     this.onPlaced { viewport.coordinates = it }
 
-/** Lo scorrimento orizzontale della tabella, quando la prima colonna è ferma. */
-class FrozenColumn(val scroll: ScrollState)
+/**
+ * Lo scorrimento orizzontale della tabella, quando la prima colonna è ferma; [gutter] è il margine a sinistra della
+ * tabella (le caselle per scegliere le righe, sul PC), dove le colonne scorse passano anche loro.
+ */
+class FrozenColumn(val scroll: ScrollState, val gutter: Dp = 0.dp)
 
 val LocalFrozenColumn = staticCompositionLocalOf<FrozenColumn?> { null }
 
@@ -99,12 +103,32 @@ val LocalFrozenColumn = staticCompositionLocalOf<FrozenColumn?> { null }
  * quanto la tabella è scorsa, sopra le celle che le passano sotto, col fondo
  * della pagina. `found` aggiunge l'evidenziazione della ricerca, che il fondo
  * altrimenti coprirebbe.
+ *
+ * Il fondo copre anche il margine alla sua sinistra (dal 03/12/2026, trovato dall'utente: lì si vedevano i bordi
+ * delle caselle delle colonne scorse). Nella riga dei titoli inclinati ([slanted]) copre tutta la sua striscia,
+ * fino alla linea che sale a 45° dal suo angolo in basso a destra: i nomi delle colonne scorse le passano sotto.
  */
-fun Modifier.frozenFirstCell(frozen: FrozenColumn, found: Modifier = Modifier): Modifier =
+fun Modifier.frozenFirstCell(frozen: FrozenColumn, found: Modifier = Modifier, slanted: Boolean = false): Modifier =
     this
         .zIndex(1f)
         .offset { IntOffset(frozen.scroll.value, 0) }
-        .background(DarkBackground)
+        .drawBehind {
+            val left = -frozen.gutter.toPx()
+            if (slanted) {
+                // La linea parte dal centro del separatore, largo 1, che chiude la cella.
+                val right = size.width - 0.5.dp.toPx()
+                val stripe = Path().apply {
+                    moveTo(left, 0f)
+                    lineTo(right + size.height, 0f)
+                    lineTo(right, size.height)
+                    lineTo(left, size.height)
+                    close()
+                }
+                drawPath(stripe, DarkBackground)
+            } else {
+                drawRect(DarkBackground, topLeft = Offset(left, 0f), size = Size(size.width - left, size.height))
+            }
+        }
         .then(found)
 
 /** Dove sta la tabella (o il gruppo) sotto cui l'intestazione resta ferma. */

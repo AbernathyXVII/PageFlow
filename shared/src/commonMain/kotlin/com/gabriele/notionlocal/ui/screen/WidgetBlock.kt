@@ -81,7 +81,8 @@ fun WidgetBlockContent(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .onRightClick(onLongPress)
+            // Prima le barre e gli orologi del widget, che hanno il loro menu (sul PC non si aprivano).
+            .onRightClickInnerFirst(onLongPress)
             .pointerInput(onLongPress) { detectTapGestures(onLongPress = { onLongPress?.invoke() }) }
     ) {
         val pageWidth = constraints.maxWidth.toFloat()
