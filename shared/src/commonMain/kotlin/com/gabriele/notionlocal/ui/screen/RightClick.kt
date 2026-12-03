@@ -23,8 +23,17 @@ import androidx.compose.ui.platform.ViewConfiguration
  * blocco, un widget — il clic destro del mouse apre lo stesso. Il clic si
  * ferma qui, così il clic normale (aprire la riga) non parte anche lui. Col
  * dito il tasto destro non c'è, e non cambia niente. Con [action] null, niente.
+ *
  */
-fun Modifier.onRightClick(action: (() -> Unit)?): Modifier =
+fun Modifier.onRightClick(action: (() -> Unit)?): Modifier = rightClick(action, innerFirst = false)
+
+/**
+ * Come [onRightClick], ma il clic va prima a quello che sta dentro e ha un menu suo (una barra di Life progress in un
+ * widget), e qui solo se nessuno l'ha preso, come la pressione lunga col dito (dal 03/12/2026).
+ */
+fun Modifier.onRightClickInnerFirst(action: (() -> Unit)?): Modifier = rightClick(action, innerFirst = true)
+
+private fun Modifier.rightClick(action: (() -> Unit)?, innerFirst: Boolean): Modifier =
     if (action == null) {
         this
     } else {
@@ -33,7 +42,7 @@ fun Modifier.onRightClick(action: (() -> Unit)?): Modifier =
             pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val event = awaitPointerEvent(if (innerFirst) PointerEventPass.Main else PointerEventPass.Initial)
                         // Uno dentro l'altro (una cella in una riga) se l'è già preso quello fuori: un menu solo.
                         if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed && event.changes.none { it.isConsumed }) {
                             event.changes.forEach { it.consume() }
