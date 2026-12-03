@@ -83,6 +83,7 @@ import com.gabriele.notionlocal.data.repository.PageRepository
 import com.gabriele.notionlocal.ui.theme.DEFAULT_PAGE_FONT_SIZE
 import com.gabriele.notionlocal.ui.theme.MAX_PAGE_FONT_SIZE
 import com.gabriele.notionlocal.ui.theme.MIN_PAGE_FONT_SIZE
+import com.gabriele.notionlocal.ui.theme.nextFontSize
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -1465,6 +1466,14 @@ class PageEditorViewModel(
             updates.add(block.copy(textJson = json.encodeToString(newSpans)))
             _externalSpans.tryEmit(block.id to newSpans)
         }
+        publishLooks(updates)
+    }
+
+    /**
+     * Le righe con l'aspetto cambiato dalla barra Aa (o dal menu dei blocchi scelti): escono subito dal loro pezzo
+     * ([splitChangedLooks]), restano come sono finché il database non le restituisce ([pendingLooks]) e si salvano.
+     */
+    private fun publishLooks(updates: List<BlockEntity>) {
         splitChangedLooks(updates)
         // Dopo la divisione, che confronta l'aspetto di prima con quello nuovo.
         val now = System.currentTimeMillis()
@@ -3837,6 +3846,59 @@ class PageEditorViewModel(
         // `{ allHave }`: la scelta fra mettere e togliere è una per tutti, non una per blocco.
         saveSpans(targets) { block -> toggleFormatInRange(spansOf(block), 0, plainTextOf(block).length, { allHave }, setFlag) }
     }
+
+    /**
+     * **Il corpo di tutto il testo dei blocchi scelti** (dal 03/12/2026, chiesto dall'utente: "ad oggi non posso modificare
+     * né font né font size di più blocchi"): 5–72, 16 torna al normale. Righe, elenchi, toggle, caselle… con del
+     * testo; le righe vuote e le pagine restano come sono. Un passo di Annulla.
+     */
+    fun sizeBlocks(ids: Collection<String>, size: Int) {
+        val targets = textBlocks(ids)
+        if (targets.isEmpty()) return
+        val clamped = size.coerceIn(MIN_PAGE_FONT_SIZE, MAX_PAGE_FONT_SIZE)
+        snapshotForStructuralChange()
+        publishLooks(changedSpans(targets) { block -> setSizeInRange(spansOf(block), 0, plainTextOf(block).length, clamped, DEFAULT_PAGE_FONT_SIZE) })
+    }
+
+    /**
+     * **Ctrl + e Ctrl − (o la rotella) sui blocchi scelti** (dal 03/12/2026): ogni pezzo di testo sale o scende di uno
+     * scatto dal suo corpo (vedi `nextFontSize`), così un titolo resta più grande delle righe intorno.
+     */
+    fun stepBlocksSize(ids: Collection<String>, bigger: Boolean) {
+        val targets = textBlocks(ids)
+        if (targets.isEmpty()) return
+        snapshotForStructuralChange()
+        publishLooks(changedSpans(targets) { block ->
+            spansOf(block).map { span ->
+                val next = nextFontSize(span.size ?: DEFAULT_PAGE_FONT_SIZE, bigger)
+                span.copy(size = next.takeIf { it != DEFAULT_PAGE_FONT_SIZE })
+            }
+        })
+    }
+
+    /** **Il font di tutto il testo dei blocchi scelti** (dal 03/12/2026); null torna a quello di sempre. */
+    fun fontBlocks(ids: Collection<String>, font: PageFont?) {
+        val targets = textBlocks(ids)
+        if (targets.isEmpty()) return
+        snapshotForStructuralChange()
+        publishLooks(changedSpans(targets) { block -> setFontInRange(spansOf(block), 0, plainTextOf(block).length, font?.name) })
+    }
+
+    /** Il corpo e il font di tutto il testo dei blocchi scelti, se è uno solo (16 e null se cambiano). */
+    fun typographyOfBlocks(ids: Collection<String>): Pair<Int, PageFont?> {
+        val spans = textBlocks(ids).flatMap { spansOf(it) }.filter { it.text.isNotEmpty() }
+        val size = spans.map { it.size ?: DEFAULT_PAGE_FONT_SIZE }.distinct().singleOrNull() ?: DEFAULT_PAGE_FONT_SIZE
+        val font = spans.map { it.font }.distinct().singleOrNull()?.let { name -> PageFont.entries.firstOrNull { it.name == name } }
+        return size to font
+    }
+
+    /** I blocchi coi loro span nuovi, già mandati ai campi aperti (vedi [externalSpans]). */
+    private fun changedSpans(targets: List<BlockEntity>, change: (BlockEntity) -> List<RichTextSpan>): List<BlockEntity> =
+        targets.map { block ->
+            val spans = change(block)
+            _externalSpans.tryEmit(block.id to spans)
+            block.copy(textJson = json.encodeToString(spans))
+        }
 
     /** **Il colore del testo (o dello sfondo) di tutti i blocchi scelti**; [hex] null lo toglie. */
     fun colorBlocks(ids: Collection<String>, background: Boolean, hex: String?) {

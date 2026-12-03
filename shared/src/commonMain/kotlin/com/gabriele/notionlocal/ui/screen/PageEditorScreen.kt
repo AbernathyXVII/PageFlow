@@ -1759,6 +1759,10 @@ private fun PageEditorContent(
     // **Il menu dei blocchi scelti** (dal 23/11/2026, chiesto dall'utente per quelli scelti con Ctrl):
     // il clic destro su uno di loro apre questo, dove si è cliccato, invece di quello del testo.
     var selectionMenuAt by remember { mutableStateOf<Offset?>(null) }
+    // Font e corpo dei blocchi scelti (dal 03/12/2026): dove si apre l'elenco dei font, e per quali blocchi.
+    var blockFontAt by remember { mutableStateOf<Offset?>(null) }
+    var blockFontFor by remember { mutableStateOf<Collection<String>?>(null) }
+    var sizeForBlocks by remember { mutableStateOf<Collection<String>?>(null) }
     // "Text and background color" dal menu dei blocchi scelti: i colori vanno a tutti loro.
     var colorForBlocks by remember { mutableStateOf<Set<String>?>(null) }
     val pcMenuHost = remember {
@@ -2061,6 +2065,11 @@ private fun PageEditorContent(
             }
 
             override fun resize(bigger: Boolean): Boolean {
+                // **I blocchi scelti, ognuno di uno scatto** (dal 03/12/2026, come il loro menu "Font size").
+                selectedBlocks.value.takeIf { it.isNotEmpty() }?.let { chosen ->
+                    if (!readOnlyNow) viewModel.stepBlocksSize(chosen, bigger)
+                    return true
+                }
                 if (focusedNow == null || !viewModel.hasLiveSelection()) return false
                 val now = viewModel.selectionTypography.value.size ?: DEFAULT_PAGE_FONT_SIZE
                 val next = nextFontSize(now, bigger)
@@ -3679,8 +3688,34 @@ private fun PageEditorContent(
                                     colorForBlocks = chosen
                                     showColorPicker = true
                                 },
+                                onFont = {
+                                    blockFontFor = chosen
+                                    blockFontAt = at
+                                },
+                                onFontSize = {
+                                    sizeForBlocks = chosen
+                                    showFontSizeDialog = true
+                                },
                                 onClose = { selectionMenuAt = null }
                             )
+                        }
+                    }
+                }
+                // L'elenco dei font per i blocchi scelti, dove era il loro menu.
+                blockFontAt?.let { at ->
+                    val local = pageListCoordinates.get()?.takeIf { it.isAttached }?.windowToLocal(at)
+                    val ids = blockFontFor
+                    if (local != null && ids != null) {
+                        Box(modifier = Modifier.offset { IntOffset(local.x.roundToInt(), local.y.roundToInt()) }.size(0.dp)) {
+                            FontMenu(
+                                expanded = true,
+                                current = viewModel.typographyOfBlocks(ids).second,
+                                onDismiss = { blockFontAt = null; blockFontFor = null }
+                            ) { font ->
+                                blockFontAt = null
+                                blockFontFor = null
+                                viewModel.fontBlocks(ids, font)
+                            }
                         }
                     }
                 }
@@ -4363,12 +4398,15 @@ private fun PageEditorContent(
     }
 
     if (showFontSizeDialog) {
+        val forBlocks = sizeForBlocks
         FontSizeDialog(
-            current = selectionTypography.size ?: DEFAULT_PAGE_FONT_SIZE,
-            onDismiss = { showFontSizeDialog = false },
+            current = forBlocks?.let { viewModel.typographyOfBlocks(it).first } ?: selectionTypography.size ?: DEFAULT_PAGE_FONT_SIZE,
+            onDismiss = { showFontSizeDialog = false; sizeForBlocks = null },
             onConfirm = { size ->
                 showFontSizeDialog = false
-                viewModel.applySizeToCapturedSelection(size)
+                sizeForBlocks = null
+                // I blocchi scelti tutti interi (dal 03/12/2026), o il testo selezionato.
+                if (forBlocks != null) viewModel.sizeBlocks(forBlocks, size) else viewModel.applySizeToCapturedSelection(size)
             }
         )
     }
@@ -9785,6 +9823,9 @@ private fun PcSelectionMenu(
     onTurnInto: (BlockType) -> Unit,
     onFormat: (FormatType) -> Unit,
     onColors: () -> Unit,
+    /** Font e corpo di tutti i blocchi scelti (dal 03/12/2026): l'elenco dei font e la finestra del corpo. */
+    onFont: () -> Unit,
+    onFontSize: () -> Unit,
     onClose: () -> Unit
 ) {
     fun icon(vector: ImageVector): @Composable () -> Unit = { Icon(vector, contentDescription = null, modifier = Modifier.size(16.dp)) }
@@ -9814,6 +9855,9 @@ private fun PcSelectionMenu(
                 PcMenuItem(
                     EditorStrings.textFormatting, glyph("Aa", weight = FontWeight.Bold),
                     submenu = listOf(
+                        PcMenuItem(EditorStrings.font, onClick = onFont),
+                        PcMenuItem(EditorStrings.fontSize, onClick = onFontSize),
+                        PcMenuSeparator,
                         PcMenuItem(EditorStrings.bold, glyph("B", weight = FontWeight.Bold), onClick = { onFormat(FormatType.BOLD) }),
                         PcMenuItem(EditorStrings.italic, glyph("I", style = FontStyle.Italic), onClick = { onFormat(FormatType.ITALIC) }),
                         PcMenuItem(EditorStrings.underline, glyph("U", decoration = TextDecoration.Underline), onClick = { onFormat(FormatType.UNDERLINE) }),
