@@ -458,6 +458,9 @@ private val COLUMN_EDGE_GRAB = 8.dp
 private val RESIZE_HANDLE_HEIGHT = 40.dp
 // Il "+" per una colonna nuova e, accanto, i tre puntini per mostrarle o nasconderle (dal 11/11/2026).
 private val ADD_PROPERTY_WIDTH = 88.dp
+
+/** Il "+" accanto all'ultima colonna. */
+private val ADD_ICON_SIZE = 20.dp
 private val BOARD_COLUMN_WIDTH = 260.dp
 
 /**
@@ -2884,8 +2887,8 @@ private fun TableLayout(
     // Intestazione e righe scorrono insieme in orizzontale, così le
     // colonne restano allineate.
     val horizontal = rememberScrollState()
-    val frozenColumn = remember(horizontal, freezeFirstColumn) { if (freezeFirstColumn) FrozenColumn(horizontal) else null }
     val selectGutter = if (LocalRowSelection.current != null) ROW_SELECT_GUTTER else 0.dp
+    val frozenColumn = remember(horizontal, freezeFirstColumn, selectGutter) { if (freezeFirstColumn) FrozenColumn(horizontal, selectGutter) else null }
     CompositionLocalProvider(
         LocalTableWidths provides widths,
         LocalTableLineWidth provides tableWidth,
@@ -3981,9 +3984,10 @@ private fun TableSlots(
     // `frozenFirstCell`). Spenta, le celle sono come prima.
     val frozen = LocalFrozenColumn.current
     val found = if (rowId != null) Modifier.foundInside(rowId) else Modifier
+    val slanted = LocalDiagonalHeaderHeight.current != null
     @Composable
     fun first(content: @Composable () -> Unit) {
-        if (frozen == null) content() else Row(modifier = Modifier.frozenFirstCell(frozen, found)) { content() }
+        if (frozen == null) content() else Row(modifier = Modifier.frozenFirstCell(frozen, found, slanted)) { content() }
     }
     columns.forEachIndexed { index, c ->
         if (index == namePlace) key(NAME_COLUMN_KEY) { if (index == 0) first(name) else name() }
@@ -8262,18 +8266,22 @@ private fun AddPropertyCell(
      */
     onShowProperties: (() -> Unit)? = null
 ) {
+    // **Coi titoli inclinati** (dal 03/12/2026, chiesto dall'utente: il "+" era attaccato alla linea): la linea alla
+    // sua sinistra sale a 45° dal fondo della riga, e il "+" se ne stacca quanto dista dall'alto e dal basso.
+    val gap = (ROW_HEIGHT - ADD_ICON_SIZE) / 2
+    val slantedStart = if (LocalDiagonalHeaderHeight.current != null) ROW_HEIGHT / 2 + gap - SEPARATOR_WIDTH / 2 else null
     Row(modifier = Modifier.width(ADD_PROPERTY_WIDTH).height(ROW_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
-                .weight(1f)
+                .then(if (slantedStart != null) Modifier.width(slantedStart + ADD_ICON_SIZE + gap) else Modifier.weight(1f))
                 .fillMaxHeight()
                 .clickable { onClick() },
-            contentAlignment = Alignment.Center
+            contentAlignment = if (slantedStart != null) Alignment.CenterStart else Alignment.Center
         ) {
             Icon(
                 Icons.Filled.Add,
                 contentDescription = DbStrings.addProperty,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.padding(start = slantedStart ?: 0.dp).size(ADD_ICON_SIZE),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
