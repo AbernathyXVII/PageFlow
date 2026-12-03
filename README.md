@@ -1126,6 +1126,34 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.34 — 03/12/2026 · 11:42 — "Hide No …" in the board, zoom of every widget, views dragged with the mouse
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1463 tests passed)*
+
+- **[Change]** **[📱 Mobile · 💻 PC]** **"Hide “No …”" in the settings of a
+  board**, under "Hide “New”", with the name of its grey column ("Hide “No
+  Select”"): that column of the cards without a value is not shown. "New
+  page" at the bottom then creates the page in the first column, where it
+  can be seen
+- **[Change]** **[📱 Mobile · 💻 PC]** **"Color columns" above "Hide “New”"**
+  in the same settings
+- **[Change]** **[📱 Mobile · 💻 PC]** **"Zoom" in the ⋯ of every widget**:
+  − and + from 75% to 200%, for what is inside the widget (texts, clocks,
+  bars, the crests of the Sports widget…), not for the rest of the app nor
+  the name of the widget at the top. Each device keeps its own zoom, like
+  the rest of the widgets' settings
+- **[Change]** **[💻 PC]** **The views of a database in a row are dragged
+  sideways with the mouse**, and when they do not all fit two arrows at the
+  sides move them by three quarters of what is visible (dimmed at the
+  ends); the bar under them is gone. Dragging does not open the view under
+  the mouse; the wheel and the touchpad still scroll them
+- **[Project]** `PageParagraph.boardHideNoValue`,
+  `DatabaseViewModel.setBoardHideNoValue`, `BoardLayout(hideNoValue)`;
+  `WidgetsState.zooms`, `WidgetStore.setZoom`, `WidgetZoomRow` (a
+  `LocalDensity` scaled for the content of `WidgetCard`); `ViewTabs` with a
+  mouse drag (`awaitHorizontalTouchSlopOrCancellation`) and the arrows
+  instead of `HorizontalBar`. Tests: `DesktopBoardHideNoValueTest`,
+  `DesktopWidgetRightClickTest`, `DesktopViewTabsTest`
+
 ### 🔧 v0.156.33.1 — 03/12/2026 · 08:54 — The "+" of diagonal headers, Life progress bars on the PC, the frozen column
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1461 tests passed)*
 

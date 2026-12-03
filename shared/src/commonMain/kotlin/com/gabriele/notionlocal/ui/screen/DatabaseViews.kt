@@ -13,6 +13,16 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.material.icons.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
@@ -137,9 +147,10 @@ private fun PageEntity.toView(removable: Boolean, deletable: Boolean = true) =
 /**
  * **Sul PC le viste in fila** (dal 18/11/2026, chiesto dall'utente, come su Notion): una scheda per
  * vista, con l'icona del layout e il nome, quella davanti evidenziata; un clic la porta davanti.
- * Troppe per lo spazio, scorrono di lato con la loro barra sotto (vedi `HorizontalBar`) e non
- * coprono mai le icone a destra; un nome lungo si accorcia coi puntini. La barra, la rotella col
- * mouse sopra o il touchpad le fanno scorrere. Lo scorrimento [scroll] vive fuori dalla
+ * Troppe per lo spazio, scorrono di lato e non coprono mai le icone a destra; un nome lungo si
+ * accorcia coi puntini. Le fanno scorrere il trascinamento col mouse, la rotella col mouse sopra, il
+ * touchpad e le due frecce ai lati, che ci sono solo quando non ci stanno tutte (dal 03/12/2026,
+ * chiesto dall'utente al posto della barra sotto). Lo scorrimento [scroll] vive fuori dalla
  * vista, così passando a un'altra non torna all'inizio, e quella davanti si porta sempre in vista.
  *
  * **Il menu di una vista** (dal 30/11/2026, chiesto dall'utente come su Notion): un clic sulla scheda davanti, o
@@ -171,10 +182,52 @@ fun ViewTabs(
             x + width > scroll.value + viewport -> scroll.animateScrollTo(x + width - viewport)
         }
     }
-    Column(modifier) {
+    val scope = rememberCoroutineScope()
+    val overflow = scroll.maxValue > 0
+    // Una freccia ai lati: sposta di tre quarti di quello che si vede; spenta (sbiadita) in fondo.
+    @Composable
+    fun Arrow(left: Boolean) {
+        val enabled = if (left) scroll.value > 0 else scroll.value < scroll.maxValue
+        Box(
+            modifier = Modifier
+                .size(24.dp)
+                .clip(RoundedCornerShape(percent = 50))
+                .clickable(enabled = enabled) {
+                    val step = (viewport * 0.75f).roundToInt()
+                    scope.launch { scroll.animateScrollTo((scroll.value + if (left) -step else step).coerceIn(0, scroll.maxValue)) }
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                if (left) Icons.Filled.KeyboardArrowLeft else Icons.Filled.KeyboardArrowRight,
+                contentDescription = if (left) DbStrings.previousViews else DbStrings.nextViews,
+                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.3f)
+            )
+        }
+    }
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        if (overflow) Arrow(left = true)
         Row(
             modifier = Modifier
+                .weight(1f, fill = false)
                 .onSizeChanged { viewport = it.width }
+                // **Trascinate col mouse** (dal 03/12/2026, chiesto dall'utente): oltre il primo scatto la fila
+                // segue il mouse, e il clic sulla scheda non parte. Col dito ci pensa già `horizontalScroll`.
+                .pointerInput(scroll) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        if (down.type != PointerType.Mouse || scroll.maxValue == 0) return@awaitEachGesture
+                        val start = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
+                            change.consume()
+                            scroll.dispatchRawDelta(-over)
+                        } ?: return@awaitEachGesture
+                        horizontalDrag(start.id) { change ->
+                            scroll.dispatchRawDelta(-change.positionChange().x)
+                            change.consume()
+                        }
+                    }
+                }
                 // La rotella su e giù, col mouse sopra, la fa scorrere di lato (quella di lato e il
                 // touchpad li prende già `horizontalScroll`, qui sotto).
                 .pointerInput(scroll) {
@@ -232,7 +285,7 @@ fun ViewTabs(
                 Spacer(modifier = Modifier.size(2.dp))
             }
         }
-        if (scroll.maxValue > 0) HorizontalBar(scroll, Modifier.fillMaxWidth().padding(top = 2.dp))
+        if (overflow) Arrow(left = false)
     }
 }
 

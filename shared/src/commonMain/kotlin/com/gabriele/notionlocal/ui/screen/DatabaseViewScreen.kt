@@ -1420,6 +1420,7 @@ private fun DatabaseViewBody(
     // sempre. Una funzione sola per le sei viste, così nessuna può
     // restare indietro.
     val simple = dataPage?.isSimpleDatabase == true
+    val boardHideNoValue = PageParagraph.parse(page?.paragraphJson).boardHideNoValue == true
     val defaultTemplateId = PageParagraph.parse(dataPage?.paragraphJson).defaultRowTemplate?.takeIf { id -> rowTemplates.any { it.id == id } }
     // Con una colonna che dà il nome alle righe, Name non c'è più in nessuna vista (dal 18/11/2026: vedi `LocalTitleColumnId`).
     val titleColumnId = dataPage?.titleColumnId()
@@ -1962,6 +1963,15 @@ private fun DatabaseViewBody(
                     } else {
                         viewModel.addRow(templateId = templateId)
                     }
+                } else if (layout == DatabaseLayout.BOARD && boardHideNoValue) {
+                    // Senza la colonna "No …" la pagina nascerebbe dove non si vede: va nella prima colonna.
+                    val level = viewModel.boardGroupLevels().firstOrNull()
+                    val first = level?.let { buildLevelGroups(state, it).firstOrNull { group -> group.key.isNotEmpty() }?.key }
+                    if (level != null && first != null) {
+                        viewModel.addRowInGroups(listOf(level.column.id to first), templateId)
+                    } else {
+                        viewModel.addRow(templateId = templateId)
+                    }
                 } else {
                     viewModel.addRow(templateId = templateId)
                 }
@@ -2115,6 +2125,7 @@ private fun DatabaseViewBody(
                     onCollapseGroup = { column, key, shut -> viewModel.setGroupCollapsed(true, column, key, shut) },
                     colorCards = page?.colorBoardCards == true,
                     hideNew = page?.boardHideNew == true,
+                    hideNoValue = boardHideNoValue,
                     newRowTick = newRowTick,
                     onOpenRow = openRow,
                     onRowLongPress = { row ->
@@ -2301,6 +2312,8 @@ private fun DatabaseViewBody(
             onSetColorBoardCards = { viewModel.setColorBoardCards(it) },
             boardHideNew = page?.boardHideNew == true,
             onSetBoardHideNew = { viewModel.setBoardHideNew(it) },
+            boardHideNoValue = boardHideNoValue,
+            onSetBoardHideNoValue = { viewModel.setBoardHideNoValue(it) },
             loadLimit = page?.loadLimit() ?: DEFAULT_LOAD_LIMIT,
             onSetLoadLimit = if (embedded) { limit -> viewModel.setLoadLimit(limit) } else null,
             cellOverflow = CellOverflow.of(page?.cellOverflow ?: 0),
@@ -4237,6 +4250,8 @@ fun BoardLayout(
     colorCards: Boolean = false,
     /** "Hide New" (dal 26/10/2026): niente "+ New" sotto le schede. */
     hideNew: Boolean = false,
+    /** "Hide No …" (dal 03/12/2026): niente colonna delle schede senza valore. */
+    hideNoValue: Boolean = false,
     newRowTick: Int,
     onOpenRow: (DatabaseRowEntity) -> Unit,
     onRowLongPress: (DatabaseRowEntity) -> Unit,
@@ -4267,7 +4282,7 @@ fun BoardLayout(
     val limits = LocalRowLimits.current
     val columnsKey = "board-columns:" + groupColumn.id
     val shownColumns = limits.limit(columnsKey, allGroups.filter { it.key.isNotEmpty() }, DATABASE_GROUP_LIMIT) { it.key }
-    val groups = shownColumns.items + allGroups.filter { it.key.isEmpty() }
+    val groups = shownColumns.items + allGroups.filter { it.key.isEmpty() && !hideNoValue }
     @Composable
     fun moreColumns() {
         if (shownColumns.hidden > 0) {
@@ -4298,7 +4313,8 @@ fun BoardLayout(
     // nell'ultima colonna: senza scorrere fin lì sembra non essere stata
     // creata affatto.
     LaunchedEffect(newRowTick) {
-        if (newRowTick > 0) boardScroll.animateScrollTo(boardScroll.maxValue)
+        // Senza la colonna senza valore nasce nella prima (vedi `newRowsButton`).
+        if (newRowTick > 0) boardScroll.animateScrollTo(if (hideNoValue) 0 else boardScroll.maxValue)
     }
 
     if (bandLevels.isEmpty()) {
@@ -11485,6 +11501,9 @@ private fun SettingsSheet(
     /** "Hide New" della bacheca (dal 26/10/2026). */
     boardHideNew: Boolean = false,
     onSetBoardHideNew: ((Boolean) -> Unit)? = null,
+    /** "Hide No …" della bacheca (dal 03/12/2026). */
+    boardHideNoValue: Boolean = false,
+    onSetBoardHideNoValue: ((Boolean) -> Unit)? = null,
     /** "Load limit" (dal 23/11/2026): null dove non serve (a pagina intera le righe scorrono tutte). */
     loadLimit: Int = DEFAULT_LOAD_LIMIT,
     onSetLoadLimit: ((Int) -> Unit)? = null,
@@ -11690,6 +11709,18 @@ private fun SettingsSheet(
                             // **"Hide New"** (dal 26/10/2026, chiesto dall'utente:
                             // "tutte quelle finestre New mi danno parecchio
                             // fastidio"): niente "+ New" sotto le schede.
+                            // **"Color columns"** (dal 30/09/2026, chiesto
+                            // dall'utente): ogni colonna, con le sue schede,
+                            // del colore del suo tag. Sopra "Hide New" dal 03/12/2026 (chiesto dall'utente).
+                            if (onSetColorBoardCards != null) {
+                                HorizontalDivider()
+                                SettingsToggleRow(
+                                    icon = Icons.Filled.Palette,
+                                    label = DbStrings.colorColumns,
+                                    checked = colorBoardCards,
+                                    onCheckedChange = onSetColorBoardCards
+                                )
+                            }
                             if (groupColumn != null && onSetBoardHideNew != null) {
                                 HorizontalDivider()
                                 SettingsToggleRow(
@@ -11700,16 +11731,16 @@ private fun SettingsSheet(
                                     onCheckedChange = onSetBoardHideNew
                                 )
                             }
-                            // **"Color columns"** (dal 30/09/2026, chiesto
-                            // dall'utente): ogni colonna, con le sue schede,
-                            // del colore del suo tag.
-                            if (onSetColorBoardCards != null) {
+                            // **"Hide No …"** (dal 03/12/2026, chiesto dall'utente): niente colonna grigia delle
+                            // schede senza valore. Col nome che ha in cima ("No Select").
+                            if (groupColumn != null && onSetBoardHideNoValue != null) {
                                 HorizontalDivider()
                                 SettingsToggleRow(
-                                    icon = Icons.Filled.Palette,
-                                    label = DbStrings.colorColumns,
-                                    checked = colorBoardCards,
-                                    onCheckedChange = onSetColorBoardCards
+                                    icon = Icons.Filled.VisibilityOff,
+                                    label = DbStrings.hideNoValue(DbStrings.columnName(groupColumn.name)),
+                                    checked = boardHideNoValue,
+                                    enabled = !viewLocked,
+                                    onCheckedChange = onSetBoardHideNoValue
                                 )
                             }
                         }

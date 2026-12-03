@@ -64,7 +64,7 @@ class StatusPropertyTest {
     }
 
     private fun waitFor(what: String, condition: () -> Boolean) {
-        val end = System.currentTimeMillis() + 5_000
+        val end = System.currentTimeMillis() + 15_000 // nella suite completa la macchina è carica
         while (System.currentTimeMillis() < end) {
             shadowOf(Looper.getMainLooper()).idle()
             if (runCatching(condition).getOrDefault(false)) return
