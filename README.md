@@ -1126,6 +1126,22 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.35 — 03/12/2026 · 13:12 — Font and font size of the chosen blocks
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1465 tests passed)*
+
+- **[Change]** **[💻 PC]** **"Font" and "Font size" for the chosen blocks**:
+  in "Text formatting" (Aa) of the right-click menu of the blocks chosen
+  with the blue rectangle or with Ctrl, above Bold. They change all the text
+  of lines, lists, to-dos, toggles (and what is inside them), callouts and
+  quotes; empty lines and pages stay as they are. One step of Undo
+- **[Change]** **[💻 PC]** **Ctrl + and Ctrl − (or Ctrl and the wheel) on the
+  chosen blocks**: every piece of text goes one step up or down from its own
+  size, so a title stays bigger than the lines around it
+- **[Project]** `PageEditorViewModel.sizeBlocks`, `fontBlocks`,
+  `stepBlocksSize`, `typographyOfBlocks`, `publishLooks` (shared with
+  `transformRun`); `PcSelectionMenu(onFont, onFontSize)`. Test:
+  `DesktopBlockSelectionTest.fontAndSizeReachEveryChosenBlockButEmptyLinesAndPages`
+
 ### ✏️ v0.156.34 — 03/12/2026 · 11:42 — "Hide No …" in the board, zoom of every widget, views dragged with the mouse
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1463 tests passed)*
 

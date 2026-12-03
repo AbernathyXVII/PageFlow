@@ -38,6 +38,7 @@ import com.gabriele.notionlocal.data.entity.ColumnType
 import com.gabriele.notionlocal.data.entity.DatabaseColumnEntity
 import com.gabriele.notionlocal.data.entity.DatabaseRowEntity
 import com.gabriele.notionlocal.data.entity.PageEntity
+import com.gabriele.notionlocal.data.entity.PageFont
 import com.gabriele.notionlocal.data.repository.PageRepository
 import com.gabriele.notionlocal.data.settings.AppSettings
 import com.gabriele.notionlocal.platform.DesktopContext
@@ -283,6 +284,59 @@ class DesktopBlockSelectionTest {
         viewModel.colorBlocks(chosen, background = false, hex = "#E03E3E")
         waitFor("il colore a tutti e due") { "#E03E3E" in text("uno") && "#E03E3E" in text("titolo") }
         assertTrue("le altre righe no", "#E03E3E" !in text("due") && "bold" !in text("due"))
+        viewModel.viewModelScope.cancel()
+    }
+
+    /**
+     * **Font e corpo su tutti i blocchi scelti** (dal 03/12/2026, chiesto dall'utente: "anche se in mezzo ci sono blocchi
+     * vuoti, liste, toggle… se per sbaglio seleziono anche le pagine, quelle rimangono intatte"): il testo di righe,
+     * elenchi e toggle (anche quello dentro) prende corpo e font; la riga vuota e la pagina restano come sono.
+     */
+    @Test
+    fun fontAndSizeReachEveryChosenBlockButEmptyLinesAndPages() {
+        val db = AppDatabase.getInstance(context)
+        val repo = PageRepository(db)
+        runBlocking {
+            if (db.pageDao().getById("misti") == null) repo.createPage(PageEntity(id = "misti", title = "Misti"))
+            if (db.pageDao().getById("sotto") == null) repo.createPage(PageEntity(id = "sotto", title = "Sotto"))
+            repo.saveBlock(BlockEntity(id = "m-riga", pageId = "misti", textJson = """[{"text":"Prima"}]""", orderIndex = 0))
+            repo.saveBlock(BlockEntity(id = "m-vuota", pageId = "misti", orderIndex = 1))
+            repo.saveBlock(BlockEntity(id = "m-lista", pageId = "misti", type = BlockType.BULLET_LIST_ITEM, textJson = """[{"text":"Elenco"},{"text":" grassetto","bold":true}]""", orderIndex = 2))
+            repo.saveBlock(BlockEntity(id = "m-toggle", pageId = "misti", type = BlockType.TOGGLE, textJson = """[{"text":"Apri"}]""", orderIndex = 3))
+            repo.saveBlock(BlockEntity(id = "m-dentro", pageId = "misti", parentBlockId = "m-toggle", textJson = """[{"text":"Dentro"}]""", orderIndex = 0))
+            repo.saveBlock(BlockEntity(id = "m-pagina", pageId = "misti", type = BlockType.PAGE_LINK, linkedPageId = "sotto", orderIndex = 4))
+        }
+        val viewModel = PageEditorViewModel(repo)
+        viewModel.load("misti")
+        fun block(id: String) = runBlocking { db.blockDao().getBlocksForPageOnce("misti") }.single { it.id == id }
+        fun waitFor(what: String, condition: () -> Boolean) {
+            val end = System.currentTimeMillis() + 5_000
+            while (System.currentTimeMillis() < end && !condition()) Thread.sleep(30)
+            assertTrue(what, condition())
+        }
+        waitFor("la pagina") { viewModel.blocks.value.size == 6 }
+        val chosen = setOf("m-riga", "m-vuota", "m-lista", "m-toggle", "m-dentro", "m-pagina")
+        val emptyBefore = block("m-vuota")
+        val pageBefore = block("m-pagina")
+        val texts = listOf("m-riga", "m-lista", "m-toggle", "m-dentro")
+
+        viewModel.sizeBlocks(chosen, 30)
+        waitFor("il corpo a tutto il testo") { texts.all { id -> "\"size\":30" in block(id).textJson } }
+        assertTrue("ogni pezzo dell'elenco: ${block("m-lista").textJson}", block("m-lista").textJson.split("\"text\"").size - 1 == block("m-lista").textJson.split("\"size\":30").size - 1)
+        assertTrue("il grassetto resta", "\"bold\":true" in block("m-lista").textJson)
+
+        viewModel.fontBlocks(chosen, PageFont.GARAMOND)
+        waitFor("il font a tutto il testo") { texts.all { id -> "GARAMOND" in block(id).textJson && "\"size\":30" in block(id).textJson } }
+        waitFor("letto dalla pagina") { viewModel.blocks.value.single { it.id == "m-dentro" }.textJson == block("m-dentro").textJson }
+        assertEquals(30 to PageFont.GARAMOND, viewModel.typographyOfBlocks(chosen))
+
+        // Ctrl −: ogni pezzo di uno scatto più piccolo (30 → 28), il font resta.
+        viewModel.stepBlocksSize(chosen, bigger = false)
+        waitFor("uno scatto più piccolo") { texts.all { id -> "\"size\":28" in block(id).textJson && "GARAMOND" in block(id).textJson } }
+
+        // La riga vuota e la pagina come prima.
+        assertEquals(emptyBefore, block("m-vuota"))
+        assertEquals(pageBefore, block("m-pagina"))
         viewModel.viewModelScope.cancel()
     }
 
