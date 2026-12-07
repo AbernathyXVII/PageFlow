@@ -3634,7 +3634,16 @@ private fun TableHeaderRow(
     val stripes = columns.map { it.id to widths.of(it) }.toMutableList().apply { if (namePlace >= 0) add(namePlace, NAME_COLUMN_KEY to widths.name) }
     // La casella che sceglie tutte le righe, nel margine a sinistra (dal 25/11/2026, vedi `RowSelection`).
     SelectAllGutter {
-    Box {
+    val frozenHeader = LocalFrozenColumn.current
+    Box(
+        modifier = if (isPc && !viewLocked) {
+            Modifier.ctrlDragColumns(stripes, SEPARATOR_WIDTH, frozenHeader?.let { { it.scroll.value } }, diagonalHeight != null) { key, delta ->
+                if (key == NAME_COLUMN_KEY) onMoveName(delta) else columns.find { it.id == key }?.let { onMoveProperty(it, delta) }
+            }
+        } else {
+            Modifier
+        }
+    ) {
     CompositionLocalProvider(LocalDiagonalHeaderHeight provides diagonalHeight, LocalHeaderMenuRequest provides menuRequest) {
     Row(
         modifier = when {
