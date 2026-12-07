@@ -215,6 +215,6 @@ private fun ToolbarPill(icon: ImageVector, label: String, onClick: () -> Unit) {
     ) {
         Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
         Spacer(modifier = Modifier.size(6.dp))
-        Text(label, color = Color.White, style = MaterialTheme.typography.labelMedium)
+        Text(label, color = Color.White, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
     }
 }

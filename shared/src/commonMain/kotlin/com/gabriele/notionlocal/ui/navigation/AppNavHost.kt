@@ -96,6 +96,7 @@ import com.gabriele.notionlocal.ui.screen.DatabaseViewScreen
 import com.gabriele.notionlocal.ui.screen.LockGate
 import com.gabriele.notionlocal.ui.screen.NotebookSectionScreen
 import com.gabriele.notionlocal.ui.screen.NotebookScreen
+import com.gabriele.notionlocal.ui.screen.NotebookColumnsScreen
 import com.gabriele.notionlocal.ui.screen.PatchNoteScreen
 import com.gabriele.notionlocal.ui.screen.PatchNotesScreen
 import com.gabriele.notionlocal.ui.screen.NotebooksSidebarSection
@@ -1002,6 +1003,46 @@ private fun AppRoutes(
             )
         }
 
+        // **I quaderni come in OneNote, sul PC** (dal 07/12/2026, chiesto dall'utente): quaderni, sezioni, pagine e
+        // la pagina aperta in colonne (vedi `NotebookColumnsScreen`). Scegliere un quaderno o una sezione cambia
+        // la schermata, come dalla barra laterale; la pagina si apre a destra.
+        @Composable
+        fun NotebookColumns(notebookId: String?, sectionId: String?) {
+            NotebookColumnsScreen(
+                notebookId = notebookId,
+                sectionId = sectionId,
+                factory = factory,
+                onBack = { navController.popBackStack() },
+                onOpenSidebar = onOpenSidebar,
+                onOpenNotebook = { id ->
+                    navController.navigate(Routes.notebook(id)) {
+                        popUpTo(Routes.HOME)
+                        launchSingleTop = true
+                    }
+                },
+                onOpenSection = { id ->
+                    navController.navigate(Routes.notebookSection(id)) {
+                        popUpTo(Routes.HOME)
+                        launchSingleTop = true
+                    }
+                },
+                page = { pageId ->
+                    LockGate(pageId, factory.pageRepository, fullScreen = false) {
+                        PageEditorScreen(
+                            pageId = pageId,
+                            factory = factory,
+                            onBack = { navController.popBackStack() },
+                            onOpenSearch = { navController.navigate(Routes.SEARCH) },
+                            onOpenUpdates = { id -> navController.navigate(Routes.updates(id)) },
+                            onNavigateToPage = { linkedId -> navController.navigate(Routes.pageEditor(linkedId)) },
+                            onNavigateToDatabase = { linkedId -> navController.navigate(Routes.databaseView(linkedId)) },
+                            onOpenSidebar = onOpenSidebar
+                        )
+                    }
+                }
+            )
+        }
+
         // **Una sezione di un quaderno** (dal 26/09/2026): le sue pagine. Se
         // la sezione è protetta con la password, prima si chiede quella.
         composable(
@@ -1009,6 +1050,11 @@ private fun AppRoutes(
             arguments = listOf(navArgument("sectionId") { type = NavType.StringType })
         ) { backStackEntry ->
             val sectionId = backStackEntry.arguments?.read { getStringOrNull("sectionId") } ?: return@composable
+            // Sul PC le colonne di OneNote, col lucchetto della sezione dentro (dal 07/12/2026).
+            if (isPc) {
+                NotebookColumns(notebookId = null, sectionId = sectionId)
+                return@composable
+            }
             LockGate(
                 sectionId,
                 factory.pageRepository,
@@ -1039,6 +1085,10 @@ private fun AppRoutes(
             arguments = listOf(navArgument("notebookId") { type = NavType.StringType })
         ) { backStackEntry ->
             val notebookId = backStackEntry.arguments?.read { getStringOrNull("notebookId") } ?: return@composable
+            if (isPc) {
+                NotebookColumns(notebookId = notebookId, sectionId = null)
+                return@composable
+            }
             NotebookScreen(
                 notebookId = notebookId,
                 factory = factory,

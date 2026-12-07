@@ -848,6 +848,13 @@ private object PhoneMigrations {
         }
     }
 
+    /** Più filtri e l'altezza delle righe (dal 07/12/2026): vedi `MIGRATION_71_72_SQL`. */
+    private val MIGRATION_71_72 = object : Migration(71, 72) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            MIGRATION_71_72_SQL.forEach { db.execSQL(it) }
+        }
+    }
+
     private val MIGRATION_69_70 = object : Migration(69, 70) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL(
@@ -1064,6 +1071,7 @@ private object PhoneMigrations {
         MIGRATION_67_68,
         MIGRATION_68_69,
         MIGRATION_69_70,
-        MIGRATION_70_71
+        MIGRATION_70_71,
+        MIGRATION_71_72
     )
 }

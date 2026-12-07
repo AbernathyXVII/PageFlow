@@ -225,8 +225,10 @@ class DesktopWorkspacesTest {
             frames(40)
             shot("workspaces_home")
             val before = texts()
-            val switcher = before.firstOrNull { (text, r) -> text == "My Space" && r.left < 260f && r.top < 60f }
-                ?: error("il Workspace in cima alla barra: ${before.map { it.first }.take(40)}")
+            // Dalla v0.156.39 il Workspace sta subito sotto i quaderni.
+            val notebooks = before.first { it.first == "Notebooks" }.second
+            val switcher = before.firstOrNull { (text, r) -> text == "My Space" && r.left < 260f && r.top > notebooks.bottom && r.top < 160f }
+                ?: error("il Workspace sotto i quaderni: ${before.map { it.first to it.second.top }.take(40)}")
             assertTrue("l'albero è quello di sempre", before.any { it.first == "Pagina di casa" })
             click(switcher.second.center)
             frames(15)
@@ -238,7 +240,7 @@ class DesktopWorkspacesTest {
             shot("workspaces_work")
             assertEquals(work, AppSettings.currentWorkspaceId)
             val after = texts()
-            assertTrue("in cima alla barra c'è Lavoro", after.any { (text, r) -> text == "Lavoro" && r.left < 260f && r.top < 60f })
+            assertTrue("sotto i quaderni c'è Lavoro", after.any { (text, r) -> text == "Lavoro" && r.left < 260f && r.top > notebooks.bottom && r.top < 160f })
             assertTrue("l'albero è quello di Lavoro", after.any { it.first == "Pagina del lavoro" })
             assertTrue("e niente di quello di sempre", after.none { it.first == "Pagina di casa" })
         } finally {

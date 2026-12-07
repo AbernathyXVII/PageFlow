@@ -3,6 +3,9 @@ package com.gabriele.notionlocal.data.repository
 import com.gabriele.notionlocal.data.entity.titleColumnId
 import com.gabriele.notionlocal.data.entity.withTitleColumn
 import com.gabriele.notionlocal.data.entity.withNameHidden
+import com.gabriele.notionlocal.data.entity.remapMoreFilters
+import com.gabriele.notionlocal.data.entity.withCellSizes
+import com.gabriele.notionlocal.data.entity.NAME_COLUMN_KEY
 import com.gabriele.notionlocal.data.symbolField
 import com.gabriele.notionlocal.data.withTransaction
 import com.gabriele.notionlocal.data.AppDatabase
@@ -1700,6 +1703,7 @@ class PageRepository(private val db: AppDatabase) {
                         encodeSortRules(parseSortRules(json).map { it.copy(column = column(it.column) ?: it.column) })
                     },
                     filterColumnId = column(original.filterColumnId),
+                    moreFiltersJson = remapMoreFilters(original.moreFiltersJson) { column(it) ?: it },
                     // Anche le larghezze delle colonne sono per id.
                     columnWidths = encodeColumnWidths(
                         parseColumnWidths(original.columnWidths).mapKeys { (key, _) -> column(key) ?: key }
@@ -1773,6 +1777,10 @@ class PageRepository(private val db: AppDatabase) {
             }
             val rows = databaseDao.getRowsForPageOnce(pageId)
             val newRowIds = rows.associate { it.id to UUID.randomUUID().toString() }
+            original.rowHeights?.let { raw ->
+                val moved = parseColumnWidths(raw).mapNotNull { (rowId, height) -> newRowIds[rowId]?.let { it to height } }.toMap()
+                pageDao.getById(copyId)?.let { pageDao.update(it.copy(rowHeights = encodeColumnWidths(moved))) }
+            }
             rows.forEach { row ->
                 databaseDao.insertRow(
                     row.copy(
@@ -3275,6 +3283,9 @@ class PageRepository(private val db: AppDatabase) {
                 sortRulesJson = next.sortRulesJson,
                 filterColumnId = next.filterColumnId,
                 filterValue = next.filterValue,
+                moreFiltersJson = next.moreFiltersJson,
+                rowHeight = next.rowHeight,
+                rowHeights = next.rowHeights,
                 viewCalculations = next.viewCalculations,
                 chartSettings = next.chartSettings,
                 isViewLocked = next.isViewLocked,
@@ -3370,6 +3381,26 @@ class PageRepository(private val db: AppDatabase) {
     }
 
     /** Toglie una vista in più; se era davanti, torna quella del database. */
+    /**
+     * **Larghezza delle colonne e altezza delle righe decise tutte insieme** (dal 07/12/2026, chiesto
+     * dall'utente "come fa Excel"): della vista [viewId] o, con [wholeDatabase], di tutte le viste Table del
+     * suo database, la vista di partenza compresa. null = quella misura non cambia (vedi `withCellSizes`).
+     */
+    suspend fun setCellSizes(viewId: String, wholeDatabase: Boolean, columnWidth: Int?, rowHeight: Int?) = db.withTransaction {
+        val view = pageDao.getById(viewId) ?: return@withTransaction
+        val host = view.viewHostId?.let { pageDao.getById(it) } ?: view
+        val targets = if (!wholeDatabase) listOf(view) else {
+            (listOf(host) + pageDao.getViewsOnce(host.id)).filter { (it.databaseLayout ?: DatabaseLayout.TABLE) == DatabaseLayout.TABLE && !it.isViewLocked }
+        }
+        val now = System.currentTimeMillis()
+        targets.forEach { page ->
+            // Le colonne che mostra: della sua sorgente ("Source"), se ne ha una diversa dal database.
+            val owner = page.sourceDatabaseId ?: host.sourceDatabaseId ?: host.id
+            val keys = db.databaseDao().getColumnsForPageOnce(owner).map { it.id } + NAME_COLUMN_KEY
+            pageDao.update(page.withCellSizes(keys, columnWidth, rowHeight).copy(updatedAt = now))
+        }
+    }
+
     suspend fun deleteView(viewId: String) = db.withTransaction {
         val view = pageDao.getById(viewId)?.takeIf { it.viewHostId != null } ?: return@withTransaction
         val host = view.viewHostId?.let { pageDao.getById(it) }

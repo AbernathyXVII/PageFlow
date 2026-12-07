@@ -38,6 +38,7 @@ import com.gabriele.notionlocal.data.repository.PageRepository
 import com.gabriele.notionlocal.data.settings.AppSettings
 import com.gabriele.notionlocal.platform.DesktopContext
 import com.gabriele.notionlocal.platform.LocalPlatformContext
+import com.gabriele.notionlocal.ui.navigation.LocalPeekControls
 import com.gabriele.notionlocal.ui.screen.PageEditorScreen
 import com.gabriele.notionlocal.ui.screen.parseComments
 import com.gabriele.notionlocal.ui.theme.NotionLocalTheme
@@ -78,7 +79,7 @@ class DesktopPageCommentsTest {
         dir.deleteRecursively()
     }
 
-    /** Un database della versione 70 (senza la colonna dei commenti) si apre, si aggiorna e non perde niente. */
+    /** Un database della versione 70 (senza la colonna dei commenti né quelle della 72) si apre, si aggiorna e non perde niente. */
     @Test
     fun aVersion70DatabaseIsUpdated() {
         val file = File(dir, "notion_local.db")
@@ -90,6 +91,8 @@ class DesktopPageCommentsTest {
         // Com'era alla versione 70: senza la colonna, e col numero di prima.
         BundledSQLiteDriver().open(file.path).use { connection ->
             connection.execSQL("ALTER TABLE pages DROP COLUMN commentsJson")
+            // E senza quelle della 72 (dal 07/12/2026): più filtri, altezza delle righe.
+            listOf("moreFiltersJson", "rowHeight", "rowHeights").forEach { connection.execSQL("ALTER TABLE pages DROP COLUMN $it") }
             connection.execSQL("PRAGMA user_version = 70")
         }
         runBlocking {
@@ -98,12 +101,20 @@ class DesktopPageCommentsTest {
             assertEquals("Di prima", db.pageDao().getById("vecchia")?.title)
             repo.setPageComments("vecchia", """[{"id":"c","text":"Ciao","at":1}]""")
             assertEquals(listOf("Ciao"), parseComments(db.pageDao().getById("vecchia")?.commentsJson).map { it.text })
+            db.pageDao().update(db.pageDao().getById("vecchia")!!.copy(moreFiltersJson = """{"a":"b"}""", rowHeight = 60, rowHeights = """{"r":90}"""))
+            assertEquals(60, db.pageDao().getById("vecchia")?.rowHeight)
             db.close()
         }
     }
 
     @Test
-    fun aCommentIsAddedSentWithEnterAndDeleted() {
+    fun aCommentIsAddedSentWithEnterAndDeleted() = addSendAndDelete(peek = false)
+
+    /** Anche in un Center o Side peek (dal 07/12/2026, chiesto dall'utente: prima la voce non c'era). */
+    @Test
+    fun inAPeekToo() = addSendAndDelete(peek = true)
+
+    private fun addSendAndDelete(peek: Boolean) {
         AppSettings.init(context)
         runBlocking {
             val repo = PageRepository(AppDatabase.getInstance(context))
@@ -119,10 +130,13 @@ class DesktopPageCommentsTest {
                 CompositionLocalProvider(LocalPlatformContext provides context, LocalLifecycleOwner provides owner, LocalViewModelStoreOwner provides owner) {
                     NotionLocalTheme {
                         Box(Modifier.fillMaxSize()) {
-                            PageEditorScreen(
-                                pageId = "p", factory = factory, onBack = {}, onOpenSearch = {}, onOpenUpdates = {},
-                                onNavigateToPage = {}, onNavigateToDatabase = {}, viewModel = viewModel
-                            )
+                            // Nel peek la pagina riceve i comandi del peek (vedi `PagePeek`).
+                            CompositionLocalProvider(LocalPeekControls provides if (peek) ({ }) else null) {
+                                PageEditorScreen(
+                                    pageId = "p", factory = factory, onBack = {}, onOpenSearch = {}, onOpenUpdates = {},
+                                    onNavigateToPage = {}, onNavigateToDatabase = {}, viewModel = viewModel
+                                )
+                            }
                         }
                     }
                 }
@@ -161,6 +175,11 @@ class DesktopPageCommentsTest {
             assertNull("niente campo dei commenti", node("Add a comment…"))
             click((node("Page options") ?: throw AssertionError("mancano i tre puntini")).center)
             frames(6)
+            shot(if (peek) "page_options_peek" else "page_options_menu")
+            // Le voci con l'interruttore stanno alla stessa distanza delle altre (dal 07/12/2026, chiesto dall'utente).
+            val pitch = node("Full or page line")!!.top - node("Paragraph")!!.top
+            assertEquals("Full width", pitch, node("Full width")!!.top - node("Full or page line")!!.top, 1f)
+            assertEquals("Lock with password", pitch, node("Lock with password")!!.top - node("Read only")!!.top, 1f)
             click((node("Add a comment") ?: throw AssertionError("manca \"Add a comment\" nel menu")).center)
             frames(8)
             "Da rivedere".forEach { char ->
@@ -179,7 +198,7 @@ class DesktopPageCommentsTest {
             assertEquals(listOf("Da rivedere"), comments().map { it.text })
             frames(10)
             assertTrue("il commento sotto il titolo", node("Da rivedere") != null)
-            shot("comments_added")
+            shot(if (peek) "comments_added_peek" else "comments_added")
 
             // I tre puntini, "Delete comment", la conferma.
             click(node("Comment options")!!.center)

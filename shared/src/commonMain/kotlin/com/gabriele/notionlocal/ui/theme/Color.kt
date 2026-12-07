@@ -51,10 +51,6 @@ val SidebarBackground: Color get() = themed(0xFF131313, 0xFFF3F3F1)
 /** Il pallino del pulsante che fissa la barra laterale sul PC: appena diverso dal fondo. */
 val SidebarPinCircle: Color get() = themed(0xFF2A2A2A, 0xFFE2E2DF)
 
-// La fascia del Quaderno nella barra laterale: un colore suo, diverso
-// dal resto della barra, perché sia chiaro che è una cosa a parte.
-val NotebookBand: Color get() = themed(0xFF1E2A38, 0xFFE3EEFA)
-
 // Il velo che copre un testo da spoiler, e la traccia che resta quando
 // è stato scoperto. Il velo è **più chiaro dei grigi qui sopra**: deve
 // leggersi come una fascia piena anche in mezzo a una riga di testo, non
