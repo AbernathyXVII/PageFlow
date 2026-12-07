@@ -1126,6 +1126,22 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.38 — 07/12/2026 · 20:59 — Wrapped lines of list items start under their first letter
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1469 tests passed)*
+
+- **[Change]** **[📱 Mobile · 💻 PC]** **With "Page line", the wrapped lines
+  of numbered, bulleted and to-do items start under the first letter of the
+  item**, not under the number, the bullet or the box (indented items too).
+  Plain paragraphs wrap as before, and line heights don't change
+- **[Project]** `HangingLists.kt`: in the shared text field each item becomes
+  a paragraph with a hanging `TextIndent` as wide as its marker; at paragraph
+  edges the line break of the shown text becomes a U+2000 space of the same
+  length (a `\n` there is drawn as an extra empty line), so End and
+  double-click stop before it. A click, tap or arrow to the right of an
+  item's end would land after it, at the start of the next item:
+  `offsetOnLine` and the field's `hangingTaps` bring it back. Tests:
+  `DesktopHangingListsTest`, `HangingTapUiTest`
+
 ### ✏️ v0.156.37 — 07/12/2026 · 19:22 — Database columns moved with Ctrl and the mouse
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1467 tests passed)*
 
