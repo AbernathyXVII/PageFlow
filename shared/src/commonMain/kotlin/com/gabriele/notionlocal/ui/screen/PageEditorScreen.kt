@@ -1270,6 +1270,10 @@ private fun numberedListPrefixJustTyped(oldBody: String, newBody: String, caret:
 
     val lineStart = newBody.lastIndexOf('\n', caret - 2) + 1
     val digits = newBody.substring(lineStart, caret - 1)
+    // **"=." fa un elenco numerato che parte da 1** (dal 07/12/2026, chiesto dall'utente, accanto a "- " per il puntato).
+    if (digits == "=") {
+        return NumberedListPrefix(lineIndex = newBody.take(lineStart).count { it == '\n' }, startNumber = 1, lineStart = lineStart, rest = rest)
+    }
     // Il tetto sulle cifre evita di sforare la capacità di un Int su un
     // incollaggio assurdo.
     //

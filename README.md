@@ -1126,6 +1126,16 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.36 — 07/12/2026 · 18:43 — "=." starts a numbered list
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1465 tests passed)*
+
+- **[Change]** **[📱 Mobile · 💻 PC]** **"=." at the start of a line starts a
+  numbered list from 1**, as "- " starts a bulleted one: the "=." goes away
+  and the line becomes the first item, keeping the text after the cursor.
+  "1." and "5." still work as before
+- **[Project]** `numberedListPrefixJustTyped` reads "=" before the dot as
+  number 1. Test: `DesktopListShortcutsTest.equalsAndDotStartANumberedList`
+
 ### ✏️ v0.156.35 — 03/12/2026 · 13:12 — Font and font size of the chosen blocks
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1465 tests passed)*
 
