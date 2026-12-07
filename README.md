@@ -1126,6 +1126,18 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.37 — 07/12/2026 · 19:22 — Database columns moved with Ctrl and the mouse
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1467 tests passed)*
+
+- **[Change]** **[💻 PC]** **Table columns move with Ctrl + drag**: hold Ctrl,
+  press the left mouse button on a column title and drag it; the column is
+  tinted and a blue line shows where it will go, and on release it moves
+  there (Name too). Also with "Freeze first column" and "Diagonal headers".
+  Without Ctrl a click still opens the column menu; not with "Lock view"
+- **[Project]** `ColumnDrag.kt`: `ctrlDragColumns` on the header row and
+  `ColumnStripes` (where each column is, the frozen one included); the move is
+  `moveColumn` with a longer jump. Test: `DesktopColumnDragTest`
+
 ### ✏️ v0.156.36 — 07/12/2026 · 18:43 — "=." starts a numbered list
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1465 tests passed)*
 
