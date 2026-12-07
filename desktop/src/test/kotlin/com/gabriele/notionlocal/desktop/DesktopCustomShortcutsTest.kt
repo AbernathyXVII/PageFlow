@@ -46,6 +46,7 @@ import com.gabriele.notionlocal.ui.navigation.customShortcuts
 import com.gabriele.notionlocal.ui.navigation.pasteModeOf
 import com.gabriele.notionlocal.ui.navigation.removeShortcut
 import com.gabriele.notionlocal.ui.screen.CustomShortcutsDialog
+import com.gabriele.notionlocal.ui.screen.HANG_BREAK
 import com.gabriele.notionlocal.ui.screen.PageEditorScreen
 import com.gabriele.notionlocal.ui.screen.PasteMode
 import com.gabriele.notionlocal.ui.theme.NotionLocalTheme
@@ -213,7 +214,7 @@ class DesktopCustomShortcutsTest {
         fun node(label: String): Rect = onWindowThread {
             scene.semanticsOwners.flatMap { it.getAllSemanticsNodes(mergingEnabled = false) }.lastOrNull { node ->
                 node.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text } == label ||
-                    node.config.getOrNull(SemanticsProperties.EditableText)?.text?.split('\n')?.any { line -> line.trimStart { !it.isLetterOrDigit() } == label } == true
+                    node.config.getOrNull(SemanticsProperties.EditableText)?.text?.split('\n', HANG_BREAK)?.any { line -> line.trimStart { !it.isLetterOrDigit() } == label } == true
             }?.boundsInRoot
         } ?: throw AssertionError("manca \"$label\"")
         fun types() = runBlocking { AppDatabase.getInstance(context).blockDao().getBlocksForPageOnce("p").sortedBy { it.orderIndex }.map { it.type } }

@@ -273,7 +273,7 @@ fun Modifier.rightClickCaret(
                 if (event.type != PointerEventType.Press || !event.buttons.isSecondaryPressed) continue
                 val l = layout() ?: continue
                 val current = value()
-                val shown = l.getOffsetForPosition(event.changes.first().position)
+                val shown = l.offsetOnLine(event.changes.first().position)
                 val raw = latestTransformation().filter(current.annotatedString).offsetMapping
                     .transformedToOriginal(shown).coerceIn(0, current.text.length)
                 val selection = current.selection

@@ -23,6 +23,7 @@ import com.gabriele.notionlocal.data.entity.BlockEntity
 import com.gabriele.notionlocal.data.entity.BlockType
 import com.gabriele.notionlocal.data.entity.PageEntity
 import com.gabriele.notionlocal.data.settings.AppSettings
+import com.gabriele.notionlocal.ui.screen.HANG_BREAK
 import com.gabriele.notionlocal.ui.screen.PageEditorScreen
 import com.gabriele.notionlocal.ui.theme.NotionLocalTheme
 import com.gabriele.notionlocal.viewmodel.ViewModelFactory
@@ -77,7 +78,7 @@ class DividerShortcutUiTest {
 
     /** I campi di testo della pagina (il titolo escluso), col loro testo. */
     private fun fields() = compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes()
-        .map { it.config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty() }
+        .map { it.config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty().replace(HANG_BREAK, '\n') }
         .filter { it != "Prova" }
 
     private fun settle() {
