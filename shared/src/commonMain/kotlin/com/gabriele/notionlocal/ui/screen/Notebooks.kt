@@ -104,7 +104,6 @@ import com.gabriele.notionlocal.ui.i18n.Strings
 import com.gabriele.notionlocal.ui.theme.DarkBackground
 import com.gabriele.notionlocal.ui.theme.DarkSheet
 import com.gabriele.notionlocal.ui.theme.DarkSurfaceVariant
-import com.gabriele.notionlocal.ui.theme.NotebookBand
 import com.gabriele.notionlocal.ui.theme.NotionGray400
 import com.gabriele.notionlocal.ui.theme.NotionWhite
 import com.gabriele.notionlocal.viewmodel.NotebookSectionViewModel
@@ -173,10 +172,10 @@ fun SectionTab(color: Int, modifier: Modifier = Modifier, height: Dp = 18.dp) {
 // --- La barra laterale ------------------------------------------------------
 
 /** Una riga dell'albero delle sezioni di un quaderno, con quanto è rientrata. */
-private class SectionRowItem(val section: NotebookSectionEntity, val depth: Int, val isEmptyGroup: Boolean)
+internal class SectionRowItem(val section: NotebookSectionEntity, val depth: Int, val isEmptyGroup: Boolean)
 
 /** Le sezioni e i gruppi di un quaderno messi in fila, dentro i gruppi aperti. */
-private fun flattenSections(sections: List<NotebookSectionEntity>): List<SectionRowItem> {
+internal fun flattenSections(sections: List<NotebookSectionEntity>): List<SectionRowItem> {
     val byParent = sections.groupBy { it.parentId }
     val rows = mutableListOf<SectionRowItem>()
     fun visit(parentId: String?, depth: Int, seen: Set<String>) {
@@ -220,8 +219,8 @@ fun NotebooksSidebarSection(
         modifier = Modifier
             .padding(horizontal = 12.dp)
             .fillMaxWidth()
+            // Senza la fascia blu (dal 07/12/2026, chiesto dall'utente): una voce come le altre.
             .clip(RoundedCornerShape(10.dp))
-            .background(NotebookBand)
             .clickable { AppSettings.notebooksCollapsed = !collapsed }
             .padding(start = 10.dp, end = 2.dp, top = 2.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -1034,36 +1033,18 @@ fun NotebookSectionScreen(
     val sections by menuViewModel.sections.collectAsStateWithLifecycle()
     val menus = remember { NotebookMenus() }
     var pageMenuFor by remember { mutableStateOf<PageEntity?>(null) }
-    var confirmDeletePage by remember { mutableStateOf<PageEntity?>(null) }
     val context = LocalPlatformContext.current
     val store = remember(context) { PageImageStore(context) }
 
     Scaffold(
         containerColor = DarkBackground,
+        // La barra delle pagine: indietro nello stesso posto e della stessa misura (dal 07/12/2026).
         topBar = {
-            TopAppBar(
-                title = {},
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = DarkBackground),
-                navigationIcon = {
-                    Row {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.Filled.ArrowBack, contentDescription = Strings.back)
-                        }
-                        if (!LocalSidebarPinned.current) {
-                            IconButton(onClick = onOpenSidebar) {
-                                Icon(Icons.Filled.Menu, contentDescription = Strings.openSidebar)
-                            }
-                        }
-                    }
-                },
-                actions = {
-                    section?.let { current ->
-                        IconButton(onClick = { menus.sheet = NotebookMenuTarget.OfSection(current) }) {
-                            Icon(Icons.Filled.MoreHoriz, contentDescription = Strings.pageOptions)
-                        }
-                    }
+            PageCornerBar(onBack = onBack, onOpenSidebar = onOpenSidebar) {
+                section?.let { current ->
+                    PageCornerButton(Icons.Filled.MoreHoriz, Strings.pageOptions) { menus.sheet = NotebookMenuTarget.OfSection(current) }
                 }
-            )
+            }
         }
     ) { padding ->
         LazyColumn(
@@ -1159,9 +1140,29 @@ fun NotebookSectionScreen(
         }
     }
 
-    pageMenuFor?.let { page ->
+    NotebookPageMenu(pageMenuFor, viewModel) { pageMenuFor = null }
+
+    NotebookMenuHost(
+        menus = menus,
+        viewModel = menuViewModel,
+        store = store,
+        sections = sections,
+        onOpenSection = onOpenSection,
+        onSectionDeleted = { if (it == sectionId) onBack() }
+    )
+}
+
+/**
+ * **Il menu di una pagina di una sezione**: su, giù, elimina (chiedendo prima). Lo usano la sezione a schermo
+ * intero e le colonne del PC (`NotebookColumnsScreen`).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun NotebookPageMenu(page: PageEntity?, viewModel: NotebookSectionViewModel, onDismiss: () -> Unit) {
+    var confirmDelete by remember { mutableStateOf<PageEntity?>(null) }
+    page?.let { page ->
         NoteBottomSheet(
-            onDismissRequest = { pageMenuFor = null },
+            onDismissRequest = onDismiss,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = DarkSheet
         ) {
@@ -1190,8 +1191,8 @@ fun NotebookSectionScreen(
                         NotebookStrings.deletePage,
                         tint = MaterialTheme.colorScheme.error,
                         onClick = {
-                            pageMenuFor = null
-                            confirmDeletePage = page
+                            onDismiss()
+                            confirmDelete = page
                         }
                     )
                 }
@@ -1200,26 +1201,17 @@ fun NotebookSectionScreen(
         }
     }
 
-    confirmDeletePage?.let { page ->
+    confirmDelete?.let { page ->
         DeleteForeverDialog(
             title = NotebookStrings.deletePageTitle,
             text = NotebookStrings.deletePageText,
             onConfirm = {
                 viewModel.deletePage(page.id)
-                confirmDeletePage = null
+                confirmDelete = null
             },
-            onDismiss = { confirmDeletePage = null }
+            onDismiss = { confirmDelete = null }
         )
     }
-
-    NotebookMenuHost(
-        menus = menus,
-        viewModel = menuViewModel,
-        store = store,
-        sections = sections,
-        onOpenSection = onOpenSection,
-        onSectionDeleted = { if (it == sectionId) onBack() }
-    )
 }
 
 /**
@@ -1281,30 +1273,13 @@ fun NotebookScreen(
 
     Scaffold(
         containerColor = DarkBackground,
+        // La barra delle pagine: indietro nello stesso posto e della stessa misura (dal 07/12/2026).
         topBar = {
-            TopAppBar(
-                title = {},
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = DarkBackground),
-                navigationIcon = {
-                    Row {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.Filled.ArrowBack, contentDescription = Strings.back)
-                        }
-                        if (!LocalSidebarPinned.current) {
-                            IconButton(onClick = onOpenSidebar) {
-                                Icon(Icons.Filled.Menu, contentDescription = Strings.openSidebar)
-                            }
-                        }
-                    }
-                },
-                actions = {
-                    notebook?.let { current ->
-                        IconButton(onClick = { menus.sheet = NotebookMenuTarget.OfNotebook(current) }) {
-                            Icon(Icons.Filled.MoreHoriz, contentDescription = Strings.pageOptions)
-                        }
-                    }
+            PageCornerBar(onBack = onBack, onOpenSidebar = onOpenSidebar) {
+                notebook?.let { current ->
+                    PageCornerButton(Icons.Filled.MoreHoriz, Strings.pageOptions) { menus.sheet = NotebookMenuTarget.OfNotebook(current) }
                 }
-            )
+            }
         }
     ) { padding ->
         LazyColumn(

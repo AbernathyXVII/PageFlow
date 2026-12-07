@@ -878,6 +878,13 @@ object DbStrings {
         "このビューに表示する行：このデータベースか別のデータベースのもの。プロパティはそのデータベースのものです。"
     )
     val viewOptions get() = t("View options", "Opzioni della vista", "Ansichtsoptionen", "Options de la vue", "Opciones de la vista", "视图选项", "보기 옵션", "ビューのオプション")
+    // "Column width & row height" (dal 07/12/2026): le misure di tutte le celle, per la vista o per il database.
+    val cellSizes get() = t("Column width & row height", "Larghezza colonne e altezza righe", "Spaltenbreite und Zeilenhöhe", "Largeur des colonnes et hauteur des lignes", "Ancho de columnas y alto de filas", "列宽和行高", "열 너비와 행 높이", "列の幅と行の高さ")
+    val columnWidth get() = t("Column width", "Larghezza delle colonne", "Spaltenbreite", "Largeur des colonnes", "Ancho de columnas", "列宽", "열 너비", "列の幅")
+    val rowHeight get() = t("Row height", "Altezza delle righe", "Zeilenhöhe", "Hauteur des lignes", "Alto de filas", "行高", "행 높이", "行の高さ")
+    val applyToThisView get() = t("Apply to this view", "Applica a questa vista", "Auf diese Ansicht anwenden", "Appliquer à cette vue", "Aplicar a esta vista", "应用于此视图", "이 보기에 적용", "このビューに適用")
+    val applyToAllTables get() = t("Apply to the whole database", "Applica a tutto il database", "Auf die ganze Datenbank anwenden", "Appliquer à toute la base", "Aplicar a toda la base de datos", "应用于整个数据库", "데이터베이스 전체에 적용", "データベース全体に適用")
+    val cellSizesHint get() = t("An empty field stays as it is. The whole database means all its Table views. Columns and rows resized afterwards keep their own size.", "Un campo vuoto resta com'è. Tutto il database vuol dire tutte le sue viste Table. Colonne e righe cambiate dopo a mano tengono la loro misura.", "Ein leeres Feld bleibt, wie es ist. Die ganze Datenbank heißt alle ihre Tabellenansichten. Danach von Hand geänderte Spalten und Zeilen behalten ihre Größe.", "Un champ vide reste tel quel. Toute la base, ce sont toutes ses vues Tableau. Les colonnes et lignes redimensionnées ensuite gardent leur taille.", "Un campo vacío queda como está. Toda la base de datos son todas sus vistas de tabla. Las columnas y filas cambiadas después a mano conservan su tamaño.", "空着的栏保持不变。整个数据库指它的所有表格视图。之后手动调整的列和行保留各自的大小。", "빈 칸은 그대로 둡니다. 데이터베이스 전체는 모든 표 보기를 뜻합니다. 나중에 직접 바꾼 열과 행은 그 크기를 유지합니다.", "空欄はそのままです。データベース全体とは、そのすべてのテーブルビューのことです。あとで手動で変えた列と行はそのサイズを保ちます。")
     val freezeFirstColumn get() = t("Freeze first column", "Blocca la prima colonna", "Erste Spalte fixieren", "Figer la première colonne", "Fijar la primera columna", "冻结首列", "첫 열 고정", "最初の列を固定")
     /** È la riga con i nomi delle proprietà, non una riga del database: il nome lo dice (dal 20/10/2026). */
     val columnSpoiler get() = t("Spoiler", "Spoiler", "Spoiler", "Spoiler", "Spoiler", "剧透", "스포일러", "ネタバレ")

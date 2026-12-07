@@ -33,6 +33,13 @@ import androidx.compose.foundation.hoverable
 import androidx.compose.runtime.produceState
 import com.gabriele.notionlocal.ui.theme.pcOr
 import com.gabriele.notionlocal.platform.isPc
+import com.gabriele.notionlocal.data.entity.MAX_ROW_HEIGHT_DP
+import com.gabriele.notionlocal.data.entity.MIN_ROW_HEIGHT_DP
+import com.gabriele.notionlocal.ui.navigation.verticalResizeCursor
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.material.icons.filled.TableRows
+import androidx.compose.material.icons.filled.Height
 import com.gabriele.notionlocal.data.entity.FIRST_DAY_OF_WEEK
 import androidx.compose.material.icons.filled.BorderTop
 import androidx.compose.material.icons.filled.BorderLeft
@@ -354,6 +361,7 @@ import com.gabriele.notionlocal.data.entity.GroupOrder
 import com.gabriele.notionlocal.data.entity.GroupRuleSpec
 import com.gabriele.notionlocal.data.entity.existingIn
 import com.gabriele.notionlocal.data.entity.sortRules
+import com.gabriele.notionlocal.data.entity.filterRules
 import com.gabriele.notionlocal.data.entity.SelectOption
 import com.gabriele.notionlocal.data.entity.TAG_COLORS
 import com.gabriele.notionlocal.data.entity.TimelineZoom
@@ -549,8 +557,30 @@ private const val IME_CLOSE_SETTLE_MS = 250L
 
 /** Spessore delle linee della griglia, lo stesso che usa VerticalDivider. */
 private val SEPARATOR_WIDTH = 1.dp
-// Sul PC come le righe delle tabelle di Notion (vedi `pcOr`).
-private val ROW_HEIGHT: Dp get() = pcOr(32.dp, 44.dp)
+// Sul PC come le righe delle tabelle di Notion (vedi `pcOr`). Dentro una riga, quella scelta per la vista o
+// per la riga (dal 07/12/2026, vedi `RowSizes`); l'intestazione e i calcoli restano a quella di sempre.
+private val ROW_HEIGHT: Dp @Composable get() = LocalRowHeight.current ?: pcOr(32.dp, 44.dp)
+private val LocalRowHeight = compositionLocalOf<Dp?> { null }
+
+/**
+ * **L'altezza delle righe** (dal 07/12/2026, chiesta dall'utente "come fa Excel", vedi `withCellSizes`):
+ * quella della vista, quelle cambiate a mano, e chi le trascina col mouse (null: non si trascinano).
+ */
+private class RowSizes(val base: Dp?, val byRow: Map<String, Int>, val drag: RowHeightDrag?) {
+    fun of(rowId: String): Dp? = drag?.takeIf { it.row == rowId }?.draft ?: byRow[rowId]?.dp ?: base
+}
+
+/** La riga di cui si trascina il bordo in basso, sul PC, e quanto è alta intanto. */
+@Stable
+private class RowHeightDrag(val commit: (String, Int) -> Unit) {
+    var row by mutableStateOf<String?>(null)
+    var draft by mutableStateOf(0.dp)
+}
+
+private val LocalRowSizes = compositionLocalOf<RowSizes?> { null }
+
+/** Quanto è alta la striscia sul bordo in basso di una riga che si prende col mouse. */
+private val ROW_EDGE_GRAB = 4.dp
 
 /** L'icona della pagina accanto al nome di una riga: quanto una lettera maiuscola, poco di più. */
 private val ROW_ICON_SIZE = 18.dp
@@ -807,7 +837,7 @@ fun DatabaseViewScreen(
             PageOptionsSheet(
                 page = current,
                 onDismiss = { showPageOptions = false },
-                onAddComment = if (canComment(current) && LocalPeekControls.current == null) {
+                onAddComment = if (canComment(current)) {
                     {
                         showPageOptions = false
                         commentRequest++
@@ -1827,9 +1857,9 @@ private fun DatabaseViewBody(
 
         }
         }
-        // **I commenti del database** (dal 30/11/2026, chiesto dall'utente): solo a schermo intero, non dentro una
-        // pagina né in un peek, e sul database (le sue viste hanno gli stessi).
-        hostPage?.takeIf { !embedded && LocalPeekControls.current == null && !it.isWorkspaceRoot }?.let { shown ->
+        // **I commenti del database** (dal 30/11/2026, chiesto dall'utente): non dentro una pagina, e sul database
+        // (le sue viste hanno gli stessi). Anche in un peek (dal 07/12/2026, chiesto dall'utente).
+        hostPage?.takeIf { !embedded && !it.isWorkspaceRoot }?.let { shown ->
             PageComments(
                 page = shown,
                 editable = canComment(shown),
@@ -1866,7 +1896,7 @@ private fun DatabaseViewBody(
             layout = layout,
             viewName = page?.viewName,
             sortActive = page?.sortRules().orEmpty().existingIn(state.columns).isNotEmpty(),
-            filterActive = viewModel.filterColumn() != null,
+            filterActive = viewModel.activeFilters().isNotEmpty(),
             // Cercare non cambia niente di come è fatto il database: c'è
             // anche con "Lock view".
             onOpenSearch = {
@@ -2072,6 +2102,9 @@ private fun DatabaseViewBody(
                     fitColumns = parseFitColumns(page?.fitColumns),
                     onSetColumnWidth = { key, width -> viewModel.setColumnWidth(key, width) },
                     onSetFitToContent = { key, fit -> viewModel.setFitToContent(key, fit) },
+                    rowHeight = page?.rowHeight,
+                    rowHeights = parseColumnWidths(page?.rowHeights),
+                    onSetRowHeight = if (viewLocked) null else { rowId, height -> viewModel.setRowHeight(rowId, height) },
                     onToggleSubRows = { row -> viewModel.setSubRowsCollapsed(row, !row.subRowsCollapsed) },
                     calculationSubRows = parseCalculationSubRows(page?.viewCalculations),
                     cellOverflow = CellOverflow.of(page?.cellOverflow ?: 0),
@@ -2345,8 +2378,9 @@ private fun DatabaseViewBody(
             onSetNameHidden = if (viewLocked || titleColumnId != null) null else { hidden -> viewModel.setNameHidden(hidden) },
             nameOrder = dataPage?.nameColumnOrder ?: -1,
             onReorderShown = if (viewLocked) null else { shown -> viewModel.reorderShownColumns(shown) },
-            filterColumn = viewModel.filterColumn(),
-            filterValue = page?.filterValue.orEmpty(),
+            filters = viewModel.activeFilters(),
+            rowHeight = page?.rowHeight,
+            onSetCellSizes = if (viewLocked) null else { width, height, whole -> viewModel.setCellSizes(width, height, whole) },
             onOpenFilter = {
                 showSettings = false
                 showFilter = true
@@ -2412,8 +2446,7 @@ private fun DatabaseViewBody(
     if (showFilter) {
         FilterSheet(
             columns = state.columns,
-            filterColumnId = page?.filterColumnId,
-            filterValue = page?.filterValue.orEmpty(),
+            filters = page?.filterRules().orEmpty(),
             startColumnId = filterStart,
             onSetFilter = { columnId, value -> viewModel.setFilter(columnId, value) },
             onClear = { viewModel.clearFilter() },
@@ -2819,6 +2852,11 @@ private fun TableLayout(
     fitColumns: Set<String> = emptySet(),
     onSetColumnWidth: (String, Int) -> Unit = { _, _ -> },
     onSetFitToContent: (String, Boolean) -> Unit = { _, _ -> },
+    /** L'altezza delle righe di questa vista e di quelle cambiate a mano (vedi `RowSizes`); null: quella di sempre. */
+    rowHeight: Int? = null,
+    rowHeights: Map<String, Int> = emptyMap(),
+    /** Il bordo in basso di una riga trascinato col mouse; null: le righe non si cambiano a mano. */
+    onSetRowHeight: ((String, Int) -> Unit)? = null,
     /** La freccia sul nome di una riga con sotto-righe: le apre o le chiude. */
     onToggleSubRows: (DatabaseRowEntity) -> Unit = {},
     /** I calcoli che contano anche le sotto-righe ("Include sub rows"). */
@@ -2902,7 +2940,13 @@ private fun TableLayout(
     val horizontal = rememberScrollState()
     val selectGutter = if (LocalRowSelection.current != null) ROW_SELECT_GUTTER else 0.dp
     val frozenColumn = remember(horizontal, freezeFirstColumn, selectGutter) { if (freezeFirstColumn) FrozenColumn(horizontal, selectGutter) else null }
+    val latestSetRowHeight = rememberUpdatedState(onSetRowHeight)
+    val rowDrag = remember { RowHeightDrag { id, height -> latestSetRowHeight.value?.invoke(id, height) } }
+    val rowSizes = remember(rowHeight, rowHeights, onSetRowHeight != null) {
+        RowSizes(rowHeight?.dp, rowHeights, rowDrag.takeIf { isPc && onSetRowHeight != null })
+    }
     CompositionLocalProvider(
+        LocalRowSizes provides rowSizes,
         LocalTableWidths provides widths,
         LocalTableLineWidth provides tableWidth,
         LocalColumnResize provides resize,
@@ -4073,6 +4117,8 @@ private fun TableBodyRow(
     val wrap = LocalWrapCells.current
     // La riga della cella scelta sta sopra le altre: il pallino per riempire sporge sull'angolo (vedi `CellChoice`).
     val raised = LocalCellChoice.current?.chosen?.substringBefore(':') == row.id
+    val sizes = LocalRowSizes.current
+    CompositionLocalProvider(LocalRowHeight provides sizes?.of(row.id)) {
     RowDragBox(row, group, modifier = if (raised) Modifier.zIndex(1f) else Modifier) {
     Row(modifier = Modifier.foundInside(row.id).then(if (wrap) Modifier.height(IntrinsicSize.Min) else Modifier)) {
         TableSlots(
@@ -4122,6 +4168,48 @@ private fun TableBodyRow(
         }
         Box(modifier = Modifier.width(ADD_PROPERTY_WIDTH).height(ROW_HEIGHT))
     }
+    sizes?.drag?.let { RowEdgeGrab(row.id, it) }
+    }
+    }
+}
+
+/**
+ * **Il bordo in basso di una riga, sul PC** (dal 07/12/2026, come in Excel): trascinato in giù la allunga,
+ * in su la accorcia; le altre restano come sono. Una striscia sottile sopra la riga, col cursore che lo dice.
+ */
+@Composable
+private fun BoxScope.RowEdgeGrab(rowId: String, drag: RowHeightDrag) {
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    var height by remember { mutableStateOf(0.dp) }
+    Box(Modifier.matchParentSize().onSizeChanged { height = with(density) { it.height.toDp() } }) {
+        Box(
+            Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .height(ROW_EDGE_GRAB)
+                .verticalResizeCursor()
+                .pointerInput(rowId) {
+                    detectVerticalDragGestures(
+                        onDragStart = {
+                            drag.draft = height
+                            drag.row = rowId
+                        },
+                        onDragEnd = {
+                            drag.commit(rowId, drag.draft.value.roundToInt())
+                            // L'altezza nuova arriva dalla vista fra un attimo: fino ad allora resta quella trascinata.
+                            scope.launch {
+                                delay(300)
+                                if (drag.row == rowId) drag.row = null
+                            }
+                        },
+                        onDragCancel = { drag.row = null }
+                    ) { change, amount ->
+                        change.consume()
+                        drag.draft = (drag.draft + with(density) { amount.toDp() }).coerceIn(MIN_ROW_HEIGHT_DP.dp, MAX_ROW_HEIGHT_DP.dp)
+                    }
+                }
+        )
     }
 }
 
@@ -7302,21 +7390,21 @@ private fun filterSummary(column: DatabaseColumnEntity?, value: String): String 
 @Composable
 private fun FilterSheet(
     columns: List<DatabaseColumnEntity>,
-    filterColumnId: String?,
-    filterValue: String,
+    /** Le proprietà filtrate col loro valore: dal 07/12/2026 più d'una, e passano le righe che li rispettano tutti. */
+    filters: Map<String, String>,
     /** Aperta dal menu di un'intestazione (dal 27/10/2026): parte dai valori di quella proprietà. */
     startColumnId: String? = null,
     onSetFilter: (String?, String?) -> Unit,
     onClear: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    // Quale proprietà si sta componendo. Parte da quella già filtrata,
-    // così riaprendo il filtro si torna dove lo si era lasciato invece
-    // che all'elenco delle proprietà.
+    // Quale proprietà si sta componendo. Con un solo filtro parte da quello,
+    // così riaprendo si torna dove lo si era lasciato; con più d'uno dall'elenco.
     val filterable = columns.filter { it.isFilterable() }
-    var chosenId by remember(filterColumnId, startColumnId) {
-        mutableStateOf(startColumnId?.takeIf { id -> filterable.any { it.id == id } } ?: filterColumnId)
+    var chosenId by remember(startColumnId) {
+        mutableStateOf(startColumnId?.takeIf { id -> filterable.any { it.id == id } } ?: filters.keys.singleOrNull())
     }
+    val isFiltered = { id: String -> filters[id]?.isNotBlank() == true }
     val chosen = columns.find { it.id == chosenId }
 
     NoteBottomSheet(
@@ -7345,10 +7433,11 @@ private fun FilterSheet(
                 )
                 // Il cestino c'è solo quando c'è davvero un filtro da
                 // buttare: sempre visibile sarebbe un pulsante che per
-                // lo più non fa niente.
-                if (filterColumnId != null) {
+                // lo più non fa niente. Dentro una proprietà toglie il suo,
+                // nell'elenco tutti.
+                if (if (chosen != null) isFiltered(chosen.id) else filters.keys.any(isFiltered)) {
                     IconButton(onClick = {
-                        onClear()
+                        if (chosen != null) onSetFilter(chosen.id, null) else onClear()
                         chosenId = null
                     }) {
                         Icon(
@@ -7376,7 +7465,7 @@ private fun FilterSheet(
                             SettingsRow(
                                 icon = column.type.icon(),
                                 label = DbStrings.columnName(column.name),
-                                value = if (column.id == filterColumnId) "✓" else null,
+                                value = if (isFiltered(column.id)) "✓" else null,
                                 onClick = { chosenId = column.id }
                             )
                         }
@@ -7384,23 +7473,23 @@ private fun FilterSheet(
                 }
             } else if (chosen.type == ColumnType.DATE) {
                 DateFilterEditor(
-                    value = if (chosen.id == filterColumnId) filterValue else "",
+                    value = filters[chosen.id].orEmpty(),
                     onChange = { onSetFilter(chosen.id, it) }
                 )
             } else if (chosen.type == ColumnType.NUMBER) {
                 NumberFilterEditor(
-                    value = if (chosen.id == filterColumnId) filterValue else "",
+                    value = filters[chosen.id].orEmpty(),
                     onChange = { onSetFilter(chosen.id, it) }
                 )
             } else if (chosen.type == ColumnType.CHECKBOX) {
                 CheckboxFilterEditor(
-                    value = if (chosen.id == filterColumnId) filterValue else "",
+                    value = filters[chosen.id].orEmpty(),
                     onChange = { onSetFilter(chosen.id, it) }
                 )
             } else {
                 TagFilterEditor(
                     column = chosen,
-                    value = if (chosen.id == filterColumnId) filterValue else "",
+                    value = filters[chosen.id].orEmpty(),
                     onChange = { onSetFilter(chosen.id, it) }
                 )
             }
@@ -7541,6 +7630,57 @@ private fun NumberFilterEditor(
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
+}
+
+/**
+ * **"Column width & row height"** (dal 07/12/2026, chiesto dall'utente come in Excel): due misure in dp, e
+ * due voci diverse per dove valgono, questa vista o tutte le viste Table del database. Un campo vuoto
+ * lascia quella misura com'è; dentro c'è quella di adesso, in grigio.
+ */
+@Composable
+private fun CellSizesEditor(rowHeight: Int?, onApply: (columnWidth: Int?, rowHeight: Int?, wholeDatabase: Boolean) -> Unit) {
+    var width by remember { mutableStateOf("") }
+    var height by remember { mutableStateOf("") }
+    val widthDp = width.toIntOrNull()?.takeIf { it > 0 }
+    val heightDp = height.toIntOrNull()?.takeIf { it > 0 }
+    val currentHeight = (rowHeight ?: ROW_HEIGHT.value.roundToInt()).toString()
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        AutoCaps {
+        OutlinedTextField(
+            value = width,
+            onValueChange = { width = it.filter(Char::isDigit).take(4) },
+            label = { Text(DbStrings.columnWidth) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.weight(1f)
+        )
+        }
+        Spacer(modifier = Modifier.size(12.dp))
+        AutoCaps {
+        OutlinedTextField(
+            value = height,
+            onValueChange = { height = it.filter(Char::isDigit).take(3) },
+            label = { Text(DbStrings.rowHeight) },
+            placeholder = { Text(currentHeight) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.weight(1f)
+        )
+        }
+    }
+    Spacer(modifier = Modifier.size(8.dp))
+    Text(
+        text = DbStrings.cellSizesHint,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    Spacer(modifier = Modifier.size(12.dp))
+    val ready = widthDp != null || heightDp != null
+    SheetGroup {
+        SettingsRow(icon = Icons.Filled.TableRows, label = DbStrings.applyToThisView, value = null, enabled = ready, onClick = { onApply(widthDp, heightDp, false) })
+        HorizontalDivider()
+        SettingsRow(icon = Icons.Filled.Storage, label = DbStrings.applyToAllTables, value = null, enabled = ready, onClick = { onApply(widthDp, heightDp, true) })
+    }
 }
 
 /**
@@ -10908,6 +11048,8 @@ private enum class SettingsPage {
     GROUP_RULE,
     /** Il testo lungo nelle celle: tre puntini, colonna allargata o a capo (dal 30/09/2026). */
     CELL_OVERFLOW,
+    /** "Column width & row height" (dal 07/12/2026): le misure di tutte le celle, per la vista o per il database. */
+    CELL_SIZES,
     /** Quali colonne si vedono nella tabella e quali no. */
     PROPERTY_VISIBILITY,
     DATE_PROPERTY,
@@ -11519,6 +11661,9 @@ private fun SettingsSheet(
     /** Il testo lungo nelle celle della tabella (dal 30/09/2026). */
     cellOverflow: CellOverflow = CellOverflow.TRUNCATE,
     onSetCellOverflow: ((CellOverflow) -> Unit)? = null,
+    /** "Column width & row height" (dal 07/12/2026): l'altezza delle righe della vista, e chi applica le misure. */
+    rowHeight: Int? = null,
+    onSetCellSizes: ((columnWidth: Int?, rowHeight: Int?, wholeDatabase: Boolean) -> Unit)? = null,
     freezeFirstColumn: Boolean = false,
     onSetFreezeFirstColumn: ((Boolean) -> Unit)? = null,
     freezeFirstRow: Boolean = false,
@@ -11543,8 +11688,7 @@ private fun SettingsSheet(
     /** Property visibility: le proprietà che si vedono nell'ordine nuovo (dal 17/11/2026); null: non si spostano. */
     onReorderShown: ((List<String>) -> Unit)? = null,
     /** Il filtro attivo, da riassumere; toccarlo apre la sua finestra. */
-    filterColumn: DatabaseColumnEntity? = null,
-    filterValue: String = "",
+    filters: List<Pair<DatabaseColumnEntity, String>> = emptyList(),
     onOpenFilter: () -> Unit,
     initialPage: SettingsPage,
     onDismiss: () -> Unit,
@@ -11627,6 +11771,7 @@ private fun SettingsSheet(
                         SettingsPage.GROUP_ADD -> DbStrings.addGroup
                         SettingsPage.GROUP_RULE -> columns.find { it.id == groupRuleColumn }?.name?.let(DbStrings::columnName) ?: DbStrings.group
                         SettingsPage.CELL_OVERFLOW -> DbStrings.longText
+                        SettingsPage.CELL_SIZES -> DbStrings.cellSizes
                         SettingsPage.LOAD_LIMIT -> DbStrings.loadLimit
                         SettingsPage.PROPERTY_VISIBILITY -> DbStrings.propertyVisibility
                         SettingsPage.DATE_PROPERTY -> DbStrings.dateProperty
@@ -11687,7 +11832,7 @@ private fun SettingsSheet(
                             icon = Icons.Filled.FilterList,
                             label = DbStrings.filter,
                             enabled = !viewLocked,
-                            value = filterSummary(filterColumn, filterValue),
+                            value = filters.map { (column, value) -> filterSummary(column, value) }.filter { it != DbStrings.none }.joinToString("; ").ifEmpty { DbStrings.none },
                             onClick = onOpenFilter
                         )
                         // **"Templates"** (dal 01/12/2026, chiesto dall'utente come su Notion): le righe già scritte
@@ -11796,6 +11941,18 @@ private fun SettingsSheet(
                                     label = DbStrings.longText,
                                     value = DbStrings.cellOverflowName(cellOverflow),
                                     onClick = { page = SettingsPage.CELL_OVERFLOW }
+                                )
+                            }
+                            // **"Column width & row height"** (dal 07/12/2026, chiesto dall'utente come in Excel):
+                            // una misura per tutte le colonne e una per tutte le righe, di questa vista o del database.
+                            if (onSetCellSizes != null) {
+                                HorizontalDivider()
+                                SettingsRow(
+                                    icon = Icons.Filled.Height,
+                                    label = DbStrings.cellSizes,
+                                    value = null,
+                                    enabled = !viewLocked,
+                                    onClick = { page = SettingsPage.CELL_SIZES }
                                 )
                             }
                             // **Prima colonna e prima riga ferme** (dal
@@ -12082,6 +12239,11 @@ private fun SettingsSheet(
                             )
                         }
                     }
+                }
+
+                SettingsPage.CELL_SIZES -> CellSizesEditor(rowHeight) { width, height, whole ->
+                    onSetCellSizes?.invoke(width, height, whole)
+                    page = SettingsPage.ROOT
                 }
 
                 SettingsPage.CELL_OVERFLOW -> {

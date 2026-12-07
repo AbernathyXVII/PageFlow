@@ -1126,6 +1126,56 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.39 — 07/12/2026 · 23:51 — Column width and row height for a view or a whole database, more filters, notebooks in columns on the PC
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1475 tests passed)*
+
+- **[Change]** **[📱 Mobile · 💻 PC]** **"Column width & row height" in the
+  settings of a Table view**, as in Excel: a width for all the columns and a
+  height for all the rows, then "Apply to this view" or "Apply to
+  the whole database" (all its Table views; locked views stay as they are).
+  An empty field leaves that size as it is. Every column keeps its own width
+  and every row the chosen height, so a column or a row resized afterwards
+  changes alone and the others stay as they were set
+- **[Change]** **[💻 PC]** **A table row gets taller or shorter by dragging
+  its bottom edge** with the mouse (the cursor shows it); the other rows stay
+  as they are. Not with "Lock view"
+- **[Change]** **[📱 Mobile · 💻 PC]** **More filters in one database view**,
+  one per property: the rows shown pass all of them. In the filter window the
+  filtered properties have a ✓; the trash inside a property removes its
+  filter, on the list of properties it removes them all. The settings list
+  them all, and a new page in the filtered view takes the value of each
+- **[Change]** **[💻 PC]** **Comments also in Center peek and Side peek**:
+  "Add a comment" is in the three dots of a page opened in a peek too
+- **[Change]** **[📱 Mobile · 💻 PC]** **The same space between all the items
+  of a menu with switches or radio buttons** (the right-click menus, the
+  options of a page, the settings): switches and radio buttons are as tall as
+  a line of text, a little smaller than before
+- **[Change]** **[📱 Mobile · 💻 PC]** **"Notebooks" at the top of the
+  sidebar**, above the workspace, without the blue band
+- **[Change]** **[💻 PC]** **Notebooks open as in OneNote**: next to the
+  sidebar the column of the notebooks, the column of the sections of the
+  chosen one, the column of the pages of the chosen section ("Add page" on
+  top) and on the right the chosen page, at first the first one. A click
+  chooses, a right click opens the menu of a notebook, section or page; back
+  and the sidebar button are at the top of the notebooks column. A locked
+  section asks for its password in place of its pages. On the phone
+  notebooks and sections open full screen as before
+- **[Change]** **[📱 Mobile]** **The back arrow of a notebook or a section is
+  in the same place and of the same size as in its pages**
+- **[Bug fix]** **[📱 Mobile · 💻 PC]** **Resizing a small image, the right
+  handle no longer ends up behind "Done"**: the handles stay above the
+  buttons, and "Original size" and "Done" stay on one line
+- **[Project]** Database version 72: `PageEntity.moreFiltersJson`
+  (`FilterRules.kt`), `rowHeight` and `rowHeights` (`withCellSizes` in
+  `ColumnWidths.kt`), with the migration on the phone and on the PC
+  (`MIGRATION_71_72_SQL`); the Wi‑Fi sync needs the same version on both:
+  update the phone and the PC together. `PageRepository.setCellSizes`;
+  `RowSizes` and `RowEdgeGrab` in the table; `LineHigh` in `Toggles.kt`;
+  `NotebookColumns.kt`, `PageCornerBar`, `NotebookPageMenu`. Tests:
+  `MultiFilterTest`, `DesktopCellSizesTest`, `DesktopNotebookColumnsTest`,
+  `DesktopPageCommentsTest` (peek, equal spacing, migration),
+  `ImageResizeTest`
+
 ### ✏️ v0.156.38 — 07/12/2026 · 20:59 — Wrapped lines of list items start under their first letter
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1469 tests passed)*
 

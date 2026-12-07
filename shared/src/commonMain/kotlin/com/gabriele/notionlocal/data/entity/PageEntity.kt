@@ -480,7 +480,15 @@ data class PageEntity(
     var updatedAt: Long = System.currentTimeMillis(),
     // **I commenti della pagina** (dal 30/11/2026, versione 71 del database, chiesto dall'utente come su Notion):
     // JSON di una lista di `PageComment`; null = nessuno. Sulle pagine e sui database a schermo intero.
-    var commentsJson: String? = null
+    var commentsJson: String? = null,
+    // **I filtri dopo il primo** (dal 07/12/2026, versione 72 del database, chiesto dall'utente): vedi
+    // `FilterRules.kt`. null = solo quello di `filterColumnId`, o nessuno.
+    var moreFiltersJson: String? = null,
+    // **L'altezza delle righe della tabella** (dal 07/12/2026, versione 72, chiesto dall'utente come in Excel):
+    // in dp, per tutte le righe di questa vista; null = quella di sempre. Vedi `withCellSizes` in `ColumnWidths.kt`.
+    var rowHeight: Int? = null,
+    // Le righe allargate o strette a mano, in questa vista: JSON {"idRiga": dp}. Vedi `withCellSizes` in `ColumnWidths.kt`.
+    var rowHeights: String? = null
 ) {
     companion object {
         // ID fisso invece di un UUID casuale: è l'unica vera pagina

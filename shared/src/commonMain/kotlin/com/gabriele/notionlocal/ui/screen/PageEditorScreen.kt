@@ -244,6 +244,8 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -726,6 +728,53 @@ private fun FloatingPageButton(
         contentAlignment = Alignment.Center
     ) {
         content()
+    }
+}
+
+/**
+ * **La barra in alto delle schermate dei quaderni** (dal 07/12/2026, chiesto dall'utente: la freccia indietro
+ * di una sezione stava in un altro posto e più grande di quella della pagina): indietro e ☰ a sinistra, gli
+ * altri pulsanti a destra, con le stesse misure e lo stesso stacco dai bordi delle pagine.
+ */
+@Composable
+internal fun PageCornerBar(onBack: () -> Unit, onOpenSidebar: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .background(DarkBackground)
+            .statusBarsPadding()
+            .height(FLOATING_BAR_CLEARANCE)
+    ) {
+        Row(
+            modifier = Modifier.align(Alignment.TopStart).padding(top = FLOATING_BUTTON_MARGIN, start = FLOATING_BUTTON_MARGIN),
+            horizontalArrangement = Arrangement.spacedBy(FLOATING_BUTTON_GAP),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            FloatingPageButton(onClick = onBack) {
+                Icon(Icons.Filled.ArrowBack, contentDescription = Strings.back, tint = FloatingTint, modifier = Modifier.size(FLOATING_ICON_SIZE))
+            }
+            if (!LocalSidebarPinned.current) {
+                FloatingPageButton(onClick = onOpenSidebar) {
+                    Icon(Icons.Filled.Menu, contentDescription = Strings.openSidebar, tint = FloatingTint, modifier = Modifier.size(FLOATING_ICON_SIZE))
+                }
+            }
+        }
+        Row(
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = FLOATING_BUTTON_MARGIN, end = FLOATING_BUTTON_MARGIN),
+            horizontalArrangement = Arrangement.spacedBy(FLOATING_BUTTON_GAP),
+            content = actions
+        )
+    }
+}
+
+/** Quanto è alta [PageCornerBar]: le colonne dei quaderni sul PC cominciano tutte lì sotto. */
+internal val PageCornerBarHeight: Dp get() = FLOATING_BAR_CLEARANCE
+
+/** Un pulsante della barra in alto ([PageCornerBar]) con la sua icona. */
+@Composable
+internal fun PageCornerButton(icon: ImageVector, description: String, onClick: () -> Unit) {
+    FloatingPageButton(onClick = onClick) {
+        Icon(icon, contentDescription = description, tint = FloatingTint, modifier = Modifier.size(FLOATING_ICON_SIZE))
     }
 }
 
@@ -3208,9 +3257,9 @@ private fun PageEditorContent(
                         onOpenPage = onNavigateToPage
                     )
                 }
-                // **I commenti della pagina** (dal 30/11/2026, chiesto dall'utente, come su Notion): solo a schermo
-                // intero (non nei peek), e non sulla pagina principale di un Workspace.
-                page?.takeIf { LocalPeekControls.current == null && !it.isWorkspaceRoot }?.let { shown ->
+                // **I commenti della pagina** (dal 30/11/2026, chiesto dall'utente, come su Notion): non sulla pagina
+                // principale di un Workspace. Anche nei peek (dal 07/12/2026, chiesto dall'utente).
+                page?.takeIf { !it.isWorkspaceRoot }?.let { shown ->
                     PageComments(
                         page = shown,
                         editable = canComment(shown),
@@ -4557,8 +4606,8 @@ private fun PageEditorContent(
                 } else {
                     null
                 },
-                // "Add a comment" (dal 30/11/2026): il campo sotto il titolo, a schermo intero e non sulla principale.
-                onAddComment = if (canComment(current) && !current.isWorkspaceRoot && LocalPeekControls.current == null) {
+                // "Add a comment" (dal 30/11/2026): il campo sotto il titolo, non sulla principale (anche nei peek).
+                onAddComment = if (canComment(current) && !current.isWorkspaceRoot) {
                     {
                         showPageOptions = false
                         commentRequest++

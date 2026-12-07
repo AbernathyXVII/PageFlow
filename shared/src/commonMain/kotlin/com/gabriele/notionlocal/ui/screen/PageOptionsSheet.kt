@@ -212,8 +212,8 @@ fun PageOptionsSheet(
     onWebClipper: (() -> Unit)? = null,
     /**
      * **"Add a comment"** (dal 30/11/2026, chiesto dall'utente, come su Notion): il campo per un commento sotto il
-     * titolo (vedi `PageComments`). Null nei peek, sui database dentro una pagina, sulla pagina principale di un
-     * Workspace e dove non si può scrivere: allora la voce non c'è.
+     * titolo (vedi `PageComments`), anche nei peek. Null sui database dentro una pagina, sulla pagina principale
+     * di un Workspace e dove non si può scrivere: allora la voce non c'è.
      */
     onAddComment: (() -> Unit)? = null,
     /** **"Find in page"** (dal 01/12/2026, vedi `FindInPage.kt`): la barra per cercare (e sostituire) nella pagina. */
