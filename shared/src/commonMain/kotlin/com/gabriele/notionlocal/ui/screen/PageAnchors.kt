@@ -74,7 +74,7 @@ fun lineStartIn(shown: CharSequence, line: Int): Int {
     if (line <= 0) return 0
     var count = 0
     for (k in shown.indices) {
-        if (shown[k] == '\n' && ++count == line) return k + 1
+        if (shown[k].isShownLineBreak() && ++count == line) return k + 1
     }
     return shown.length
 }

@@ -576,7 +576,7 @@ private fun verticalTarget(layout: TextLayoutResult, mapping: OffsetMapping, sho
     val line = layout.getLineForOffset(shown) + if (down) 1 else -1
     val at = x.coerceIn(layout.getLineLeft(line), layout.getLineRight(line))
     val y = (layout.getLineTop(line) + layout.getLineBottom(line)) / 2f
-    return mapping.transformedToOriginal(layout.getOffsetForPosition(Offset(at, y)))
+    return mapping.transformedToOriginal(layout.offsetOnLine(Offset(at, y)))
 }
 
 /**
@@ -614,7 +614,7 @@ private fun arrivalOffset(
     val length = layout.layoutInput.text.length
     val line = layout.getLineForOffset(mapping.originalToTransformed(if (arrow.fromAbove) start else end).coerceIn(0, length))
     val x = coords.windowToLocal(Offset(arrow.x, 0f)).x
-    val shown = layout.getOffsetForPosition(Offset(x, (layout.getLineTop(line) + layout.getLineBottom(line)) / 2f))
+    val shown = layout.offsetOnLine(Offset(x, (layout.getLineTop(line) + layout.getLineBottom(line)) / 2f))
     return mapping.transformedToOriginal(shown).coerceIn(start, end)
 }
 
@@ -5276,7 +5276,9 @@ private fun NotificationTimeChip(block: BlockEntity, viewModel: PageEditorViewMo
 private class MergedRunOffsetMapping(
     private val lineLengths: List<Int>,
     private val prefixLengths: List<Int>,
-    private val leading: Int
+    private val leading: Int,
+    // Vedi `HangingLists.pullBack`: da lì fino al testo della riga si torna in fondo a quella sopra.
+    private val pullBack: () -> Int = { -1 }
 ) : OffsetMapping {
     private val realStarts: List<Int>
     private val dispStarts: List<Int>
@@ -5316,6 +5318,7 @@ private class MergedRunOffsetMapping(
     override fun transformedToOriginal(offset: Int): Int {
         if (lineLengths.isEmpty()) return leading
         val i = lineIndexForDisplayed(offset)
+        if (i > 0 && dispStarts[i] == pullBack() && offset <= dispStarts[i] + prefixLengths[i]) return realStarts[i] - 1
         val withinPrefix = offset < dispStarts[i] + prefixLengths[i]
         return if (withinPrefix) realStarts[i] else realStarts[i] + (offset - dispStarts[i] - prefixLengths[i])
     }
@@ -5646,7 +5649,9 @@ private class MergedRunVisualTransformation(
     /** I Tab larghi fino al prossimo punto di tabulazione (dal 17/11/2026, vedi `TabStops`). */
     private val tabStops: TabStops? = null,
     /** Le parole cercate con "Find in page", colorate (dal 01/12/2026, vedi `FindInPage.kt`). */
-    private val find: FindMarks? = null
+    private val find: FindMarks? = null,
+    /** Con "Page line" le righe a capo delle voci rientrano (dal 07/12/2026, vedi `HangingLists`). Null = come sempre. */
+    private val hang: HangingLists? = null
 ) : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         val hasLead = text.text.startsWith(RUN_LEAD)
@@ -5660,6 +5665,10 @@ private class MergedRunVisualTransformation(
         val builder = AnnotatedString.Builder()
         val lineLengths = mutableListOf<Int>()
         val prefixLengths = mutableListOf<Int>()
+        // Per `hang`: dove comincia ogni riga mostrata, dove il suo testo, e se è una voce.
+        val shownStarts = mutableListOf<Int>()
+        val textStarts = mutableListOf<Int>()
+        val listLines = mutableListOf<Boolean>()
         // Dove comincia la riga corrente nel testo vero, per tradurre le
         // posizioni degli span in posizioni del cursore.
         var lineBodyStart = 0
@@ -5686,6 +5695,9 @@ private class MergedRunVisualTransformation(
             }
             if (block != null) lastKnownBlock = block
             val contentStart = builder.length
+            shownStarts.add(lineStart)
+            textStarts.add(contentStart)
+            listLines.add(listType != null)
             // Il segno dell'elenco puntato è più piccolo del testo:
             // vedi `BULLET_MARKER_SIZE`. Si applica al solo marcatore,
             // non al rientro, e non cambia nessun conteggio di
@@ -5835,10 +5847,10 @@ private class MergedRunVisualTransformation(
             lineBodyStart += line.length + 1
             if (i < lines.size - 1) builder.append("\n")
         }
-        val shown = builder.toAnnotatedString().withEmojiFont()
+        val shown = builder.toAnnotatedString().withEmojiFont().let { tabStops?.widen(it) ?: it }
         return TransformedText(
-            tabStops?.widen(shown) ?: shown,
-            MergedRunOffsetMapping(lineLengths, prefixLengths, if (hasLead) 1 else 0)
+            hang?.apply(shown, shownStarts, textStarts, listLines) ?: shown,
+            MergedRunOffsetMapping(lineLengths, prefixLengths, if (hasLead) 1 else 0) { hang?.pullBack ?: -1 }
         )
     }
 
@@ -6255,7 +6267,7 @@ private fun RunCheckboxOverlay(
     var lineIndex = 0
     var cursor = 0
     while (cursor <= laid.length) {
-        val lineEnd = laid.indexOf('\n', cursor).let { if (it < 0) laid.length else it }
+        val lineEnd = (cursor until laid.length).firstOrNull { laid[it].isShownLineBreak() } ?: laid.length
         val markerAt = laid.indexOf(CHECKBOX_MARKER, cursor)
         if (markerAt in cursor until lineEnd) markers.add(lineIndex to markerAt)
         lineIndex++
@@ -6757,7 +6769,7 @@ private fun MergedTextRunField(
                 fun blockOf(visualLine: Int): Int {
                     val upTo = layout.getLineStart(visualLine).coerceAtMost(shown.length)
                     var count = 0
-                    for (k in 0 until upTo) if (shown[k] == '\n') count++
+                    for (k in 0 until upTo) if (shown[k].isShownLineBreak()) count++
                     return count.coerceIn(0, blocks.lastIndex)
                 }
                 val first = blockOf(layout.getLineForVerticalPosition((top - sideTopPx).coerceAtLeast(0f)))
@@ -6887,6 +6899,8 @@ private fun MergedTextRunField(
     val tabStyle = MaterialTheme.typography.bodyLarge
     val tabDensity = LocalDensity.current
     val tabStops = remember(tabMeasurer, tabStyle, tabDensity) { TabStops(tabMeasurer, tabStyle, tabDensity) }
+    // Con "Page line" (senza la corsia di lato delle righe intere) le righe a capo delle voci rientrano.
+    val hangingLists = rememberHangingLists()
     val mergedTransformation = MergedRunVisualTransformation(
         runBlocks,
         ordinals,
@@ -6903,7 +6917,8 @@ private fun MergedTextRunField(
         typingAt = if (fieldFocused) proofTyping else null,
         gapScale = gapScale,
         tabStops = tabStops,
-        find = LocalFindMarks.current
+        find = LocalFindMarks.current,
+        hang = hangingLists.takeIf { sideLane == null }
     )
     // **Le frecce su e giù fuori dal campo** (dal 13/11/2026, vedi `PageEditorViewModel.lineNextTo`).
     val fieldCoords = remember(runKey) { arrayOfNulls<LayoutCoordinates>(1) }
@@ -7428,6 +7443,7 @@ private fun MergedTextRunField(
                 // `TextLinks.kt`): prima del correttore, che così non apre
                 // il suo menu sopra il link.
                 .linkTaps(layout = { textLayout }, onLink = openLink)
+                .then(with(hangingLists) { Modifier.hangingTaps { textLayout } })
                 .onPreviewKeyEvent { slashKey(it) || arrowKey(it) || sideKey(it) || softEnter(it) || tabKey(it) || deleteKey(it) }
                 .proofingTaps(enabled = proofing != null && !pageLocked, layout = { textLayout }) { word, at ->
                     proofMenu = word to at
