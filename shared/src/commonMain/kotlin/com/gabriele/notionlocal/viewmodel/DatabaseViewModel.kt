@@ -103,6 +103,9 @@ import com.gabriele.notionlocal.data.entity.SortKind
 import com.gabriele.notionlocal.data.entity.sortKindOfTexts
 import com.gabriele.notionlocal.data.entity.existingIn
 import com.gabriele.notionlocal.data.entity.sortRules
+import com.gabriele.notionlocal.data.entity.filterRules
+import com.gabriele.notionlocal.data.entity.withFilterRules
+import com.gabriele.notionlocal.data.entity.clampRowHeight
 import com.gabriele.notionlocal.data.entity.withSortRules
 import com.gabriele.notionlocal.data.entity.parseDateRange
 import com.gabriele.notionlocal.data.entity.SelectOption
@@ -686,15 +689,20 @@ class DatabaseViewModel(
      * sembrerebbe che "Nuova pagina" non abbia fatto niente. Vale per le
      * selezioni (singola e multipla: basta il primo valore scelto) e per
      * le caselle filtrate solo sulle spuntate; per date e numeri non c'è
-     * un valore solo da scegliere. `skipColumnId`: la proprietà a cui la
-     * riga ha già avuto un valore (il gruppo della bacheca, il giorno del
-     * calendario), che non va riscritta.
+     * un valore solo da scegliere. `skip`: le proprietà a cui la riga ha
+     * già avuto un valore (il gruppo della bacheca, il giorno del
+     * calendario, quelle ereditate), che non vanno riscritte. Con più
+     * filtri (dal 07/12/2026) li prende tutti.
      */
-    private suspend fun fillFilterValue(rowId: String, skipColumnId: String? = null) {
+    private suspend fun fillFilterValue(rowId: String, skip: Set<String> = emptySet()) {
         val page = _page.value ?: return
-        val columnId = page.filterColumnId ?: return
-        if (columnId == skipColumnId) return
-        val wanted = page.filterValue.orEmpty().split(MULTI_VALUE_SEPARATOR).filter { it.isNotBlank() }
+        page.filterRules().forEach { (columnId, value) ->
+            if (columnId !in skip) fillFilterValue(rowId, columnId, value)
+        }
+    }
+
+    private suspend fun fillFilterValue(rowId: String, columnId: String, filterValue: String) {
+        val wanted = filterValue.split(MULTI_VALUE_SEPARATOR).filter { it.isNotBlank() }
         if (wanted.isEmpty()) return
         val column = rawColumn(columnId) ?: return
         val value = when (column.type) {
@@ -703,7 +711,7 @@ class DatabaseViewModel(
             ColumnType.STATUS -> statusFilterLabels(optionsOf(column.optionsJson), wanted.take(1)).firstOrNull() ?: return
             ColumnType.CHECKBOX -> if (wanted == listOf("true")) "true" else return
             // Filtrata su "Today", "This week"…: oggi, che c'è in tutti.
-            ColumnType.DATE -> if (relativeDateOf(page.filterValue) != null) {
+            ColumnType.DATE -> if (relativeDateOf(filterValue) != null) {
                 LocalDate.now(com.gabriele.notionlocal.data.settings.AppSettings.zoneId)
                     .atStartOfDay(com.gabriele.notionlocal.data.settings.AppSettings.zoneId).toInstant().toEpochMilli().toString()
             } else {
@@ -999,15 +1007,16 @@ class DatabaseViewModel(
         cellValues: Map<Pair<String, String>, String>,
         page: PageEntity?
     ): List<DatabaseRowEntity> {
-        val columnId = page?.filterColumnId ?: return rows
-        val wanted = page.filterValue.orEmpty()
         // Proprietà scelta ma nessun valore ancora spuntato: il filtro
         // c'è a metà e non deve svuotare la tabella mentre lo si sta
-        // componendo.
-        if (wanted.isBlank()) return rows
-        val column = columns.find { it.id == columnId } ?: return rows
+        // componendo. Con più filtri (dal 07/12/2026) passano le righe
+        // che li passano tutti.
+        val active = page?.filterRules().orEmpty().mapNotNull { (columnId, wanted) ->
+            columns.find { it.id == columnId }?.takeIf { wanted.isNotBlank() }?.let { it to wanted }
+        }
+        if (active.isEmpty()) return rows
         return rows.filter { row ->
-            matchesFilter(column, cellValues[row.id to column.id].orEmpty(), wanted)
+            active.all { (column, wanted) -> matchesFilter(column, cellValues[row.id to column.id].orEmpty(), wanted) }
         }
     }
 
@@ -1096,28 +1105,28 @@ class DatabaseViewModel(
         Instant.ofEpochMilli(this).atZone(com.gabriele.notionlocal.data.settings.AppSettings.zoneId).toLocalDate()
 
     /**
-     * La proprietà su cui si sta filtrando, o null se non si filtra o
-     * se quella scelta è stata cancellata.
+     * I filtri che contano, ognuno con la sua proprietà e il suo valore:
+     * fuori quelli senza valore e quelli di proprietà cancellate.
      */
-    fun filterColumn(): DatabaseColumnEntity? {
-        val id = _page.value?.filterColumnId ?: return null
-        if (_page.value?.filterValue.isNullOrBlank()) return null
-        return _tableState.value.columns.find { it.id == id }
-    }
+    fun activeFilters(): List<Pair<DatabaseColumnEntity, String>> =
+        _page.value?.filterRules().orEmpty().mapNotNull { (id, value) ->
+            _tableState.value.columns.find { it.id == id }?.takeIf { value.isNotBlank() }?.let { it to value }
+        }
 
-    /** Il valore su cui si filtra, letto come lo scrive la schermata. */
-    fun filterValue(): String = _page.value?.filterValue.orEmpty()
-
-    /** Sceglie proprietà e valore del filtro. */
+    /**
+     * Il filtro di una proprietà (dal 07/12/2026 se ne mettono quanti si vuole, uno per proprietà):
+     * [value] vuoto o null lo toglie. [columnId] null li toglie tutti.
+     */
     fun setFilter(columnId: String?, value: String?) {
         releaseCheckboxHold()
         val current = _page.value ?: return
-        val updated = current.copy(filterColumnId = columnId, filterValue = value)
+        val rules = if (columnId == null) emptyMap() else current.filterRules().toMutableMap().apply { put(columnId, value.orEmpty()) }
+        val updated = current.withFilterRules(rules)
         _page.value = updated
         viewModelScope.launch { pageRepository.updatePage(updated) }
     }
 
-    /** Toglie il filtro: tornano tutte le pagine. */
+    /** Toglie tutti i filtri: tornano tutte le pagine. */
     fun clearFilter() = setFilter(null, null)
 
     /**
@@ -1958,7 +1967,7 @@ class DatabaseViewModel(
             repository.addRow(row)
             applyRowTemplate(row.id, template)
             repository.setCellValue(row.id, columnId, dateMillis.toString())
-            fillFilterValue(row.id, skipColumnId = columnId)
+            fillFilterValue(row.id, skip = setOf(columnId))
         }
     }
 
@@ -1997,7 +2006,7 @@ class DatabaseViewModel(
                 repository.addRow(row)
                 applyRowTemplate(row.id, template, title)
                 repository.setCellValue(row.id, column.id, dateValue)
-                fillFilterValue(row.id, skipColumnId = column.id)
+                fillFilterValue(row.id, skip = setOf(column.id))
             }
         }
         // Come toccando un giorno: la vista usa proprio la proprietà appena nata.
@@ -2419,6 +2428,24 @@ class DatabaseViewModel(
     }
 
     /**
+     * **Una riga allargata o stretta a mano** (dal 07/12/2026, trascinandone il bordo col mouse): solo lei,
+     * le altre restano all'altezza della vista (vedi `withCellSizes`).
+     */
+    fun setRowHeight(rowId: String, heightDp: Int) {
+        val current = _page.value ?: return
+        val heights = parseColumnWidths(current.rowHeights) + (rowId to clampRowHeight(heightDp))
+        val updated = current.copy(rowHeights = encodeColumnWidths(heights))
+        _page.value = updated
+        viewModelScope.launch { pageRepository.updatePage(updated) }
+    }
+
+    /** Larghezza delle colonne e altezza delle righe di questa vista o di tutte le Table del database (vedi `PageRepository.setCellSizes`). */
+    fun setCellSizes(columnWidth: Int?, rowHeight: Int?, wholeDatabase: Boolean) {
+        val viewId = _page.value?.id ?: return
+        viewModelScope.launch { pageRepository.setCellSizes(viewId, wholeDatabase, columnWidth, rowHeight) }
+    }
+
+    /**
      * "Fit to content" acceso o spento su una colonna: acceso, la colonna è
      * larga quanto quello che c'è scritto; spento, torna la sua larghezza.
      */
@@ -2672,8 +2699,7 @@ class DatabaseViewModel(
                 if (key.isNotEmpty()) repository.setCellValue(row.id, columnId, groupCellValue(columnId, key))
             }
             // Il valore del filtro non deve coprire quello di un gruppo.
-            val filter = _page.value?.filterColumnId
-            fillFilterValue(row.id, skipColumnId = filter?.takeIf { f -> path.any { it.first == f } })
+            fillFilterValue(row.id, skip = path.map { it.first }.toSet())
         }
     }
 
@@ -2733,7 +2759,7 @@ class DatabaseViewModel(
     private fun holdAfterCheckbox(row: DatabaseRowEntity, column: DatabaseColumnEntity, value: String) {
         val page = _page.value
         val sorted = sortRulesOf(page, rawColumns).any { it.column?.id == column.id }
-        val filtered = page?.filterColumnId == column.id && !page.filterValue.isNullOrBlank()
+        val filtered = page?.filterRules()?.get(column.id)?.isNotBlank() == true
         if (!sorted && !filtered) return
         val shown = _tableState.value.rows.map { it.id }
         if (_frozenOrder.value == null) _frozenOrder.value = shown
@@ -2797,7 +2823,7 @@ class DatabaseViewModel(
             inherit.forEach { columnId ->
                 values[parent.id to columnId]?.takeIf { it.isNotEmpty() }?.let { repository.setCellValue(row.id, columnId, it) }
             }
-            if (_page.value?.filterColumnId !in inherit) fillFilterValue(row.id)
+            fillFilterValue(row.id, skip = inherit.toSet())
             _editTitleOf.value = row.id
         }
     }

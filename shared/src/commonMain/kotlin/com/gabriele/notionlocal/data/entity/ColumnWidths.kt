@@ -109,3 +109,28 @@ fun defaultColumnWidth(key: String, type: ColumnType? = null): Int = when {
 fun snapColumnWidth(key: String, widthDp: Int, default: Int = defaultColumnWidth(key), min: Int = minColumnWidth(key)): Int {
     return if (kotlin.math.abs(widthDp - default) <= SNAP_TO_DEFAULT_DP) default else clampColumnWidth(widthDp, min)
 }
+
+/**
+ * **L'altezza delle righe della tabella** (dal 07/12/2026, chiesta dall'utente "come fa Excel"): una per
+ * tutte le righe della vista (`PageEntity.rowHeight`) e quelle allargate o strette a mano col mouse
+ * (`PageEntity.rowHeights`, {"idRiga": dp}, lette e scritte come le larghezze). In dp come le colonne.
+ */
+const val MIN_ROW_HEIGHT_DP = 20
+const val MAX_ROW_HEIGHT_DP = 600
+
+fun clampRowHeight(heightDp: Int): Int = heightDp.coerceIn(MIN_ROW_HEIGHT_DP, MAX_ROW_HEIGHT_DP)
+
+/**
+ * La vista con tutte le colonne [keys] larghe [columnWidth] e tutte le righe alte [rowHeight] (null: quella
+ * misura non cambia). Ogni colonna ha la sua misura salvata, e le righe allargate a mano tornano a quella
+ * nuova: allargandone poi una, le altre restano come le si è decise.
+ */
+fun PageEntity.withCellSizes(keys: Collection<String>, columnWidth: Int?, rowHeight: Int?): PageEntity = copy(
+    columnWidths = if (columnWidth == null) columnWidths else encodeColumnWidths(
+        parseColumnWidths(columnWidths) + keys.associateWith { clampColumnWidth(columnWidth, MIN_REACHABLE_COLUMN_WIDTH_DP) }
+    ),
+    // "Fit to content" terrebbe da parte la misura appena scelta.
+    fitColumns = if (columnWidth == null) fitColumns else encodeFitColumns(parseFitColumns(fitColumns) - keys.toSet()),
+    rowHeight = rowHeight?.let(::clampRowHeight) ?: this.rowHeight,
+    rowHeights = if (rowHeight == null) rowHeights else null
+)

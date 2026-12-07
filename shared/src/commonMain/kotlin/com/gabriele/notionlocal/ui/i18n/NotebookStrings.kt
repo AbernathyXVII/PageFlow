@@ -7,6 +7,9 @@ object NotebookStrings {
         Strings.t(en, it, de, fr, es, zh, ko, ja)
 
     val notebooks get() = t("Notebooks", "Quaderni", "Notizbücher", "Blocs-notes", "Blocs de notas", "笔记本", "전자 필기장", "ノートブック")
+    // I titoli delle colonne sul PC (dal 07/12/2026, vedi `NotebookColumnsScreen`).
+    val sections get() = t("Sections", "Sezioni", "Abschnitte", "Sections", "Secciones", "分区", "섹션", "セクション")
+    val pages get() = t("Pages", "Pagine", "Seiten", "Pages", "Páginas", "页面", "페이지", "ページ")
     val newNotebook get() = t("New notebook", "Nuovo quaderno", "Neues Notizbuch", "Nouveau bloc-notes", "Nuevo bloc de notas", "新建笔记本", "새 전자 필기장", "新しいノートブック")
     val noNotebooks get() = t("No notebooks yet", "Ancora nessun quaderno", "Noch keine Notizbücher", "Aucun bloc-notes pour l'instant", "Todavía no hay blocs de notas", "还没有笔记本", "아직 전자 필기장이 없습니다", "ノートブックはまだありません")
     val newSection get() = t("New section", "Nuova sezione", "Neuer Abschnitt", "Nouvelle section", "Nueva sección", "新建分区", "새 섹션", "新しいセクション")

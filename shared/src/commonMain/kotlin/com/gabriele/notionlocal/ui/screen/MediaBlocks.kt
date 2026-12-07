@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Image
@@ -338,6 +339,17 @@ fun ImageBlockContent(
                             onLongClick = onLongPress
                         )
                 )
+                // **La barra prima delle maniglie** (dal 07/12/2026, trovato dall'utente): con l'immagine piccola la barra
+                // è più larga di lei, e la maniglia di destra finiva sotto "Done". Disegnate dopo, le maniglie stanno
+                // sopra e si prendono sempre; la barra tiene la sua larghezza, su una riga, anche oltre l'immagine.
+                if (resizing != ImageResizeMode.NONE) {
+                    ResizeToolbar(
+                        onOriginalSize = { viewModel.updateBlockAttrs(block.id) { it.withOriginalSize() } },
+                        onDone = { resizing = ImageResizeMode.NONE },
+                        // Sotto la maniglia in alto, quando c'è.
+                        modifier = Modifier.align(Alignment.TopCenter).padding(top = 36.dp).wrapContentWidth(unbounded = true)
+                    )
+                }
                 when (resizing) {
                     ImageResizeMode.NONE -> Unit
                     ImageResizeMode.RESIZE -> {
@@ -363,14 +375,6 @@ fun ImageBlockContent(
                             )
                         }
                     }
-                }
-                if (resizing != ImageResizeMode.NONE) {
-                    ResizeToolbar(
-                        onOriginalSize = { viewModel.updateBlockAttrs(block.id) { it.withOriginalSize() } },
-                        onDone = { resizing = ImageResizeMode.NONE },
-                        // Sotto la maniglia in alto, quando c'è.
-                        modifier = Modifier.align(Alignment.TopCenter).padding(top = 36.dp)
-                    )
                 }
             }
             if (beside) {

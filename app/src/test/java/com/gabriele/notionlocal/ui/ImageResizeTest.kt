@@ -28,6 +28,10 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.performTouchInput
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Rule
@@ -122,5 +126,37 @@ class ImageResizeTest {
         waitFor("la misura originale") { saved().attrs.width == null }
         assertNull(saved().attrs.aspect)
         assertNull(saved().attrs.left)
+    }
+
+    /**
+     * **Su un'immagine piccola la maniglia di destra non sta sotto "Done"** (07/12/2026, trovato dall'utente): la barra
+     * è più larga dell'immagine e le passa sopra, ma la maniglia è disegnata dopo e si prende; "Done" resta su una riga.
+     */
+    @Test
+    fun onASmallImageTheHandlesStayAboveTheButtons() {
+        runBlocking { db.blockDao().update(image.copy(attrsJson = BlockAttrs.encode(BlockAttrs(file = "missing.jpg", width = 0.25f, aspect = 0.9f)))) }
+        waitFor("l'immagine piccola") { viewModel.blocks.value.single().attrs.width == 0.25f }
+        compose.setContent {
+            NotionLocalTheme {
+                val block = viewModel.blocks.value.single()
+                ImageBlockContent(block = block, viewModel = viewModel, locked = false, onLongPress = {})
+            }
+        }
+        viewModel.requestMedia(image.id, MediaRequestKind.RESIZE)
+        compose.waitForIdle()
+        val done = compose.onNodeWithText("Done").fetchSemanticsNode().boundsInRoot
+        // Il pulsante intero (il clic lo unisce al suo testo): su una riga è alto 32, su due 46.
+        val line = with(compose.density) { 40.dp.toPx() }
+        assertTrue("Done su una riga: $done", done.height < line)
+        // La maniglia di destra, a metà dell'immagine: proprio dove le passa sopra la barra.
+        val right = compose.onAllNodesWithContentDescription("Resize")[1]
+        assertTrue("sotto la barra: ${right.fetchSemanticsNode().boundsInRoot} $done", right.fetchSemanticsNode().boundsInRoot.center.y in done.top..done.bottom + line)
+        right.performTouchInput {
+            down(center)
+            moveBy(Offset(60f, 0f))
+            moveBy(Offset(60f, 0f))
+            up()
+        }
+        waitFor("l'immagine più larga") { (saved().attrs.width ?: 1f) > 0.3f }
     }
 }

@@ -73,7 +73,6 @@ import com.gabriele.notionlocal.data.repository.PageRepository.PageTreeNode
 import com.gabriele.notionlocal.ui.i18n.Strings
 import com.gabriele.notionlocal.ui.i18n.TemplateStrings
 import com.gabriele.notionlocal.ui.theme.DarkSurfaceVariant
-import com.gabriele.notionlocal.ui.theme.NotebookBand
 import com.gabriele.notionlocal.ui.theme.NotionGray400
 import com.gabriele.notionlocal.ui.theme.NotionGray900
 import com.gabriele.notionlocal.ui.theme.NotionWhite
@@ -161,14 +160,15 @@ fun SidebarContent(
             .verticalScroll(rememberScrollState())
             .padding(bottom = 16.dp)
     ) {
-        // 0. Il Workspace, in cima a tutto come in Notion (dal 24/11/2026, chiesto dall'utente), e sul PC
-        // accanto il pulsante per fissare la barra.
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-            Box(modifier = Modifier.weight(1f)) { workspace() }
+        // 0. I quaderni in cima a tutto, sopra il Workspace (dal 07/12/2026, chiesto dall'utente; dal 02/12/2026
+        // stavano subito sotto), e sul PC accanto il pulsante per fissare la barra.
+        Row(verticalAlignment = Alignment.Top, modifier = Modifier.padding(top = 4.dp)) {
+            Column(modifier = Modifier.weight(1f)) { notebooks() }
             header()
         }
-        // ½. I quaderni, subito sotto il Workspace (dal 02/12/2026, chiesto dall'utente; prima stavano sotto Recents).
-        notebooks()
+        // ½. Il Workspace, come in Notion (dal 24/11/2026, chiesto dall'utente).
+        Spacer(modifier = Modifier.height(4.dp))
+        workspace()
         HorizontalDivider(
             color = NotionGray900,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
