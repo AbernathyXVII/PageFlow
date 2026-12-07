@@ -102,7 +102,17 @@ class DesktopListShortcutsTest {
 
     /** "- " scritto da solo in una riga: la riga diventa un elenco puntato e il "- " sparisce. */
     @Test
-    fun dashAndSpaceStartABulletedList() {
+    fun dashAndSpaceStartABulletedList() = typedInAnEmptyLine("- ", BlockType.BULLET_LIST_ITEM)
+
+    /** "=." scritto da solo in una riga (dal 07/12/2026, chiesto dall'utente): un elenco numerato che parte da 1. */
+    @Test
+    fun equalsAndDotStartANumberedList() {
+        typedInAnEmptyLine("=.", BlockType.NUMBERED_LIST_ITEM)
+        assertEquals(1, runBlocking { db.blockDao().getBlocksForPageOnce("elenchi").single().numberStartsAt })
+    }
+
+    /** [keys] scritti nella riga vuota: la riga diventa [type], i tasti spariscono, e quello che si scrive dopo va nella voce. */
+    private fun typedInAnEmptyLine(keys: String, type: BlockType) {
         val factory = ViewModelFactory(context)
         val viewModel = factory.create(PageEditorViewModel::class, CreationExtras.Empty)
         val owner = ScreenOwner()
@@ -148,13 +158,12 @@ class DesktopListShortcutsTest {
                 scene.sendPointerEvent(PointerEventType.Release, at, type = PointerType.Mouse, buttons = PointerButtons(), button = PointerButton.Primary)
             }
             frames(15)
-            type('-')
-            type(' ')
+            keys.forEach { type(it) }
             frames(10)
-            assertEquals("\"- \": un elenco puntato", BlockType.BULLET_LIST_ITEM to "", line())
+            assertEquals("\"$keys\"", type to "", line())
             type('x')
             frames(10)
-            assertEquals(BlockType.BULLET_LIST_ITEM to "x", line())
+            assertEquals(type to "x", line())
         } finally {
             onWindowThread { scene.close() }
         }
