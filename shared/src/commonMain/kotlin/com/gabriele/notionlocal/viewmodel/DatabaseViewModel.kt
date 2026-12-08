@@ -1827,6 +1827,15 @@ class DatabaseViewModel(
         viewModelScope.launch { pageRepository.updatePageParagraph(pageId) { it.copy(cellSpoiler = on.takeIf { on }) } }
     }
 
+    /**
+     * **"Full width"** del database aperto a tutta pagina sul PC (dal 08/12/2026, chiesto dall'utente, come le
+     * pagine): spento, il database sta in una colonna al centro (`pageInsetFor`).
+     */
+    fun setFullWidth(on: Boolean) {
+        val pageId = _page.value?.id ?: return
+        viewModelScope.launch { pageRepository.updatePageParagraph(pageId) { it.copy(fullWidth = if (on) null else false) } }
+    }
+
     /** **"Diagonal headers"** (dal 01/12/2026): i nomi delle colonne inclinati, come in Excel (vedi `DiagonalHeaders.kt`). */
     /** "Hide No …" della bacheca (dal 03/12/2026): niente colonna delle schede senza valore. */
     fun setBoardHideNoValue(hide: Boolean) {

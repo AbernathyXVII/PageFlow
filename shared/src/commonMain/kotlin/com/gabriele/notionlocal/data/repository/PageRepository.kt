@@ -3769,6 +3769,33 @@ class PageRepository(private val db: AppDatabase) {
         }.sortedByDescending { it.page.updatedAt }
     }
 
+    /** Le pagine collegate fra loro e i collegamenti ([from] menziona [to]), per la vista a grafo. */
+    class LinkGraph(val pages: List<PageEntity>, val links: List<Pair<String, String>>)
+
+    /**
+     * **I collegamenti fra le pagine, per la vista a grafo** (dal 08/12/2026, chiesto dall'utente): chi menziona
+     * chi, con "@" o con un "Link to page" (gli stessi dei backlink). Solo le pagine del Workspace aperto con almeno
+     * un collegamento, non quelle nel cestino.
+     */
+    suspend fun linkGraph(): LinkGraph {
+        val links = LinkedHashSet<Pair<String, String>>()
+        for (block in blockDao.getBlocksMentioning("%$PAGE_LINK_PREFIX%", "%")) {
+            val targets = if (block.type == BlockType.PAGE_MENTION) {
+                setOfNotNull(block.attrs.pageId)
+            } else {
+                runCatching { json.decodeFromString<List<RichTextSpan>>(block.textJson) }.getOrNull()?.let(::mentionedPageIds).orEmpty()
+            }
+            for (target in targets) if (target != block.pageId) links += block.pageId to target
+        }
+        val home = AppSettings.currentWorkspaceId ?: PageEntity.ROOT_PAGE_ID
+        val pages = links.flatMap { listOf(it.first, it.second) }.distinct()
+            .mapNotNull { id -> pageDao.getById(id)?.takeIf { it.trashedAt == null && workspaceOf(it) == home } }
+        val kept = pages.mapTo(HashSet()) { it.id }
+        val inside = links.filter { it.first in kept && it.second in kept }
+        val linked = inside.flatMapTo(HashSet()) { listOf(it.first, it.second) }
+        return LinkGraph(pages.filter { it.id in linked }, inside)
+    }
+
     /**
      * **Le pagine da menzionare con "@"** (dal 03/11/2026): quelle col titolo
      * che somiglia a [query] — prima chi comincia così, poi chi ha una parola

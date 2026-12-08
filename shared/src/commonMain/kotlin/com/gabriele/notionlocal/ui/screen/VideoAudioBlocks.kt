@@ -197,9 +197,9 @@ fun rememberFileActions(attrs: BlockAttrs, store: PageImageStore): FileActions {
     )
 }
 
-/** La riga sotto un video da un link: il nome del sito e i tre puntini del menu del blocco. */
+/** La riga sotto un video da un link (o un Embed): il nome del sito e i tre puntini del menu del blocco. */
 @Composable
-private fun EmbedFooter(url: String, onMenu: (() -> Unit)?) {
+fun EmbedFooter(url: String, onMenu: (() -> Unit)?) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(start = 4.dp)) {
         Text(linkHost(url), style = MaterialTheme.typography.labelMedium, color = NotionGray400, modifier = Modifier.weight(1f))
         if (onMenu != null) {
@@ -295,13 +295,7 @@ fun VideoBlockContent(
         when {
             file != null -> InlineVideoPlayer(MediaSource.LocalFile(store.fileFor(file)), onLongPress = onLongPress)
             url != null -> {
-                val youTube = youTubeId(url)
-                val vimeo = vimeoId(url)
-                val embed = when {
-                    youTube != null -> "https://www.youtube-nocookie.com/embed/$youTube?playsinline=1&rel=0"
-                    vimeo != null -> "https://player.vimeo.com/video/$vimeo"
-                    else -> null
-                }
+                val embed = playerAddress(url)
                 Column {
                     if (embed != null) EmbeddedVideoPlayer(embed) else InlineVideoPlayer(MediaSource.Link(url), onLongPress = onLongPress)
                     EmbedFooter(url, onLongPress)

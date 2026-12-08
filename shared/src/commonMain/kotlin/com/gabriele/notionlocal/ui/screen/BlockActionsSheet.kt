@@ -1082,6 +1082,7 @@ private fun mediaTypeLabel(type: BlockType): String = when (type) {
     BlockType.VIDEO -> "Video"
     BlockType.AUDIO -> "Audio"
     BlockType.FILE -> "File"
+    BlockType.EMBED -> "Embed"
     else -> "Web bookmark"
 }
 

@@ -31,6 +31,32 @@ object MentionStrings {
         "このページはもうありません"
     )
 
+    // --- La vista a grafo (dal 08/12/2026) ---
+
+    val graphView get() = t("Graph view", "Vista a grafo", "Graphansicht", "Vue graphe", "Vista de grafo", "关系图", "그래프 보기", "グラフビュー")
+    val graphEmpty get() = t(
+        "No links between pages yet. Mention a page with @ or add a Link to page.",
+        "Ancora nessun collegamento fra le pagine. Menziona una pagina con @ o aggiungi un Link to page.",
+        "Noch keine Verweise zwischen Seiten. Erwähne eine Seite mit @ oder füge einen Seitenlink hinzu.",
+        "Aucun lien entre les pages pour l'instant. Mentionnez une page avec @ ou ajoutez un lien vers une page.",
+        "Aún no hay enlaces entre páginas. Menciona una página con @ o añade un enlace a una página.",
+        "页面之间还没有链接。用 @ 提及页面，或添加页面链接。",
+        "아직 페이지 사이의 링크가 없어요. @로 페이지를 언급하거나 페이지 링크를 추가하세요.",
+        "ページ間のリンクはまだありません。@ でページをメンションするか、ページへのリンクを追加してください。"
+    )
+
+    /** "12 pagine · 15 collegamenti". */
+    fun graphCount(pages: Int, links: Int) = t(
+        "$pages pages · $links links",
+        "$pages pagine · $links collegamenti",
+        "$pages Seiten · $links Verweise",
+        "$pages pages · $links liens",
+        "$pages páginas · $links enlaces",
+        "$pages 个页面 · $links 个链接",
+        "페이지 ${pages}개 · 링크 ${links}개",
+        "$pages ページ · $links リンク"
+    )
+
     /** Il giorno scritto per intero nella lingua dell'app: "3 novembre 2026". */
     fun dateText(date: LocalDate): String =
         DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(AppSettings.language.locale).format(date)
