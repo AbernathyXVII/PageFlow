@@ -2430,6 +2430,8 @@ class PageEditorViewModel(
      */
     fun updateBlockType(block: BlockEntity, newType: BlockType) {
         snapshotForStructuralChange()
+        // Le righe a capo della voce cambiano con lei (`PageRepository.carryHeldLines`).
+        val lines = heldLinesOf(block.id).map { it.id }
         val liftChildren = newType != BlockType.TOGGLE && hasChildren(block.id)
         // Un riquadro, una citazione o del codice su più righe che diventano
         // testo: le righe diventano blocchi (vedi `convertMultiline`).
@@ -2455,6 +2457,10 @@ class PageEditorViewModel(
                 blocksDb.unnestAndConvert(block.id, newType)
             } else {
                 blocksDb.setBlockType(block.id, newType)
+            }
+            if (lines.isNotEmpty()) {
+                structuralEdits.withLock { repository.carryHeldLines(block.id, lines, newType) }
+                _externalChangeTick.value += 1
             }
             // **Un toggle nuovo nasce aperto.** Lo stato aperto/chiuso sta
             // nel blocco e ci resta anche quando il blocco cambia tipo:
@@ -2493,14 +2499,22 @@ class PageEditorViewModel(
      * toggle, riquadro, citazione o codice escono dal testo condiviso, e si
      * continua a scrivere nell'ultima, come con una riga sola.
      */
-    fun updateBlockTypes(blocks: List<BlockEntity>, newType: BlockType) {
+    fun updateBlockTypes(chosen: List<BlockEntity>, newType: BlockType) {
+        // Le righe a capo delle voci scelte cambiano con la loro voce (`PageRepository.carryHeldLines`), non da sole.
+        val carried = chosen.flatMap { b -> heldLinesOf(b.id).map { it.id } }.toSet()
+        val blocks = chosen.filter { it.id !in carried }
         if (blocks.size <= 1) {
             blocks.firstOrNull()?.let { updateBlockType(it, newType) }
             return
         }
+        val lines = blocks.associate { b -> b.id to heldLinesOf(b.id).map { it.id } }.filterValues { it.isNotEmpty() }
         snapshotForStructuralChange()
         viewModelScope.launch {
             blocksDb.setBlockTypes(blocks.map { it.id }, newType)
+            if (lines.isNotEmpty()) {
+                structuralEdits.withLock { lines.forEach { (id, held) -> repository.carryHeldLines(id, held, newType) } }
+                _externalChangeTick.value += 1
+            }
             val focusable = newType == BlockType.TOGGLE || newType in MULTILINE_TYPES
             if (focusable) {
                 delay(IME_SETTLE_DELAY_MS)
@@ -2678,6 +2692,9 @@ class PageEditorViewModel(
         val siblings = _blocks.value.filter { it.parentBlockId == block.parentBlockId }.sortedBy { it.orderIndex }
         return siblings.drop(siblings.indexOf(block) + 1).takeWhile { it.heldListType != null && it.indentLevel == block.indentLevel }
     }
+
+    /** I blocchi scelti [ids] con le righe a capo delle voci fra loro (`heldLinesOf`): Copia, Taglia ed Elimina le prendono insieme. */
+    private fun withHeldLines(ids: Set<String>?): Set<String>? = ids?.let { it + it.flatMap { id -> heldLinesOf(id).map { line -> line.id } } }
 
     /** Da numero a pallino, testo compreso. */
     fun changeToBullet(blockId: String) {
@@ -3575,13 +3592,14 @@ class PageEditorViewModel(
      * blocchi di primo livello, con quello che contengono.
      */
     suspend fun pageCopyLines(only: Set<String>? = null): List<PageCopyLine> {
+        val picked = withHeldLines(only)
         val children = _blocks.value.groupBy { it.parentBlockId }.mapValues { (_, list) -> list.sortedBy { it.orderIndex } }
         val lines = mutableListOf<PageCopyLine>()
         // [inside]: dentro un blocco scelto. Uno non scelto si guarda dentro lo stesso: le righe di una
         // colonna si scelgono da sole (dal 23/11/2026, vedi `mouseBlockSelection`).
         suspend fun visit(parentId: String?, depth: Int, inside: Boolean) {
             for (block in children[parentId].orEmpty()) {
-                if (!inside && only != null && block.id !in only) {
+                if (!inside && picked != null && block.id !in picked) {
                     visit(block.id, depth, false)
                     continue
                 }
@@ -3622,16 +3640,17 @@ class PageEditorViewModel(
      * Con [only], solo quei blocchi e quello che contengono (dal 23/11/2026 anche le righe di una colonna).
      */
     fun deletePageContent(only: Set<String>? = null) {
+        val picked = withHeldLines(only)
         val byId = _blocks.value.associateBy { it.id }
         fun chosen(block: BlockEntity): Boolean {
             var current: BlockEntity? = block
             while (current != null) {
-                if (current.id in only.orEmpty()) return true
+                if (current.id in picked.orEmpty()) return true
                 current = current.parentBlockId?.let { byId[it] }
             }
             return false
         }
-        val all = if (only == null) _blocks.value else _blocks.value.filter { chosen(it) }
+        val all = if (picked == null) _blocks.value else _blocks.value.filter { chosen(it) }
         // Chi contiene una sottopagina o un database resta, per non portarseli via.
         val holders = HashSet<String>()
         for (block in all) {
