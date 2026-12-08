@@ -54,6 +54,7 @@ import com.gabriele.notionlocal.data.entity.DividerStyle
 import com.gabriele.notionlocal.data.entity.attrsForNewLine
 import com.gabriele.notionlocal.data.entity.firstEmptyLine
 import com.gabriele.notionlocal.data.entity.NewBlock
+import com.gabriele.notionlocal.data.entity.LIST_INDENT_TYPES
 import com.gabriele.notionlocal.data.entity.MULTILINE_TYPES
 import com.gabriele.notionlocal.data.entity.attrs
 import com.gabriele.notionlocal.data.ink.remapAnchor
@@ -3027,6 +3028,33 @@ class PageRepository(private val db: AppDatabase) {
                     orderIndex = block.orderIndex + 1 + i
                 )
             )
+        }
+    }
+
+    /**
+     * **Le righe a capo di una voce che ha cambiato tipo** ([lineIds], dal 08/12/2026, regola dell'utente: le
+     * righe di Maiusc+Invio sono della voce). Diventata un altro elenco, restano sue e ne tengono il posto; un
+     * riquadro, una citazione o del codice, ci entrano, una per riga (il contrario di `convertMultiline`); un
+     * toggle o del testo, restano testo sotto di lei (come le righe in più di `convertMultiline`); il resto,
+     * prendono il suo tipo.
+     */
+    suspend fun carryHeldLines(itemId: String, lineIds: List<String>, type: BlockType) = db.withTransaction {
+        val lines = lineIds.mapNotNull { blockDao.getById(it) }
+        when (type) {
+            in LIST_INDENT_TYPES -> lines.forEach { line ->
+                blockDao.setAttrs(line.id, BlockAttrs.encode(BlockAttrs.parse(line.attrsJson).copy(listIndent = type.name)))
+            }
+            in MULTILINE_TYPES -> {
+                val item = blockDao.getById(itemId) ?: return@withTransaction
+                fun spans(block: BlockEntity) = runCatching { json.decodeFromString<List<RichTextSpan>>(block.textJson) }.getOrNull() ?: emptyList()
+                val merged = lines.fold(spans(item)) { all, line -> all + RichTextSpan(text = "\n") + spans(line) }
+                blockDao.setText(itemId, json.encodeToString(merged))
+                lines.forEach { blockDao.delete(it) }
+            }
+            else -> lines.forEach { line ->
+                if (type != BlockType.TOGGLE && type != BlockType.PARAGRAPH) blockDao.setType(line.id, type)
+                dropListIndent(line.id)
+            }
         }
     }
 

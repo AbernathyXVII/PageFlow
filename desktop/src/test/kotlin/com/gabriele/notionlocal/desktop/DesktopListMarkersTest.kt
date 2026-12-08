@@ -291,6 +291,60 @@ class DesktopListMarkersTest {
         }
     }
 
+    // 08/12/2026, chiesto dall'utente: anche Turn into porta le righe a capo con la voce.
+    @Test
+    fun turnIntoCarriesTheShiftEnterLines() {
+        withHeldLine()
+        val page = page()
+        try {
+            frames(page.scene, 40)
+            fun n1() = top().single { it.id == "n1" }
+            // Un altro elenco: la riga resta sua, e tiene il posto del pallino.
+            onWindowThread { page.viewModel.updateBlockType(n1(), BlockType.BULLET_LIST_ITEM) }
+            waitFor("pallino: ${top().map { it.id to it.heldListType }}") {
+                n1().type == BlockType.BULLET_LIST_ITEM && top().single { it.id == "h" }.heldListType == BlockType.BULLET_LIST_ITEM
+            }
+            // Una citazione: un blocco solo, con le due righe.
+            onWindowThread { page.viewModel.updateBlockType(n1(), BlockType.QUOTE) }
+            waitFor("citazione: ${order()}") { "h" !in order() && n1().type == BlockType.QUOTE }
+            assertEquals("Uno\na capo", page.viewModel.plainTextOf(n1()))
+            assertEquals(listOf("n1", "n2", "p", "t"), order())
+        } finally {
+            onWindowThread { page.scene.close() }
+        }
+    }
+
+    @Test
+    fun turnIntoManyCarriesTheShiftEnterLines() {
+        withHeldLine()
+        val page = page()
+        try {
+            frames(page.scene, 40)
+            // Scelte le due voci (la riga a capo no): la riga cambia con la sua, e non tiene più il posto.
+            onWindowThread { page.viewModel.updateBlockTypes(top().filter { it.id in setOf("n1", "n2") }, BlockType.CHECKBOX) }
+            waitFor("caselle: ${top().map { it.id to it.type }}") { top().take(3).all { it.type == BlockType.CHECKBOX } }
+            assertEquals(null, top().single { it.id == "h" }.heldListType)
+            assertEquals(listOf("n1", "h", "n2", "p", "t"), order())
+        } finally {
+            onWindowThread { page.scene.close() }
+        }
+    }
+
+    @Test
+    fun copyAndCutOfChosenBlocksTakeTheShiftEnterLines() {
+        withHeldLine()
+        val page = page()
+        try {
+            frames(page.scene, 40)
+            val copied = runBlocking(Dispatchers.Main) { page.viewModel.pageCopyLines(setOf("n1")) }
+            assertEquals(listOf("Uno", "a capo"), copied.map { line -> line.spans.joinToString("") { it.text } })
+            onWindowThread { page.viewModel.deletePageContent(setOf("n1")) }
+            waitFor("tagliata: ${order()}") { order() == listOf("n2", "p", "t") }
+        } finally {
+            onWindowThread { page.scene.close() }
+        }
+    }
+
     // 08/12/2026, trovato dall'utente: con righe di Maiusc+Invio sotto "1." il segno scelto restava solo al primo numero.
     @Test
     fun linesFromShiftEnterDoNotStopTheChosenSymbol() {
