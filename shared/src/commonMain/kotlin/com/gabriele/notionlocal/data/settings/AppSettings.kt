@@ -189,6 +189,8 @@ object AppSettings {
         openPagesAsState.value = enumOr(KEY_OPEN_PAGES_AS, OpenMode.CENTER_PEEK)
         sidePeekPercentState.value = prefs.getInt(KEY_SIDE_PEEK_PERCENT, SIDE_PEEK_DEFAULT_PERCENT).coerceIn(SIDE_PEEK_MIN_PERCENT, SIDE_PEEK_MAX_PERCENT)
         centerPeekWidthState.value = prefs.getInt(KEY_CENTER_PEEK_WIDTH, CENTER_PEEK_MIN_WIDTH).coerceIn(CENTER_PEEK_MIN_WIDTH, CENTER_PEEK_MAX_WIDTH)
+        notebookColumnWidthsState.value = prefs.getString(KEY_NOTEBOOK_COLUMN_WIDTHS, null)?.split(",")?.mapNotNull { it.toIntOrNull() }
+            ?.takeIf { it.size == NOTEBOOK_COLUMN_DEFAULTS.size }?.map { it.coerceIn(NOTEBOOK_COLUMN_MIN_WIDTH, NOTEBOOK_COLUMN_MAX_WIDTH) } ?: NOTEBOOK_COLUMN_DEFAULTS
     }
 
     // --- Aspetto ---
@@ -313,6 +315,20 @@ object AppSettings {
             if (::prefs.isInitialized) prefs.edit().putInt(KEY_CENTER_PEEK_WIDTH, centerPeekWidthState.value).apply()
         }
 
+    val NOTEBOOK_COLUMN_DEFAULTS = listOf(220, 210, 230)
+    private val notebookColumnWidthsState = mutableStateOf(NOTEBOOK_COLUMN_DEFAULTS)
+
+    /**
+     * **Quanto sono larghe le colonne dei quaderni sul PC** (quaderni, sezioni e pagine), in dp (dal
+     * 08/12/2026, chiesto dall'utente): si allargano e si stringono trascinandone il bordo destro.
+     */
+    var notebookColumnWidths: List<Int>
+        get() = notebookColumnWidthsState.value
+        set(value) {
+            notebookColumnWidthsState.value = value.map { it.coerceIn(NOTEBOOK_COLUMN_MIN_WIDTH, NOTEBOOK_COLUMN_MAX_WIDTH) }
+            if (::prefs.isInitialized) prefs.edit().putString(KEY_NOTEBOOK_COLUMN_WIDTHS, notebookColumnWidthsState.value.joinToString(",")).apply()
+        }
+
     /**
      * **Le schede aperte sul PC** (dal 12/11/2026, chiesto dall'utente come nei
      * browser): il JSON di `PcTabs`, che si riaprono alla volta dopo. Null = una sola.
@@ -334,6 +350,9 @@ object AppSettings {
     const val SIDEBAR_DEFAULT_WIDTH = 300
     const val SIDEBAR_MIN_WIDTH = 220
     const val SIDEBAR_MAX_WIDTH = 480
+
+    const val NOTEBOOK_COLUMN_MIN_WIDTH = 120
+    const val NOTEBOOK_COLUMN_MAX_WIDTH = 480
 
     // --- Formati ---
 
@@ -763,6 +782,7 @@ object AppSettings {
     private const val KEY_OPEN_PAGES_AS = "open_pages_as"
     private const val KEY_SIDE_PEEK_PERCENT = "side_peek_percent"
     private const val KEY_CENTER_PEEK_WIDTH = "center_peek_width"
+    private const val KEY_NOTEBOOK_COLUMN_WIDTHS = "notebook_column_widths"
     private const val KEY_PC_TABS = "pc_tabs"
     private const val KEY_NUMBER_STYLE = "number_style"
     private const val KEY_DATE_STYLE = "date_style"

@@ -1126,6 +1126,45 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.40 — 08/12/2026 · 09:17 — Aligned text lines, wider notebook columns, row and column sizes typed by hand
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1479 tests passed)*
+
+- **[Change]** **[📱 Mobile · 💻 PC]** **"Align" for the lines of text**,
+  as for images: "Align left", "Center" or "Align right", for paragraphs,
+  bulleted and numbered lists, to-dos, toggles, callouts and quotes. It's in
+  the six dots menu of a line ("Align ›", with a ✓ on the current one), on
+  the PC also in the right-click menu (the line with the cursor, or all the
+  lines of the selected text) and in the menu of the blocks chosen with the
+  mouse. Numbers, bullets and boxes move with their text. A new line made with
+  Enter keeps the alignment of the one above, as in Word. Works with "Page
+  line" and with full lines
+- **[Change]** **[💻 PC]** **The notebook columns get wider or
+  narrower**: the line between notebooks, sections and pages is dragged with
+  the mouse, like the edge of the pinned sidebar. The widths stay on that PC
+- **[Change]** **[📱 Mobile · 💻 PC]** **One row or one column at a time,
+  writing the size**: "Row height" in the menu of a row (right click on the
+  PC) and "Column width" in the menu of a column, under "Resize column". The
+  small window shows the size of now, in dp, ready to be written over; a
+  typed width stays exactly as written
+- **[Change]** **[💻 PC]** **Ctrl+Z and Ctrl+Y on widths and heights**:
+  after a column or a row changes size (dragged, typed, "Fit to content" or
+  "Column width & row height"), Ctrl+Z takes the change back and Ctrl+Y puts
+  it again, one at a time. Once another key is pressed, or there is nothing
+  left to undo, the two keys go back to the page
+- **[Project]** The alignment is `BlockAttrs.align`, the same as images
+  (`ALIGNABLE_TYPES`, `BlockEntity.textAlign`, `attrsForNewLine`): no database
+  change. In the shared text field each aligned line is a paragraph with its
+  `TextAlign` (`HangingLists.apply`), and the field's text is as wide as the
+  field (`decorationBox`) only in groups with an aligned line.
+  `PageEditorViewModel.setTextAlign`; `TextAlignMenu`; `textAlignItems` in the
+  PC menus. Test: `DesktopTextAlignTest`
+- **[Project]** Notebook columns: `AppSettings.notebookColumnWidths` and
+  `SidebarResizeHandle` (now internal) in place of the dividers. Sizes:
+  `CellSizes` (`ColumnWidths.kt`) before and after every change in
+  `DatabaseViewModel` (`undoCellSizes`, `PageRepository.setCellSizes` returns
+  them, `restoreCellSizes`), `Shortcuts.cellSizesUndo` in the PC window, and
+  `CellSizeDialog`. Tests: `DesktopNotebookColumnsTest`,
+  `DesktopCellSizesTest.typedSizesAndCtrlZ`
 ### ✏️ v0.156.39 — 07/12/2026 · 23:51 — Column width and row height for a view or a whole database, more filters, notebooks in columns on the PC
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1475 tests passed)*
 

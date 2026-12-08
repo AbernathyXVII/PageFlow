@@ -134,3 +134,14 @@ fun PageEntity.withCellSizes(keys: Collection<String>, columnWidth: Int?, rowHei
     rowHeight = rowHeight?.let(::clampRowHeight) ?: this.rowHeight,
     rowHeights = if (rowHeight == null) rowHeights else null
 )
+
+/**
+ * **Le misure delle celle di una vista** (larghezze, "Fit to content", altezza delle righe e quelle cambiate a
+ * mano): com'erano prima e dopo un cambio, per Ctrl+Z e Ctrl+Y (dal 08/12/2026, chiesto dall'utente).
+ */
+data class CellSizes(val viewId: String, val columnWidths: String?, val fitColumns: String?, val rowHeight: Int?, val rowHeights: String?)
+
+val PageEntity.cellSizes: CellSizes get() = CellSizes(id, columnWidths, fitColumns, rowHeight, rowHeights)
+
+fun PageEntity.withSizes(sizes: CellSizes): PageEntity =
+    copy(columnWidths = sizes.columnWidths, fitColumns = sizes.fitColumns, rowHeight = sizes.rowHeight, rowHeights = sizes.rowHeights)

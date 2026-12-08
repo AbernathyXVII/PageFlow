@@ -10,6 +10,7 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import com.gabriele.notionlocal.data.entity.BlockType
+import com.gabriele.notionlocal.ui.screen.undoKeyOf
 import com.gabriele.notionlocal.ui.theme.PcZoom
 import com.gabriele.notionlocal.ui.theme.zoomKeyOf
 import com.gabriele.notionlocal.viewmodel.FormatType
@@ -112,6 +113,13 @@ open class Shortcuts {
     /** Mentre "Custom shortcuts" aspetta i tasti nuovi (dal 26/11/2026): la finestra non ne fa niente. */
     var capturing = false
 
+    /**
+     * **Ctrl+Z e Ctrl+Y sulle misure delle tabelle** (dal 08/12/2026, chiesto dall'utente): la tabella che ha
+     * cambiato per ultima una larghezza o un'altezza (vero = annulla; risponde se l'ha fatto). Sono suoi finché
+     * non si preme un altro tasto o non ha più niente da annullare; poi tornano alla pagina.
+     */
+    var cellSizesUndo: ((Boolean) -> Boolean)? = null
+
     /** Una scorciatoia dell'utente (non un incolla: quelli li fa il campo, vedi `pasteModeOf`). */
     private fun runCustom(command: ShortcutCommand) {
         command.format?.let { formatSelection(it) }
@@ -130,6 +138,14 @@ open class Shortcuts {
     /** Un tasto arrivato alla finestra del PC, prima di tutti: vero se era una scorciatoia ed è stata fatta. */
     fun windowKey(event: KeyEvent): Boolean {
         if (capturing) return false
+        cellSizesUndo?.let { sizes ->
+            val undo = undoKeyOf(event)
+            if (undo != null) {
+                if (sizes(undo)) return true
+            } else if (event.type == KeyEventType.KeyDown && event.key !in MODIFIER_KEYS) {
+                cellSizesUndo = null
+            }
+        }
         // Prima quelle scelte dall'utente in "Custom shortcuts" (dal 26/11/2026): valgono più di quelle di sempre.
         // I tasti dati a un comando non fanno più quello di sempre; quelli di un incolla vanno al campo col cursore.
         customCommandOf(event)?.let { command ->
@@ -164,6 +180,9 @@ open class Shortcuts {
         return shortcut != null
     }
 }
+
+/** Ctrl, Maiusc, Alt e Windows da soli: premuti per arrivare a Ctrl+Z non contano come "un altro tasto". */
+private val MODIFIER_KEYS = setOf(Key.CtrlLeft, Key.CtrlRight, Key.ShiftLeft, Key.ShiftRight, Key.AltLeft, Key.AltRight, Key.MetaLeft, Key.MetaRight)
 
 /** Quelle di sempre: sul telefono, nei test e dove una finestra non ne dà di sue. */
 object AppShortcuts : Shortcuts()
