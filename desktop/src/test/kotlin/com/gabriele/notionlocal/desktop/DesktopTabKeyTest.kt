@@ -339,4 +339,103 @@ class DesktopTabKeyTest {
             onWindowThread { scene.close() }
         }
     }
+
+    /**
+     * **Il testo che era un elenco torna a sinistra** (08/12/2026, trovato dall'utente: voci rientrate fatte testo
+     * "rimangono appese lì con uno spazietto"): Maiusc+Tab all'inizio della riga la riporta indietro, come una voce;
+     * più avanti nella riga non la sposta.
+     */
+    @Test
+    fun shiftTabBringsBackTextThatWasAList() {
+        runBlocking {
+            val repo = PageRepository(db)
+            listOf("b1", "b2").forEach { repo.saveBlock(block(it).copy(indentLevel = 1)) }
+        }
+        val factory = ViewModelFactory(context)
+        val viewModel = factory.create(PageEditorViewModel::class, CreationExtras.Empty)
+        val owner = ScreenOwner()
+        fun <T> onWindowThread(block: () -> T): T = runBlocking(Dispatchers.Main) { block() }
+        val scene = onWindowThread {
+            ImageComposeScene(width = 900, height = 700, density = Density(1f)) {
+                CompositionLocalProvider(LocalPlatformContext provides context, LocalLifecycleOwner provides owner, LocalViewModelStoreOwner provides owner) {
+                    NotionLocalTheme {
+                        Box(Modifier.fillMaxSize()) {
+                            PageEditorScreen(
+                                pageId = "tab", factory = factory, onBack = {}, onOpenSearch = {}, onOpenUpdates = {},
+                                onNavigateToPage = {}, onNavigateToDatabase = {}, viewModel = viewModel
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        var time = 0L
+        fun frames(count: Int) = repeat(count) {
+            onWindowThread { scene.render(time) }
+            time += 100_000_000L
+            Thread.sleep(30)
+        }
+        fun key(k: Key, shift: Boolean = false) {
+            onWindowThread {
+                scene.sendKeyEvent(KeyEvent(k, KeyEventType.KeyDown, isShiftPressed = shift))
+                scene.sendKeyEvent(KeyEvent(k, KeyEventType.KeyUp, isShiftPressed = shift))
+            }
+            frames(6)
+        }
+        fun click(at: Offset) {
+            onWindowThread {
+                scene.sendPointerEvent(PointerEventType.Move, at, type = PointerType.Mouse)
+                scene.sendPointerEvent(PointerEventType.Press, at, type = PointerType.Mouse, buttons = PointerButtons(isPrimaryPressed = true), button = PointerButton.Primary)
+                scene.sendPointerEvent(PointerEventType.Release, at, type = PointerType.Mouse, buttons = PointerButtons(), button = PointerButton.Primary)
+            }
+            frames(5)
+        }
+        fun bright(c: Int) = ((c shr 16) and 0xFF) > 150 && ((c shr 8) and 0xFF) > 150 && (c and 0xFF) > 150
+        fun bands(): List<IntRange> {
+            val bitmap = onWindowThread { Bitmap.makeFromImage(scene.render(time)) }
+            val rows = (60 until bitmap.height).filter { y -> (40 until 800).any { x -> bright(bitmap.getColor(x, y)) } }
+            val result = ArrayList<IntRange>()
+            for (y in rows) {
+                val last = result.lastOrNull()
+                if (last != null && y <= last.last + 3) result[result.lastIndex] = last.first..y else result += y..y
+            }
+            return result
+        }
+        fun levels() = listOf("b1", "b2").map { block(it).indentLevel }
+        fun waitFor(what: String, check: () -> Boolean) {
+            val end = System.currentTimeMillis() + 5_000
+            while (System.currentTimeMillis() < end && !check()) Thread.sleep(50)
+            frames(6)
+            assertTrue(what, check())
+        }
+        try {
+            frames(40)
+            onWindowThread { viewModel.updateBlockTypes(listOf(block("b1"), block("b2")), BlockType.PARAGRAPH) }
+            waitFor("fatte testo") { listOf("b1", "b2").all { block(it).type == BlockType.PARAGRAPH } }
+            assertEquals("restano rientrate", listOf(1, 1), levels())
+            val lines = bands()
+            // L'icona della pagina, il titolo, "A", "AB", "Primo", "Secondo".
+            assertEquals("righe: $lines", 6, lines.size)
+            fun center(band: IntRange) = (band.first + band.last) / 2f
+
+            // In fondo a "Secondo" Maiusc+Tab non la sposta.
+            click(Offset(400f, center(lines[5])))
+            key(Key.MoveEnd)
+            key(Key.Tab, shift = true)
+            frames(10)
+            assertEquals(listOf(1, 1), levels())
+            // All'inizio sì, solo lei, e il testo resta.
+            key(Key.MoveHome)
+            key(Key.Tab, shift = true)
+            waitFor("Secondo a sinistra: ${levels()}") { levels() == listOf(1, 0) }
+            assertEquals("Secondo", text("b2"))
+            click(Offset(400f, center(bands()[4])))
+            key(Key.MoveHome)
+            key(Key.Tab, shift = true)
+            waitFor("Primo a sinistra: ${levels()}") { levels() == listOf(0, 0) }
+            assertEquals("Primo", text("b1"))
+        } finally {
+            onWindowThread { scene.close() }
+        }
+    }
 }

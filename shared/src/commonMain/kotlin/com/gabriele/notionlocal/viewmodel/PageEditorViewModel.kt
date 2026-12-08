@@ -3253,6 +3253,21 @@ class PageEditorViewModel(
         }
     }
 
+    /**
+     * **Maiusc+Tab all'inizio di una riga che non è una voce** (dal 08/12/2026, trovato dall'utente: il
+     * testo che era un elenco "rimane appeso lì"): torna a sinistra come una voce. Una riga di
+     * Maiusc+Invio porta indietro la sua voce, con tutte le sue righe.
+     */
+    fun outdentLine(block: BlockEntity) {
+        val target = if (block.heldListType == null) block else {
+            val siblings = _blocks.value.filter { it.parentBlockId == block.parentBlockId }.sortedBy { it.orderIndex }
+            siblings.take(siblings.indexOfFirst { it.id == block.id }.coerceAtLeast(0))
+                .lastOrNull { it.heldListType == null || it.indentLevel != block.indentLevel }
+                ?.takeIf { it.type in LIST_INDENT_TYPES && it.indentLevel == block.indentLevel } ?: return
+        }
+        if (isFlowingTextType(target.type)) outdentBlock(target)
+    }
+
     /** Scambia la posizione di un blocco con il fratello immediatamente precedente. */
     fun moveBlockUp(block: BlockEntity) = moveBlock(block, up = true)
 

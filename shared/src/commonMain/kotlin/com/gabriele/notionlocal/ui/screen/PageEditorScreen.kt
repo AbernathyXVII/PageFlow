@@ -6796,13 +6796,31 @@ private fun MergedTextRunField(
         val caret = layout.getCursorRect(displayed)
         Rect(caret.left, caret.top - barClearancePx, caret.right + 1f, caret.bottom + caretMarginPx)
     }
-    LaunchedEffect(fieldValue.selection, textLayout, imeVisible) {
+    // **La pagina segue il cursore quando lo si muove, non quando il campo si ridisegna da sé** (dal
+    // 08/12/2026, trovato dall'utente: salito con la rotella mentre una riga diventava numerata, la pagina
+    // tornava giù). Dove sta il cursore: il blocco della sua riga, il testo della riga e il punto; i numeri
+    // rifatti, il giro dal database e i pezzi uniti non lo cambiano, scrivere e spostarlo sì.
+    val caretSpot = remember(fieldValue, runBlocks, imeVisible) {
+        val body = bodyOf(fieldValue.text)
+        val end = (fieldValue.selection.end - RUN_LEAD.length).coerceIn(0, body.length)
+        val start = body.lastIndexOf('\n', end - 1) + 1
+        val stop = body.indexOf('\n', end).let { if (it < 0) body.length else it }
+        val line = (0 until start).count { body[it] == '\n' }
+        listOf(runBlocks.getOrNull(line)?.id, body.substring(start, stop), end - start, fieldValue.selection.collapsed, imeVisible)
+    }
+    val followedSpot = remember(runKey) { arrayOfNulls<Any>(1) }
+    LaunchedEffect(caretSpot, textLayout) {
         // lastLineBlockId è valorizzato solo mentre questo campo ha il
         // fuoco: senza, faremmo scorrere la pagina anche per i campi su
         // cui nessuno sta scrivendo.
-        if (lastLineBlockId == null || textLayout == null) return@LaunchedEffect
+        val layout = textLayout
+        if (lastLineBlockId == null || layout == null || caretSpot == followedSpot[0]) return@LaunchedEffect
         // Quello che si porta in vista lo decide `followCaretOnly`: il cursore.
         caretIntoView.bringIntoView()
+        // Dopo un Invio il disegno del testo nuovo arriva un attimo dopo: finché non c'è, si segue ancora.
+        val body = bodyOf(fieldValue.text)
+        val shown = displayedCaretOffset(body, body.length, runPrefixes(body.split('\n'), runBlocks, ordinals, viewModel))
+        if (shown == layout.layoutInput.text.length) followedSpot[0] = caretSpot
     }
 
     LaunchedEffect(focusRequestBlockId) {
@@ -7162,7 +7180,7 @@ private fun MergedTextRunField(
     // voce di un elenco puntato o numerato, col cursore all'inizio, spostano il blocco a destra e a
     // sinistra (una sotto-lista; con più voci scelte, tutte). Altrove Tab mette nel testo un Tab
     // vero, largo fino al prossimo punto (vedi `TabStops`), e Maiusc+Tab toglie quello subito prima
-    // del cursore.
+    // del cursore; all'inizio della riga la riporta a sinistra (`outdentLine`).
     fun tabKey(event: KeyEvent): Boolean {
         if (!isPc || pageLocked || event.key != Key.Tab || event.isCtrlPressed || event.isAltPressed) return false
         if (event.type != KeyEventType.KeyDown) return false
@@ -7189,7 +7207,11 @@ private fun MergedTextRunField(
         }
         // Il Tab lo scrive il campo, come una lettera.
         if (!event.isShiftPressed) return false
-        if (from != to || from == lineStart || body[from - 1] != '\t') return true
+        if (from == to && from == lineStart) {
+            viewModel.outdentLine(here)
+            return true
+        }
+        if (from != to || body[from - 1] != '\t') return true
         val newBody = body.removeRange(from - 1, from)
         val newText = RUN_LEAD + newBody
         fieldValue = TextFieldValue(newText, TextRange(RUN_LEAD.length + from - 1))
@@ -7589,6 +7611,11 @@ private fun MergedTextRunField(
                 // il suo menu sopra il link.
                 .linkTaps(layout = { textLayout }, onLink = openLink)
                 .then(with(hangingLists) { Modifier.hangingTaps { textLayout } })
+                .thirdClickBlock({ fieldValue.selection }) { before ->
+                    val body = bodyOf(fieldValue.text)
+                    val block = clickedBlockText(body, (before.min - RUN_LEAD.length).coerceIn(0, body.length), runBlocks)
+                    fieldValue = fieldValue.copy(selection = TextRange(RUN_LEAD.length + block.first, RUN_LEAD.length + block.last + 1))
+                }
                 .onPreviewKeyEvent { slashKey(it) || arrowKey(it) || sideKey(it) || softEnter(it) || tabKey(it) || deleteKey(it) }
                 .proofingTaps(enabled = proofing != null && !pageLocked, layout = { textLayout }) { word, at ->
                     proofMenu = word to at
@@ -8724,7 +8751,11 @@ private fun BlockRow(
                 return true
             }
             if (!event.isShiftPressed) return false
-            if (from != to || from == 0 || body[from - 1] != '\t') return true
+            if (from == 0 && to == 0) {
+                viewModel.outdentLine(block)
+                return true
+            }
+            if (from != to || body[from - 1] != '\t') return true
             val newBody = body.removeRange(from - 1, from)
             val newSpans = applyTextEdit(editState.spans, body, newBody)
             editState = BlockEditState(newSpans, TextFieldValue(RUN_LEAD + newBody, TextRange(RUN_LEAD.length + from - 1)))

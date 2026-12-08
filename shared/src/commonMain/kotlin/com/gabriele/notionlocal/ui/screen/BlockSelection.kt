@@ -31,6 +31,10 @@ import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.TextRange
+import com.gabriele.notionlocal.data.entity.BlockEntity
+import com.gabriele.notionlocal.data.entity.LIST_INDENT_TYPES
+import com.gabriele.notionlocal.data.entity.heldListType
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.coroutineScope
@@ -563,4 +567,53 @@ fun ownLineToSelect(text: String, from: Int, to: Int): IntRange? {
     val end = text.indexOf('\n', from).let { if (it < 0) text.length else it }
     if (start == end || to > end || (from <= start && to >= end)) return null
     return start until end
+}
+
+/**
+ * Nel testo [body] di un gruppo di righe (una riga per blocco di [lines]), il blocco della riga di [at]
+ * con le sue righe di Maiusc+Invio (vedi `heldListType`): da dove a dove sceglierlo.
+ */
+fun clickedBlockText(body: String, at: Int, lines: List<BlockEntity>): IntRange {
+    val starts = listOf(0) + body.indices.filter { body[it] == '\n' }.map { it + 1 }
+    val line = starts.indexOfLast { it <= at }.coerceAtLeast(0)
+    fun level(i: Int) = lines.getOrNull(i)?.indentLevel
+    var first = line
+    while (lines.getOrNull(first)?.heldListType != null && level(first - 1) == level(first) &&
+        lines.getOrNull(first - 1)?.let { it.heldListType != null || it.type in LIST_INDENT_TYPES } == true) first--
+    var last = first
+    if (lines.getOrNull(first)?.let { it.heldListType != null || it.type in LIST_INDENT_TYPES } == true) {
+        while (lines.getOrNull(last + 1)?.heldListType != null && level(last + 1) == level(first)) last++
+    }
+    val end = starts.getOrNull(last + 1)?.minus(1) ?: body.length
+    return starts.getOrElse(first) { body.length }.coerceAtMost(end) until end
+}
+
+/**
+ * **Tre clic scelgono un blocco solo** (dal 08/12/2026, trovato dall'utente: "invece che selezionarmi
+ * tutto il blocco singolo … mi seleziona più blocchi diversi"): al terzo clic veloce Compose sceglie
+ * fino agli a-capo più vicini, ma accanto alle voci rientrate l'a-capo è `HANG_BREAK` e la scelta
+ * prendeva le righe sopra e sotto. Dopo che il campo ha usato il clic, se ha scelto qualcosa,
+ * [onThird] riceve la scelta di prima (del doppio clic, sulla riga giusta) per rimettere il blocco.
+ */
+fun Modifier.thirdClickBlock(selection: () -> TextRange, onThird: (TextRange) -> Unit): Modifier = pointerInput(Unit) {
+    // Come conta Compose (`ClicksCounter`): entro il doppio clic e a meno della soglia del mouse.
+    val slop = viewConfiguration.touchSlop * 0.125f
+    var clicks = 0
+    var lastTime = 0L
+    var lastAt = Offset.Zero
+    awaitPointerEventScope {
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            val change = event.changes.firstOrNull() ?: continue
+            if (event.type != PointerEventType.Press || !event.buttons.isPrimaryPressed || change.type != PointerType.Mouse) continue
+            val near = change.uptimeMillis - lastTime < viewConfiguration.doubleTapTimeoutMillis && (change.position - lastAt).getDistance() < slop
+            clicks = if (near) clicks + 1 else 1
+            lastTime = change.uptimeMillis
+            lastAt = change.position
+            if (clicks < 3) continue
+            val before = selection()
+            awaitPointerEvent(PointerEventPass.Final)
+            if (!selection().collapsed) onThird(before)
+        }
+    }
 }
