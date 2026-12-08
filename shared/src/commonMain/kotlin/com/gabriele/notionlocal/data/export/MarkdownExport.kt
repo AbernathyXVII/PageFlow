@@ -123,7 +123,7 @@ private fun blockMarkdown(
         BlockType.DATABASE_LINK -> page.databases[block.id]
             ?.let { databaseMarkdown(it, databaseLinks(block.id), withTitle = block.linkedPageId != page.page.id) }
             ?: ("▦ " + escapeMarkdown(titleOf(block.linkedPageId)))
-        BlockType.IMAGE, BlockType.VIDEO, BlockType.AUDIO, BlockType.FILE, BlockType.BOOKMARK -> {
+        BlockType.IMAGE, BlockType.VIDEO, BlockType.AUDIO, BlockType.FILE, BlockType.BOOKMARK, BlockType.EMBED -> {
             val attrs = block.attrs
             val name = (attrs.name ?: line.text.ifBlank { null } ?: attrs.url ?: attrs.file ?: "").trim()
             val target = attrs.file?.let(fileLink) ?: attrs.url
@@ -132,6 +132,7 @@ private fun blockMarkdown(
                 BlockType.VIDEO -> "🎬"
                 BlockType.AUDIO -> "🔊"
                 BlockType.FILE -> "📎"
+                BlockType.EMBED -> "🌐"
                 else -> "🔖"
             }
             when {

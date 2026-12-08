@@ -125,6 +125,29 @@ object BlockStrings {
         "リンクからプレビュー付きのブックマークを作成します。"
     )
 
+    // --- Embed (dal 08/12/2026) ---
+
+    val addEmbed get() = t(
+        "Embed a map, a video or a website",
+        "Incorpora una mappa, un video o un sito",
+        "Karte, Video oder Website einbetten",
+        "Intégrer une carte, une vidéo ou un site",
+        "Insertar un mapa, un vídeo o un sitio web",
+        "嵌入地图、视频或网站",
+        "지도, 동영상 또는 웹사이트 삽입",
+        "地図・動画・サイトを埋め込む"
+    )
+    val embedHint get() = t(
+        "Google Maps, YouTube, Vimeo and most websites. On the PC it opens in the browser.",
+        "Google Maps, YouTube, Vimeo e quasi tutti i siti. Sul PC si apre nel browser.",
+        "Google Maps, YouTube, Vimeo und die meisten Websites. Am PC öffnet es sich im Browser.",
+        "Google Maps, YouTube, Vimeo et la plupart des sites. Sur PC, il s'ouvre dans le navigateur.",
+        "Google Maps, YouTube, Vimeo y casi todos los sitios. En el PC se abre en el navegador.",
+        "支持 Google 地图、YouTube、Vimeo 和大多数网站。在电脑上会在浏览器中打开。",
+        "Google 지도, YouTube, Vimeo 및 대부분의 웹사이트. PC에서는 브라우저에서 열려요.",
+        "Google マップ、YouTube、Vimeo、ほとんどのサイトに対応。PC ではブラウザで開きます。"
+    )
+
     // --- Codice ---
 
     val copyCode get() = t("Copy code", "Copia il codice", "Code kopieren", "Copier le code", "Copiar código", "复制代码", "코드 복사", "コードをコピー")

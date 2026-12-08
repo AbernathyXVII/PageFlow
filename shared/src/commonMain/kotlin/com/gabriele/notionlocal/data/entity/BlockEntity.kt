@@ -95,7 +95,13 @@ enum class BlockType {
      * laterale): `BlockAttrs.widget` dice quale. È un widget suo, non quello della barra laterale. Vedi
      * `WidgetStore.addToPage`.
      */
-    WIDGET
+    WIDGET,
+    /**
+     * **Un sito dentro la pagina** (dal 08/12/2026, chiesto dall'utente, come l'Embed di Notion): una
+     * mappa, un video di YouTube o un sito qualsiasi dal suo indirizzo (`BlockAttrs.url`). Sul telefono si
+     * usa lì dentro; sul PC è una riga che lo apre nel browser. Vedi `EmbedBlockContent`.
+     */
+    EMBED
 }
 
 /**

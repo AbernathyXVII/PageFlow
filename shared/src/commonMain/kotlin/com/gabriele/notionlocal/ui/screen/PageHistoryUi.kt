@@ -390,6 +390,7 @@ private fun linesOf(
         BlockType.AUDIO -> named("🔊", "Audio")
         BlockType.FILE -> named("📎", "File")
         BlockType.BOOKMARK -> named("🔖", "Web bookmark")
+        BlockType.EMBED -> named("🌐", "Embed")
         BlockType.TABLE -> {
             val byCell = cells.associateBy { it.rowIndex to it.colIndex }
             (0 until block.tableRows).map { row ->

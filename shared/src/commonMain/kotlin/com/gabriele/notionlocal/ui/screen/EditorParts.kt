@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.ArrowRight
 import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.PieChart
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.CalendarToday
@@ -488,6 +489,8 @@ val SLASH_ENTRIES: List<SlashEntry> = listOf(
     SlashEntry("Code", SlashCategory.MEDIA, SlashAction.Type(BlockType.CODE), Icons.Filled.Code),
     SlashEntry("File", SlashCategory.MEDIA, SlashAction.Media(BlockType.FILE), Icons.Filled.AttachFile),
     SlashEntry("Web bookmark", SlashCategory.MEDIA, SlashAction.Media(BlockType.BOOKMARK), Icons.Filled.Bookmark),
+    // Un sito dentro la pagina (dal 08/12/2026): vedi `EmbedBlockContent`.
+    SlashEntry("Embed", SlashCategory.MEDIA, SlashAction.Media(BlockType.EMBED), Icons.Filled.Public),
 
     SlashEntry(
         "Table view",

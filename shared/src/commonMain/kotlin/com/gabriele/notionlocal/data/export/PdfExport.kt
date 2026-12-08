@@ -496,12 +496,13 @@ class PdfExport(
                 }
                 attrs.caption?.takeIf { it.isNotBlank() }?.let { paragraph(sheets, it, mutedPaint, left, width) }
             }
-            BlockType.VIDEO, BlockType.AUDIO, BlockType.FILE, BlockType.BOOKMARK -> {
+            BlockType.VIDEO, BlockType.AUDIO, BlockType.FILE, BlockType.BOOKMARK, BlockType.EMBED -> {
                 val attrs = block.attrs
                 val icon = when (block.type) {
                     BlockType.VIDEO -> "🎬 "
                     BlockType.AUDIO -> "🔊 "
                     BlockType.FILE -> "📎 "
+                    BlockType.EMBED -> "🌐 "
                     else -> "🔖 "
                 }
                 val name = (attrs.name ?: line.text.ifBlank { null } ?: attrs.url ?: "").trim()

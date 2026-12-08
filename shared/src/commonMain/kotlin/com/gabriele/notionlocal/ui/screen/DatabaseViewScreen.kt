@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.EmojiEmotions
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DriveFileMove
 import com.gabriele.notionlocal.data.settings.OpenMode
+import com.gabriele.notionlocal.ui.navigation.LocalOpenMode
 import com.gabriele.notionlocal.ui.navigation.LocalPageOpener
 import com.gabriele.notionlocal.ui.navigation.LocalShortcuts
 import com.gabriele.notionlocal.platform.emojiTransformation
@@ -667,6 +668,8 @@ fun DatabaseViewScreen(
     var confirmTrash by remember { mutableStateOf(false) }
     var showDuplicate by remember { mutableStateOf(false) }
     var passwordLockRequest by remember { mutableStateOf<Boolean?>(null) }
+    // "Graph view" dei tre puntini (dal 08/12/2026): vedi `PageGraphDialog`.
+    var showGraph by remember { mutableStateOf(false) }
 
     // Se questo database è richiamato come pagina da qualche parte:
     // solo allora "Turn into database" ha un posto in cui rimetterlo.
@@ -792,6 +795,10 @@ fun DatabaseViewScreen(
             }
         }
     ) { padding ->
+        // "Full width" spento (dal 08/12/2026, solo sul PC): il database in una colonna al centro, come le pagine.
+        val fullWidth = PageParagraph.parse(menuPage?.paragraphJson).fullWidth != false || LocalOpenMode.current == OpenMode.CENTER_PEEK
+        var areaWidth by remember { mutableStateOf(PageAreaMemory.width) }
+        val density = LocalDensity.current
         // **I bottoni** (dal 27/10/2026): dentro una pagina li fa partire
         // l'editor della pagina; qui, a tutto schermo, questa schermata.
         val buttonRunner = rememberButtonRunController(
@@ -816,11 +823,12 @@ fun DatabaseViewScreen(
             onOpenSource = onOpenDatabase,
             modifier = Modifier
                 .padding(padding)
+                .onSizeChanged { areaWidth = with(density) { it.width.toDp() } }
                 // **Sul PC i margini di Notion**, come nelle pagine (dal 11/11/2026,
                 // chiesto dall'utente): prima il database stava a 16 dal bordo.
                 // shortcut: la rotella sui margini non scorre le righe; se dà fastidio,
                 // i margini vanno dentro ogni riquadro che scorre.
-                .padding(horizontal = PAGE_INSET)
+                .padding(horizontal = pageInsetFor(fullWidth, areaWidth))
                 // **Le righe si fanno da parte per la tastiera** (dal
                 // 14/10/2026): prima la tastiera ci passava sopra, e le
                 // celle in fondo si scrivevano alla cieca. Così il
@@ -850,6 +858,13 @@ fun DatabaseViewScreen(
                     null
                 },
                 onToggleFavorite = { menuViewModel.setFavorite(!current.isFavorite) },
+                // Solo sul PC (dal 08/12/2026), come nelle pagine: il menu resta aperto, il database cambia dietro.
+                fullWidth = PageParagraph.parse(current.paragraphJson).fullWidth != false,
+                onToggleFullWidth = if (isPc) {
+                    { menuViewModel.setFullWidth(PageParagraph.parse(current.paragraphJson).fullWidth == false) }
+                } else {
+                    null
+                },
                 onSearch = {
                     showPageOptions = false
                     onOpenSearch()
@@ -882,6 +897,10 @@ fun DatabaseViewScreen(
                     showPageOptions = false
                     onOpenUpdates(current.id)
                 },
+                onGraphView = {
+                    showPageOptions = false
+                    showGraph = true
+                },
                 // **"Export"** anche per un database a schermo intero (dal
                 // 03/11/2026): la sua tabella, e le pagine delle righe.
                 onExport = if (current.trashedAt != null) null else {
@@ -907,6 +926,17 @@ fun DatabaseViewScreen(
                 } else {
                     null
                 }
+            )
+        }
+        if (showGraph) {
+            PageGraphDialog(
+                pages = factory.pageRepository,
+                highlightId = current.id,
+                onOpen = { page ->
+                    showGraph = false
+                    if (page.id == current.id) Unit else if (page.isDatabase) onOpenDatabase(page.id) else onOpenPage(page.id)
+                },
+                onDismiss = { showGraph = false }
             )
         }
         if (showAutomations) {

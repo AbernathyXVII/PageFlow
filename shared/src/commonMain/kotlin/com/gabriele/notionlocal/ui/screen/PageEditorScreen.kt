@@ -516,7 +516,7 @@ fun pageLeftInsetFor(inset: Dp): Dp = if (inset == PAGE_INSET) PAGE_LEFT_INSET e
 fun pageRightInsetFor(inset: Dp): Dp = if (inset == PAGE_INSET) PAGE_RIGHT_INSET else inset
 
 /** L'ultima larghezza misurata della pagina: una pagina appena aperta parte già al centro, senza un salto. */
-private object PageAreaMemory {
+internal object PageAreaMemory {
     var width: Dp = 0.dp
 }
 
@@ -1968,6 +1968,8 @@ private fun PageEditorContent(
     var showFullLine by remember { mutableStateOf(false) }
     // "Page history" dai tre puntini (dal 02/11/2026): vedi `PageHistorySheet`.
     var showHistory by remember { mutableStateOf(false) }
+    // "Graph view" dei tre puntini (dal 08/12/2026): vedi `PageGraphDialog`.
+    var showGraph by remember { mutableStateOf(false) }
     var showExport by remember { mutableStateOf(false) }
     var paragraphLines by remember { mutableStateOf<List<BlockEntity>?>(null) }
     // "Web Clipper" dai tre puntini (dal 20/10/2026): il pannello, poi la foto in corso.
@@ -4723,6 +4725,11 @@ private fun PageEditorContent(
                         showHistory = true
                     }
                 },
+                onGraphView = {
+                    showPageOptions = false
+                    focusManager.clearFocus()
+                    showGraph = true
+                },
                 onExport = if (isTrashed) null else {
                     {
                         showPageOptions = false
@@ -4873,6 +4880,18 @@ private fun PageEditorContent(
                         if (current.isDatabase) onNavigateToDatabase(copyId) else onNavigateToPage(copyId)
                     }
                 }
+            )
+        }
+
+        if (showGraph) {
+            PageGraphDialog(
+                pages = factory.pageRepository,
+                highlightId = current.id,
+                onOpen = { page ->
+                    showGraph = false
+                    if (page.id == current.id) Unit else if (page.isDatabase) onNavigateToDatabase(page.id) else onNavigateToPage(page.id)
+                },
+                onDismiss = { showGraph = false }
             )
         }
 
@@ -8149,7 +8168,7 @@ private fun BlockRow(
     }
 
     if (block.type == BlockType.VIDEO || block.type == BlockType.AUDIO ||
-        block.type == BlockType.FILE || block.type == BlockType.BOOKMARK
+        block.type == BlockType.FILE || block.type == BlockType.BOOKMARK || block.type == BlockType.EMBED
     ) {
         val mediaModifier = Modifier.padding(start = PAGE_SIDE_PADDING + (depth * 20).dp, end = PAGE_SIDE_PADDING)
         val mediaLongPress = onOpenBlockMenu?.let { open -> { open(block.id) } }
@@ -8158,6 +8177,7 @@ private fun BlockRow(
             BlockType.VIDEO -> VideoBlockContent(block, viewModel, locked, mediaLongPress, mediaModifier)
             BlockType.AUDIO -> AudioBlockContent(block, viewModel, locked, mediaLongPress, mediaModifier)
             BlockType.FILE -> FileBlockContent(block, viewModel, locked, mediaLongPress, mediaModifier)
+            BlockType.EMBED -> EmbedBlockContent(block, viewModel, locked, mediaLongPress, mediaModifier)
             else -> BookmarkBlockContent(block, viewModel, locked, mediaLongPress, mediaModifier)
         }
         return

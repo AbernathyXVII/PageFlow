@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -18,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.gabriele.notionlocal.platform.LocalPlatformContext
 import com.gabriele.notionlocal.platform.openUrl
@@ -31,7 +33,13 @@ import java.net.URLDecoder
 /** Sul PC, per ora: una riga che apre il video o l'audio col programma del computer. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun OpenOutsideRow(label: String, open: () -> Unit, modifier: Modifier, onLongPress: (() -> Unit)? = null) {
+private fun OpenOutsideRow(
+    label: String,
+    open: () -> Unit,
+    modifier: Modifier,
+    onLongPress: (() -> Unit)? = null,
+    icon: ImageVector = Icons.Filled.PlayArrow
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
@@ -41,7 +49,7 @@ private fun OpenOutsideRow(label: String, open: () -> Unit, modifier: Modifier, 
             .combinedClickable(onClick = open, onLongClick = onLongPress)
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
-        Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = NotionGray400, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = null, tint = NotionGray400, modifier = Modifier.size(22.dp))
         Spacer(Modifier.size(10.dp))
         Text(label, style = MaterialTheme.typography.bodyLarge, color = NotionWhite, maxLines = 1)
     }
@@ -75,6 +83,13 @@ actual fun InlineAudioPlayer(source: MediaSource, title: String, modifier: Modif
 actual fun EmbeddedVideoPlayer(embedUrl: String, modifier: Modifier) {
     val context = LocalPlatformContext.current
     OpenOutsideRow(linkHost(embedUrl), { openUrl(context, embedUrl) }, modifier)
+}
+
+/** L'Embed sul PC, per ora: una riga che apre il sito nel browser (manca un browser dentro l'app). */
+@Composable
+actual fun EmbeddedWebPage(url: String, modifier: Modifier) {
+    val context = LocalPlatformContext.current
+    OpenOutsideRow(linkHost(url), { openUrl(context, url) }, modifier, icon = Icons.Filled.Public)
 }
 
 /** Un indirizzo a pezzi, come li dà l'`Uri` del telefono: il sito, il percorso, le domande. */

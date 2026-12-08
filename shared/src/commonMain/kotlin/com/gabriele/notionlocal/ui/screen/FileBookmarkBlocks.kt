@@ -29,6 +29,7 @@ import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.InsertDriveFile
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -293,10 +294,69 @@ fun BookmarkBlockContent(
     }
 }
 
-/** **"Create bookmark"**: il campo per incollare il link, come nella decima foto dell'utente. */
+/**
+ * **Un sito dentro la pagina** (il blocco Embed, dal 08/12/2026, chiesto dall'utente): YouTube e Vimeo nel loro
+ * lettore, una mappa di Google Maps nella sua versione da incorporare, il resto com'è (`EmbeddedWebPage`). Sotto,
+ * il nome del sito e i tre puntini del menu: sopra il sito il dito lo usa il sito.
+ */
+@Composable
+fun EmbedBlockContent(
+    block: BlockEntity,
+    viewModel: PageEditorViewModel,
+    locked: Boolean,
+    onLongPress: (() -> Unit)?,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalPlatformContext.current
+    val store = remember(context) { PageImageStore(context) }
+    val attrs = remember(block.attrsJson) { block.attrs }
+    var choosing by remember(block.id) { mutableStateOf(false) }
+    HandleFileRequests(block, viewModel, locked, rememberFileActions(attrs, store)) { choosing = true }
+
+    val url = attrs.url
+    if (url == null) {
+        MediaPlaceholder(
+            icon = Icons.Outlined.Public,
+            text = BlockStrings.addEmbed,
+            busy = false,
+            onClick = if (locked) null else { { choosing = true } },
+            onLongPress = onLongPress,
+            modifier = modifier
+        )
+    } else {
+        Column(modifier = modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+            val player = playerAddress(url)
+            if (player != null) EmbeddedVideoPlayer(player) else EmbeddedWebPage(url)
+            EmbedFooter(url, onLongPress)
+        }
+    }
+
+    if (choosing) {
+        BookmarkSheet(
+            current = url.orEmpty(),
+            title = EditorStrings.blockType("Embed"),
+            button = BlockStrings.embedLink,
+            hint = BlockStrings.embedHint,
+            onCreate = { link ->
+                choosing = false
+                viewModel.updateBlockAttrs(block.id) { BlockAttrs(url = link) }
+            },
+            onDismiss = { choosing = false }
+        )
+    }
+}
+
+/** **"Create bookmark"**: il campo per incollare il link, come nella decima foto dell'utente (anche per l'Embed). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun BookmarkSheet(current: String, onCreate: (String) -> Unit, onDismiss: () -> Unit) {
+private fun BookmarkSheet(
+    current: String,
+    onCreate: (String) -> Unit,
+    onDismiss: () -> Unit,
+    title: String = EditorStrings.blockType("Web bookmark"),
+    button: String = BlockStrings.createBookmark,
+    hint: String = BlockStrings.bookmarkHint
+) {
     var link by remember { mutableStateOf(current) }
     var wrong by remember { mutableStateOf(false) }
     val submit = {
@@ -310,7 +370,7 @@ private fun BookmarkSheet(current: String, onCreate: (String) -> Unit, onDismiss
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).navigationBarsPadding().imePadding()) {
             Text(
-                EditorStrings.blockType("Web bookmark"),
+                title,
                 style = MaterialTheme.typography.titleMedium,
                 color = NotionWhite,
                 modifier = Modifier.padding(bottom = 12.dp)
@@ -334,8 +394,8 @@ private fun BookmarkSheet(current: String, onCreate: (String) -> Unit, onDismiss
                 Text(BlockStrings.notALink, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 4.dp))
             }
             Spacer(modifier = Modifier.size(12.dp))
-            Button(onClick = submit, enabled = link.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text(BlockStrings.createBookmark) }
-            Text(BlockStrings.bookmarkHint, style = MaterialTheme.typography.bodySmall, color = NotionGray400, modifier = Modifier.padding(top = 8.dp))
+            Button(onClick = submit, enabled = link.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text(button) }
+            Text(hint, style = MaterialTheme.typography.bodySmall, color = NotionGray400, modifier = Modifier.padding(top = 8.dp))
             Spacer(modifier = Modifier.size(24.dp))
         }
     }

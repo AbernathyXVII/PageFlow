@@ -115,6 +115,7 @@ object EditorStrings {
         "Audio" -> t("Audio", "Audio", "Audio", "Audio", "Audio", "音频", "오디오", "音声")
         "Code" -> t("Code", "Codice", "Code", "Code", "Código", "代码", "코드", "コード")
         "File" -> t("File", "File", "Datei", "Fichier", "Archivo", "文件", "파일", "ファイル")
+        "Embed" -> t("Embed", "Incorpora", "Einbetten", "Intégrer", "Insertar", "嵌入", "임베드", "埋め込み")
         "Web bookmark" -> t("Web bookmark", "Segnalibro web", "Web-Lesezeichen", "Signet web", "Marcador web", "网页书签", "웹 북마크", "Webブックマーク")
         "Table view" -> t("Table view", "Vista tabella", "Tabellenansicht", "Vue tableau", "Vista de tabla", "表格视图", "표 보기", "テーブルビュー")
         "Board view" -> t("Board view", "Vista bacheca", "Board-Ansicht", "Vue Kanban", "Vista de tablero", "看板视图", "보드 보기", "ボードビュー")
