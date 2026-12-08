@@ -15,6 +15,7 @@ import com.gabriele.notionlocal.data.entity.paragraph
 import com.gabriele.notionlocal.data.ink.anchorIds
 import com.gabriele.notionlocal.data.ink.decodeInkPoints
 import com.gabriele.notionlocal.data.settings.AppSettings
+import com.gabriele.notionlocal.ui.screen.columnWeights
 import com.gabriele.notionlocal.ui.i18n.ButtonStrings
 import com.gabriele.notionlocal.viewmodel.pressureFactor
 import java.io.File
@@ -145,8 +146,10 @@ class PdfExport(
 
     /** Tutto in proporzione al testo: le misure qui sotto sono per il testo a 11. */
     private val k = layout.bodySize / 11f
-    private val left0 = layout.margin
-    private val right = layout.pageWidth - layout.margin
+
+    // Dove si scrive in larghezza: tutto il foglio, o la colonna di adesso (vedi [columns]).
+    private var left0 = layout.margin
+    private var right = layout.pageWidth - layout.margin
     private val bottom = layout.pageHeight - layout.marginBottom
     private val contentWidth = right - left0
     private val contentHeight = bottom - layout.marginTop
@@ -158,6 +161,15 @@ class PdfExport(
     private val dividerHeight = 14f * k
     private val blockGap = if (layout.dpScale == null) 3f else 0f
     private val titleGap = 12f * k
+
+    /**
+     * **Le colonne affiancate** (dal 08/12/2026), come sul PC; nel PDF coi disegni fatti sul telefono, dove
+     * stanno una sotto l'altra, restano così, perché i tratti cadano al loro posto.
+     */
+    private val sideBySide = layout.dpScale?.let { layout.pageWidth / it >= SIDE_BY_SIDE_MIN_DP } ?: true
+
+    /** Lo spazio prima di ogni colonna che non è la prima, come nell'editor (`PAGE_LEFT_INSET`). */
+    private val columnGap = layout.dpScale?.let { COLUMN_GAP_DP * it } ?: indent
 
     private val bodyPaint = textPaint(layout.bodySize)
     private val boldPaint = textPaint(layout.bodySize, bold = true)
@@ -187,13 +199,17 @@ class PdfExport(
     /** Un punto di un foglio: quale foglio, e quanto in giù. */
     data class Spot(val sheet: Int, val y: Float)
 
-    /** I fogli, ognuno con le cose da disegnarci; [y] è dove si scrive adesso. */
+    /** I fogli, ognuno con le cose da disegnarci; [y] è dove si scrive adesso, sul foglio [current]. */
     inner class Sheets {
         val list = ArrayList<MutableList<(PdfCanvas) -> Unit>>().apply { add(ArrayList()) }
         var y = layout.titleTop
 
+        /** Il foglio su cui si scrive: di solito l'ultimo, ma ogni colonna ricomincia dal foglio dove cominciano tutte. */
+        var current = 0
+
         fun newSheet() {
-            list += ArrayList<(PdfCanvas) -> Unit>()
+            current++
+            if (current > list.lastIndex) list += ArrayList<(PdfCanvas) -> Unit>()
             y = layout.marginTop
         }
 
@@ -210,7 +226,7 @@ class PdfExport(
         }
 
         fun draw(op: (PdfCanvas) -> Unit) {
-            list.last() += op
+            list[current] += op
         }
 
         fun drawOn(sheet: Int, op: (PdfCanvas) -> Unit) {
@@ -218,7 +234,7 @@ class PdfExport(
             list[sheet] += op
         }
 
-        val here: Spot get() = Spot(list.lastIndex, y)
+        val here: Spot get() = Spot(current, y)
     }
 
     // --- La pagina ----------------------------------------------------------
@@ -227,7 +243,7 @@ class PdfExport(
         val entity = page.page
         // La pagina comincia in cima a un foglio: lì sta la testata, a cui si
         // attaccano i disegni fatti sul titolo.
-        val headerTop = Spot(sheets.list.lastIndex, 0f)
+        val headerTop = Spot(sheets.current, 0f)
         sheets.y = layout.titleTop
         // Un database senza un'icona scelta non ha l'emoji di riserva del foglietto (come nell'app).
         val icon = entity.icon.takeIf {
@@ -251,7 +267,7 @@ class PdfExport(
         // Dove comincia ogni blocco (dal 08/12/2026 anche quelli dentro un gruppo, per i tratti attaccati alla
         // loro riga): dove finisce davvero la sua prima riga, anche se va sul foglio dopo.
         val blockTops = HashMap<String, Spot>()
-        for (line in exportLines(page)) {
+        fun place(line: ExportLine) {
             val block = line.block
             var placed: Spot? = null
             val start = sheets.here
@@ -261,8 +277,81 @@ class PdfExport(
             blockTops.putIfAbsent(block.id, placed ?: start)
             sheets.y += blockGap
         }
+        val lines = exportLines(page)
+        val slotOf = columnSlots(page.blocks)
+        var i = 0
+        while (i < lines.size) {
+            val slot = slotOf[lines[i].block.id]
+            if (slot == null) {
+                place(lines[i++])
+                continue
+            }
+            // Le righe di un gruppo di colonne vengono di seguito, colonna per colonna.
+            var end = i
+            while (end < lines.size && slotOf[lines[end].block.id]?.listId == slot.listId) end++
+            blockTops.putIfAbsent(slot.listId, sheets.here)
+            val group = lines.subList(i, end)
+            if (sideBySide) columns(sheets, group, slotOf, slot.weights, ::place) else group.forEach(::place)
+            i = end
+        }
         val itemTops = blockTops.filterKeys { items.itemOf[it] == it }
         if (page.strokes.isNotEmpty()) drawStrokes(sheets, page.strokes, headerTop, items.itemOf, itemTops, blockTops)
+    }
+
+    /** In quale gruppo di colonne ([listId]) e in quale colonna ([index]) sta un blocco; [weights] le parti delle colonne. */
+    private class ColumnSlot(val listId: String, val index: Int, val weights: List<Float>)
+
+    /**
+     * La colonna di ogni blocco che sta in un gruppo di colonne, anche più giù (dentro un toggle). Solo i gruppi
+     * più esterni: uno dentro una colonna resta con le sue colonne una sotto l'altra.
+     */
+    private fun columnSlots(blocks: List<BlockEntity>): Map<String, ColumnSlot> {
+        val lists = blocks.filter { it.type == BlockType.COLUMN_LIST }
+        if (lists.isEmpty()) return emptyMap()
+        val byId = blocks.associateBy { it.id }
+        val children = blocks.groupBy { it.parentBlockId }
+        fun depth(block: BlockEntity) = generateSequence(block) { byId[it.parentBlockId] }.take(MAX_NESTING).count()
+        val slots = HashMap<String, ColumnSlot>()
+        fun mark(id: String, slot: ColumnSlot, seen: Set<String>) {
+            for (child in children[id].orEmpty()) {
+                if (child.id in seen || slots.putIfAbsent(child.id, slot) != null) continue
+                mark(child.id, slot, seen + child.id)
+            }
+        }
+        for (list in lists.sortedBy(::depth)) {
+            if (list.id in slots) continue
+            val columns = children[list.id].orEmpty().filter { it.type == BlockType.COLUMN }.sortedBy { it.orderIndex }
+            val weights = columnWeights(columns)
+            columns.forEachIndexed { index, column -> mark(column.id, ColumnSlot(list.id, index, weights), setOf(column.id)) }
+        }
+        return slots
+    }
+
+    /**
+     * **Un gruppo di colonne affiancate**: ogni colonna larga quanto la sua parte, tutte dallo stesso punto; una
+     * colonna lunga continua sul foglio dopo, e quello che viene dopo il gruppo comincia sotto la più lunga.
+     */
+    private fun columns(sheets: Sheets, lines: List<ExportLine>, slotOf: Map<String, ColumnSlot>, weights: List<Float>, place: (ExportLine) -> Unit) {
+        val start = sheets.here
+        val fullLeft = left0
+        val fullRight = right
+        val total = weights.sum()
+        var x = fullLeft
+        var end = start
+        weights.forEachIndexed { index, weight ->
+            val w = (fullRight - fullLeft) * weight / total
+            sheets.current = start.sheet
+            sheets.y = start.y
+            left0 = x + if (index == 0) 0f else columnGap
+            right = x + w
+            lines.filter { slotOf[it.block.id]?.index == index }.forEach(place)
+            if (sheets.current > end.sheet || (sheets.current == end.sheet && sheets.y > end.y)) end = sheets.here
+            x += w
+        }
+        left0 = fullLeft
+        right = fullRight
+        sheets.current = end.sheet
+        sheets.y = end.y
     }
 
     /** Le voci della pagina: per ogni blocco in cima, la prima riga della sua voce; e i gruppi di righe. */
@@ -297,6 +386,8 @@ class PdfExport(
 
     private fun block(sheets: Sheets, line: ExportLine, page: ExportPage, runLine: Float?) {
         val block = line.block
+        // Il bordo destro di adesso (la colonna), fermato qui: i disegni si fanno dopo, quando è già cambiato.
+        val right = this.right
         val left = left0 + line.depth * indent
         val width = right - left
         val fixed = runLine ?: fixedLine(line.spans)
@@ -440,6 +531,7 @@ class PdfExport(
      * va a capo pagina continua sul foglio dopo.
      */
     private fun boxed(sheets: Sheets, color: Int, left: Float, content: () -> Unit) {
+        val right = this.right
         sheets.ensure(boxPadding * 2 + backend.fontSpacing(bodyPaint))
         val top = sheets.y
         sheets.draw { it.drawRect(left, top, right, top + boxPadding, fill(color)) }
@@ -452,6 +544,7 @@ class PdfExport(
 
     /** **Un bottone**: il suo nome e "Quando lo tocchi:", poi le azioni, in un riquadro. */
     private fun button(sheets: Sheets, button: ExportButton, left: Float, width: Float) {
+        val right = this.right
         val inner = left + boxPadding
         val innerWidth = width - boxPadding * 2
         val background: (PdfCanvas, Float, Float) -> Unit = { canvas, top, end -> canvas.drawRect(left, top, right, end, fill(BUTTON_COLOR)) }
@@ -469,6 +562,7 @@ class PdfExport(
      * suo ha il 📄 davanti al nome.
      */
     private fun database(sheets: Sheets, database: ExportDatabase, left: Float, width: Float, withTitle: Boolean) {
+        val right = this.right
         if (withTitle) {
             paragraph(sheets, "▦ " + database.title.ifBlank { untitled }, boldPaint, left, width)
             sheets.y += 4f * k
@@ -785,6 +879,15 @@ class PdfExport(
         /** I pezzi dei gruppi di righe dell'editor (`PageEditorViewModel.CHUNK_MAX_LINES`, `CHUNK_MAX_CHARS`). */
         const val CHUNK_MAX_LINES = 50
         const val CHUNK_MAX_CHARS = 3_500
+
+        /** Da questa larghezza della pagina (in dp) le colonne stanno affiancate: sul telefono una sotto l'altra. */
+        const val SIDE_BY_SIDE_MIN_DP = 600f
+
+        /** `PAGE_LEFT_INSET` dell'editor sul PC, in dp. */
+        const val COLUMN_GAP_DP = 33f
+
+        /** Oltre questo i blocchi uno dentro l'altro sono un giro (un database rovinato): ci si ferma. */
+        const val MAX_NESTING = 64
 
         /** Oltre queste colonne un database diventa una scheda per riga. */
         const val MAX_TABLE_COLUMNS = 5
