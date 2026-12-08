@@ -1127,7 +1127,7 @@ say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
 ### ✏️ v0.156.42 — 08/12/2026 · 11:23 — The Sports widget by day, goals for and against in the standings
-*(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1485 tests passed)*
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1485 tests passed)*
 
 - **[Change]** **[📱 Mobile · 💻 PC]** **The Sports widget shows the
   matches by day**, not by competition: it opens on today (or the next day
@@ -1157,7 +1157,7 @@ say that **they still have to be verified on the phone**: when they are,
   `SportsTest.theDaysWithMatches`, `SportsWidgetTest` (the days, then Serie
   A with its arrows), `DesktopSportsWidgetTest`
 ### ✏️ v0.156.41 — 08/12/2026 · 10:16 — Drawings stay on their line in the PDF
-*(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1484 tests passed)*
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1484 tests passed)*
 
 - **[Change]** **[📱 Mobile · 💻 PC]** **In the PDF a drawing stays on the
   line it was drawn on**: before, it was placed from the top of its whole
