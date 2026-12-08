@@ -1126,6 +1126,26 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🔧 v0.156.44.3 — 08/12/2026 · 18:28 — Turn into, Cut and Copy keep the Shift+Enter lines
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1496 tests passed)*
+
+- **[Bug fix]** **[📱 Mobile · 💻 PC]** **"Turn into" changes a list
+  item together with the lines written with Shift+Enter under it.** Turned
+  into the other list (bulleted ↔ numbered) the lines stay its own, under
+  the new bullet or number; into a callout, a quote or code they go inside
+  the same block, one per line; into a toggle or plain text they stay as
+  text under it; into a heading or a checkbox they take that type too. The
+  same when several lines are chosen and turned into something together.
+  Before, only the first line changed and the others stayed in the place of
+  a list that wasn't there any more
+- **[Bug fix]** **[💻 PC]** **Copy, Cut and Delete of the blocks chosen
+  with the mouse take the Shift+Enter lines of a chosen item too**, so Cut
+  doesn't leave them behind
+- **[Project]** `PageRepository.carryHeldLines` (the opposite of
+  `convertMultiline` for callouts, quotes and code), called by
+  `updateBlockType` / `updateBlockTypes`; `withHeldLines` in `pageCopyLines`
+  and `deletePageContent`. Tests in `DesktopListMarkersTest`
+
 ### 🔧 v0.156.44.2 — 08/12/2026 · 17:56 — An item keeps its Shift+Enter lines when it moves
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1493 tests passed)*
 
