@@ -31,6 +31,7 @@ import com.gabriele.notionlocal.data.AppDatabase
 import com.gabriele.notionlocal.data.PageImageStore
 import com.gabriele.notionlocal.data.entity.BlockEntity
 import com.gabriele.notionlocal.data.entity.BlockType
+import com.gabriele.notionlocal.data.entity.FULL_LINE_OFF
 import com.gabriele.notionlocal.data.entity.PageEntity
 import com.gabriele.notionlocal.data.entity.heldListType
 import com.gabriele.notionlocal.data.entity.listMarker
@@ -249,6 +250,11 @@ class DesktopListMarkersTest {
             assertEquals(1, indents()["h"])
             onWindowThread { page.viewModel.indentBlocks(listOf("n1", "h"), inward = false) }
             waitFor("indietro: ${indents()}") { indents()["n1"] == 0 && indents()["h"] == 0 }
+            // Maiusc+Tab all'inizio della riga a capo riporta indietro la sua voce, con lei.
+            onWindowThread { page.viewModel.indentBlock(top()[0]) }
+            waitFor("ancora Tab: ${indents()}") { indents()["n1"] == 1 && indents()["h"] == 1 }
+            onWindowThread { page.viewModel.outdentLine(top().single { it.id == "h" }) }
+            waitFor("Maiusc+Tab dalla riga: ${indents()}") { indents()["n1"] == 0 && indents()["h"] == 0 }
 
             onWindowThread { page.viewModel.moveBlockDown(top()[0]) }
             waitFor("giù: ${order()}") { order() == listOf("n2", "n1", "h", "p", "t") }
@@ -286,6 +292,100 @@ class DesktopListMarkersTest {
             onWindowThread { page.viewModel.deleteBlock(top().single { it.id == "n1" }) }
             waitFor("eliminata: ${order()}") { "n1" !in order() && "h" !in order() }
             assertEquals(listOf("Due", "Testo", "Uno", "a capo", "Toggle"), top().map { text(it) })
+        } finally {
+            onWindowThread { page.scene.close() }
+        }
+    }
+
+    // 08/12/2026, trovato dall'utente: tre clic su una riga sceglievano righe sopra e sotto, un po' a caso
+    // (con "Page line", accanto alle voci rientrate). Ora il blocco solo, con le sue righe di Maiusc+Invio.
+    @Test
+    fun threeClicksChooseOneBlock() {
+        val uno = "Uno lungo ".repeat(18).trim()
+        val due = "Due lungo ".repeat(18).trim()
+        runBlocking {
+            val repo = PageRepository(db)
+            repo.setPageFullLine("m", FULL_LINE_OFF)
+            fun put(id: String, type: BlockType, text: String, order: Int, attrs: String = "{}") =
+                BlockEntity(id = id, pageId = "m", type = type, textJson = """[{"text":"$text"}]""", attrsJson = attrs, orderIndex = order)
+            listOf(
+                put("n1", BlockType.BULLET_LIST_ITEM, uno, 0),
+                put("n2", BlockType.BULLET_LIST_ITEM, due, 1),
+                put("h", BlockType.PARAGRAPH, "a capo", 2, """{"listIndent":"BULLET_LIST_ITEM"}"""),
+                put("p", BlockType.PARAGRAPH, "Primo secondo terzo quarto", 3),
+                put("q", BlockType.PARAGRAPH, "Dopo il testo", 4)
+            ).forEach { repo.saveBlock(it) }
+            repo.saveBlock(blocks().single { it.id == "t" }.copy(orderIndex = 5))
+        }
+        val page = page()
+        try {
+            frames(page.scene, 40)
+            val rows = bands(page.scene, "three_clicks")
+            // L'icona, il titolo, Uno (due righe), Due (due righe), a capo, Primo secondo…, Dopo il testo.
+            var t = 1_000L
+            val seen = (2..8).map { row ->
+                val at = Offset(90f, (rows[row].first + rows[row].last) / 2f)
+                onWindowThread {
+                    t += 2_000
+                    page.scene.sendPointerEvent(PointerEventType.Move, at, type = PointerType.Mouse, timeMillis = t)
+                    repeat(3) {
+                        t += 80
+                        page.scene.sendPointerEvent(PointerEventType.Press, at, type = PointerType.Mouse, timeMillis = t, buttons = PointerButtons(isPrimaryPressed = true), button = PointerButton.Primary)
+                        t += 40
+                        page.scene.sendPointerEvent(PointerEventType.Release, at, type = PointerType.Mouse, timeMillis = t, buttons = PointerButtons(), button = PointerButton.Primary)
+                    }
+                }
+                frames(page.scene, 10)
+                bands(page.scene, "three_clicks_$row")
+                onWindowThread { page.viewModel.selectedRichText()?.joinToString("") { it.text } }
+            }
+            val dueAndLine = "$due\na capo"
+            assertEquals("righe: $rows", listOf(uno, uno, dueAndLine, dueAndLine, dueAndLine, "Primo secondo terzo quarto", "Dopo il testo"), seen)
+        } finally {
+            onWindowThread { page.scene.close() }
+        }
+    }
+
+    // 08/12/2026, trovato dall'utente: scrivendo in un elenco lungo e salendo con la rotella, la pagina tornava giù da sola.
+    @Test
+    fun pageStaysWhereTheWheelLeftIt() {
+        runBlocking {
+            val repo = PageRepository(db)
+            (0 until 140).forEach { i ->
+                repo.saveBlock(BlockEntity(id = "v$i", pageId = "m", type = BlockType.BULLET_LIST_ITEM, textJson = """[{"text":"Voce $i ${"lunga ".repeat((i % 9) * 2)}"}]""", orderIndex = 3 + i))
+            }
+            repo.saveBlock(blocks().single { it.id == "t" }.copy(orderIndex = 200))
+        }
+        val page = page()
+        fun wheel(notches: Int) = repeat(kotlin.math.abs(notches)) {
+            onWindowThread { page.scene.sendPointerEvent(PointerEventType.Scroll, Offset(400f, 300f), scrollDelta = Offset(0f, if (notches > 0) 1f else -1f), type = PointerType.Mouse) }
+            frames(page.scene, 2)
+        }
+        fun picture(name: String): List<Int> {
+            val shot = onWindowThread { Bitmap.makeFromImage(page.scene.render(time)) }
+            File("build/desktop-screenshots").mkdirs()
+            File("build/desktop-screenshots", "$name.png").writeBytes(org.jetbrains.skia.Image.makeFromBitmap(shot).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+            return (60 until 650).flatMap { y -> (400 until 800 step 3).map { x -> shot.getColor(x, y) } }
+        }
+        try {
+            frames(page.scene, 40)
+            wheel(25)
+            frames(page.scene, 100)
+            // Si scrive in una voce in basso, poi si sale.
+            click(page.scene, Offset(200f, 600f))
+            type(page.scene, 'x')
+            frames(page.scene, 10)
+            picture("wheel_typed")
+            wheel(-6)
+            frames(page.scene, 4)
+            val after = picture("wheel_up")
+            frames(page.scene, 150)
+            assertTrue("la pagina è tornata giù da sola (vedi wheel_up e wheel_later)", after == picture("wheel_later"))
+            // Una voce che si vede diventa numerata (dal suo menu, il cursore resta giù): la pagina resta lì.
+            onWindowThread { page.viewModel.updateBlockType(blocks().single { it.id == "v40" }, BlockType.NUMBERED_LIST_ITEM) }
+            waitFor("numerata") { blocks().single { it.id == "v40" }.type == BlockType.NUMBERED_LIST_ITEM }
+            frames(page.scene, 60)
+            assertTrue("la pagina è tornata giù dopo Turn into (vedi wheel_up e wheel_turned)", after == picture("wheel_turned"))
         } finally {
             onWindowThread { page.scene.close() }
         }
