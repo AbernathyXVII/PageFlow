@@ -2516,12 +2516,16 @@ private fun PageEditorContent(
                         listState.scrollToItem(index)
                         val item = items[found]
                         if (item is RenderItem.Run) {
-                            // La riga sta dentro il gruppo: si aspetta che sia disegnato per sapere dove.
-                            withFrameNanos { }
-                            withFrameNanos { }
-                            visibleRunLines.lineTops[renderItemKey(item)]?.invoke(anchor.id)?.let { top ->
-                                listState.scrollToItem(index, top.roundToInt())
+                            // La riga sta dentro il gruppo. Di solito scrollToItem l'ha già misurato e si sa
+                            // subito dove: aspettando che fosse disegnato, la pagina mostrava il gruppo attaccato
+                            // in cima e poi scendeva al margine (lo "scattino" trovato dall'utente l'8/12/2026).
+                            fun lineTop() = visibleRunLines.lineTops[renderItemKey(item)]?.invoke(anchor.id)
+                            val top = lineTop() ?: run {
+                                withFrameNanos { }
+                                withFrameNanos { }
+                                lineTop()
                             }
+                            top?.let { listState.scrollToItem(index, it.roundToInt()) }
                         }
                         // **Una riga dentro un altro blocco** (colonne, toggle…; dal 18/11/2026): la
                         // pagina scende fin lì, e si illumina lei, non tutto il blocco (vedi `nestedAnchor`).
