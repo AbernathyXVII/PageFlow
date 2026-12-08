@@ -5655,15 +5655,18 @@ fun runPrefixes(
         // una voce (Invio continua l'elenco); con Maiusc+Invio ne tiene il posto
         // anche lei (vedi `PageEditorViewModel.writeRunChange`).
         val heldBelow = block == null && i > 0 && lineBlocks[i - 1]?.id?.let { it == viewModel.pendingHeldAfter } == true
+        // Nata sopra la riga scesa con un Invio al suo inizio: è come lei, non come quella sopra (vedi `pendingPushedDown`).
+        val pushed = if (block == null) lineBlocks.drop(i + 1).firstOrNull { it != null }?.takeIf { it.id == viewModel.pendingPushedDown } else null
         val carriedList = carriedType?.takeIf { it == BlockType.BULLET_LIST_ITEM || it == BlockType.NUMBERED_LIST_ITEM } ?: carriedHeld
         val type = when {
             block != null -> block.type
             heldBelow && carriedList != null -> BlockType.PARAGRAPH
+            pushed != null -> pushed.heldListType ?: inheritedListType(pushed.type)
             carriedHeld != null -> carriedHeld!!
             else -> inheritedListType(carriedType)
         }
-        val indent = (block?.indentLevel ?: carriedIndent).coerceAtLeast(0)
-        val chosen = if (block != null) block.listMarker else carriedMarker
+        val indent = (block?.indentLevel ?: pushed?.indentLevel ?: carriedIndent).coerceAtLeast(0)
+        val chosen = if (block != null) block.listMarker else if (pushed != null) pushed.listMarker else carriedMarker
         val held = if (block != null) block.heldListType else carriedList.takeIf { heldBelow }
         // A che numero è arrivata questa riga. Per una riga che il
         // database non conosce ancora — appena creata con un Invio — si
