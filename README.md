@@ -1126,6 +1126,36 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.42 — 08/12/2026 · 11:23 — The Sports widget by day, goals for and against in the standings
+*(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1485 tests passed)*
+
+- **[Change]** **[📱 Mobile · 💻 PC]** **The Sports widget shows the
+  matches by day**, not by competition: it opens on today (or the next day
+  with matches) and every page is a day, with the competitions that play
+  that day, in the order of the widget, and under each name its matches with
+  the time. Days without matches are skipped. Swipe (on the PC the arrows
+  under the title, with "Today" in the middle) to go to the days before and
+  after; "Today" brings the widget back to today
+- **[Change]** **[📱 Mobile · 💻 PC]** **The name of a competition opens
+  it**, on the matchday of that day: matchday by matchday with the old
+  results, the standings, the players, the seasons before (with their final
+  standings) and every match with its events and statistics, as before. The
+  arrow on the left goes back to the days
+- **[Change]** **[📱 Mobile · 💻 PC]** **The season is under the name of
+  the competition**, no longer on its left
+- **[Change]** **[📱 Mobile · 💻 PC]** **In the football standings the
+  goals for (GF) and against (GA)**, before the goal difference. The
+  columns are as wide as their numbers, so the names of the teams keep
+  their room
+- **[Project]** `matchDays`, `todayDay` and `dayRound` (`Sports.kt`); a day
+  is downloaded as a matchday of one day (`SportsUpdates.loadRound`), and
+  until then the matches saved in the widget are shown. `SportsUpdates.open`,
+  `backToDays`, `openedOn`, `shownDay`; `refresh(roundsOnly)` for the days
+  (only the matchdays, twice a day). `DaysView` and `DayPage` in
+  `SidebarSports.kt`, `columnWidths` for the standings.
+  `SPORT_REPORT_VERSION` 4: the saved standings are downloaded again. Tests:
+  `SportsTest.theDaysWithMatches`, `SportsWidgetTest` (the days, then Serie
+  A with its arrows), `DesktopSportsWidgetTest`
 ### ✏️ v0.156.41 — 08/12/2026 · 10:16 — Drawings stay on their line in the PDF
 *(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1484 tests passed)*
 

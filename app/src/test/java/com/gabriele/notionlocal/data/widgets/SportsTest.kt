@@ -169,10 +169,10 @@ class SportsTest {
     fun standingsInOrderWithLogos() {
         val serieA = parseStandings(resource("soccer_ita_1_standings.json"), Sport.SOCCER)
         assertEquals(1, serieA.size)
-        assertEquals(listOf("GP", "W", "D", "L", "GD", "P"), serieA.single().columns)
+        assertEquals(listOf("GP", "W", "D", "L", "GF", "GA", "GD", "P"), serieA.single().columns)
         assertEquals(20, serieA.single().rows.size)
         assertEquals(listOf("Inter Milan", "Lazio", "AS Roma"), serieA.single().rows.take(3).map { it.team })
-        assertEquals(listOf("6", "5", "1", "0", "+10", "16"), serieA.single().rows.first().values)
+        assertEquals(listOf("6", "5", "1", "0", "18", "8", "+10", "16"), serieA.single().rows.first().values)
         assertEquals("https://a.espncdn.com/i/teamlogos/soccer/500/110.png", serieA.single().rows.first().logo)
         // NBA: due conferenze, ognuna dalla prima testa di serie (ESPN le dà in un altro ordine).
         val nba = parseStandings(resource("basketball_nba_standings.json"), Sport.BASKETBALL)
@@ -333,5 +333,23 @@ class SportsTest {
         assertTrue((null as SportReport?).isStale(now))
         // Senza giornate niente giornata di adesso.
         assertEquals(-1, currentRound(emptyList(), LocalDate.of(2026, 10, 17)))
+    }
+
+    /** **I giorni del widget** (08/12/2026): quelli delle giornate, la settimana intera della NFL, e da oggi in poi. */
+    @Test
+    fun theDaysWithMatches() {
+        val soccer = SportRound(from = "2026-12-12", to = "2026-12-14", days = listOf("2026-12-12", "2026-12-14"))
+        val week = SportRound(from = "2026-12-10", to = "2026-12-12", week = 15)
+        assertEquals(
+            listOf("2026-12-12", "2026-12-14", "2026-12-10", "2026-12-11", "2026-12-12").map(LocalDate::parse),
+            matchDays(listOf(soccer, week))
+        )
+        val days = listOf("2026-12-08", "2026-12-10", "2026-12-12").map(LocalDate::parse)
+        assertEquals(0, todayDay(days, LocalDate.of(2026, 12, 8)))
+        // Oggi non si gioca: il prossimo giorno con partite; finita la stagione, l'ultimo.
+        assertEquals(1, todayDay(days, LocalDate.of(2026, 12, 9)))
+        assertEquals(2, todayDay(days, LocalDate.of(2027, 1, 1)))
+        assertEquals(-1, todayDay(emptyList(), LocalDate.of(2026, 12, 8)))
+        assertEquals(listOf("2026-12-09"), dayRound(LocalDate.of(2026, 12, 9)).days)
     }
 }
