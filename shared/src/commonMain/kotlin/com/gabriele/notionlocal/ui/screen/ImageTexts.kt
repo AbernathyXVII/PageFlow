@@ -1,5 +1,6 @@
 package com.gabriele.notionlocal.ui.screen
 
+import com.gabriele.notionlocal.data.entity.IMAGE_CENTER
 import com.gabriele.notionlocal.data.entity.IMAGE_LEFT
 import com.gabriele.notionlocal.data.entity.IMAGE_RIGHT
 import androidx.compose.foundation.layout.Box
@@ -34,6 +35,13 @@ fun imageTextAlign(align: String?): TextAlign = when (align) {
     IMAGE_LEFT -> TextAlign.Start
     IMAGE_RIGHT -> TextAlign.End
     else -> TextAlign.Center
+}
+
+/** Come va il testo di una riga allineata [align] (vedi `BlockEntity.textAlign`); null = a sinistra, come sempre. */
+fun lineTextAlign(align: String?): TextAlign? = when (align) {
+    IMAGE_CENTER -> TextAlign.Center
+    IMAGE_RIGHT -> TextAlign.End
+    else -> null
 }
 
 /**

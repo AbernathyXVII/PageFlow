@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -52,10 +51,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gabriele.notionlocal.data.PageImageStore
+import com.gabriele.notionlocal.data.settings.AppSettings
 import com.gabriele.notionlocal.data.entity.PageEntity
 import com.gabriele.notionlocal.platform.LocalPlatformContext
 import com.gabriele.notionlocal.ui.format.Formats
 import com.gabriele.notionlocal.ui.i18n.NotebookStrings
+import com.gabriele.notionlocal.ui.navigation.SidebarResizeHandle
 import com.gabriele.notionlocal.ui.i18n.Strings
 import com.gabriele.notionlocal.ui.theme.DarkBackground
 import com.gabriele.notionlocal.ui.theme.DarkSurfaceVariant
@@ -64,6 +65,7 @@ import com.gabriele.notionlocal.ui.theme.NotionWhite
 import com.gabriele.notionlocal.viewmodel.NotebookSectionViewModel
 import com.gabriele.notionlocal.viewmodel.NotebooksViewModel
 import com.gabriele.notionlocal.viewmodel.ViewModelFactory
+import kotlin.math.roundToInt
 
 /**
  * **I quaderni come in OneNote, sul PC** (dal 07/12/2026, chiesto dall'utente): accanto alla barra laterale la
@@ -102,10 +104,22 @@ fun NotebookColumnsScreen(
     var chosenPage by rememberSaveable(section) { mutableStateOf<String?>(null) }
     val shownPage = chosenPage?.takeIf { id -> pages.any { it.id == id } } ?: pages.firstOrNull()?.id
     var pageMenuFor by remember { mutableStateOf<PageEntity?>(null) }
+    // Quaderni, sezioni e pagine: larghe quanto le si è lasciate l'ultima volta su questo PC.
+    var widths by remember { mutableStateOf(AppSettings.notebookColumnWidths.map { it.toFloat() }) }
+    val edge: @Composable (Int) -> Unit = { i ->
+        SidebarResizeHandle(
+            onDrag = { delta ->
+                widths = widths.toMutableList().also {
+                    it[i] = (it[i] + delta).coerceIn(AppSettings.NOTEBOOK_COLUMN_MIN_WIDTH.toFloat(), AppSettings.NOTEBOOK_COLUMN_MAX_WIDTH.toFloat())
+                }
+            },
+            onDragStopped = { AppSettings.notebookColumnWidths = widths.map { it.roundToInt() } }
+        )
+    }
 
     Row(Modifier.fillMaxSize().background(DarkBackground)) {
         // 1. I quaderni, con indietro e ☰ in cima come nelle pagine.
-        Column(Modifier.width(NOTEBOOKS_WIDTH).fillMaxHeight()) {
+        Column(Modifier.width(widths[0].dp).fillMaxHeight()) {
             PageCornerBar(onBack = onBack, onOpenSidebar = onOpenSidebar)
             ColumnTitle(NotebookStrings.notebooks)
             LazyColumn(Modifier.weight(1f)) {
@@ -123,9 +137,9 @@ fun NotebookColumnsScreen(
                 item(key = "new") { AddLine(NotebookStrings.newNotebook) { menus.dialog = NotebookDialog.NewNotebook } }
             }
         }
-        VerticalDivider()
+        edge(0)
         // 2. Le sezioni del quaderno scelto, coi gruppi che si aprono e si chiudono.
-        Column(Modifier.width(SECTIONS_WIDTH).fillMaxHeight()) {
+        Column(Modifier.width(widths[1].dp).fillMaxHeight()) {
             Spacer(Modifier.height(PageCornerBarHeight))
             ColumnTitle(NotebookStrings.sections)
             LazyColumn(Modifier.weight(1f)) {
@@ -162,13 +176,13 @@ fun NotebookColumnsScreen(
                 }
             }
         }
-        VerticalDivider()
+        edge(1)
         // 3 e 4. Le pagine della sezione e la pagina aperta, dietro la password della sezione se ce l'ha.
         Box(Modifier.weight(1f).fillMaxHeight()) {
             if (section != null) {
                 LockGate(section, factory.pageRepository, fullScreen = false, lockedTitle = NotebookStrings.lockedSection) {
                     Row(Modifier.fillMaxSize()) {
-                        Column(Modifier.width(PAGES_WIDTH).fillMaxHeight()) {
+                        Column(Modifier.width(widths[2].dp).fillMaxHeight()) {
                             Spacer(Modifier.height(PageCornerBarHeight))
                             ColumnTitle(NotebookStrings.pages)
                             AddPageButton { sectionViewModel.addPage { id -> chosenPage = id } }
@@ -203,7 +217,7 @@ fun NotebookColumnsScreen(
                                 }
                             }
                         }
-                        VerticalDivider()
+                        edge(2)
                         Box(Modifier.weight(1f).fillMaxHeight()) {
                             shownPage?.let { id -> PagePane(id) { page(id) } }
                         }
@@ -245,9 +259,6 @@ private class PaneStoreOwner : ViewModelStoreOwner {
     override val viewModelStore = ViewModelStore()
 }
 
-private val NOTEBOOKS_WIDTH = 220.dp
-private val SECTIONS_WIDTH = 210.dp
-private val PAGES_WIDTH = 230.dp
 private val SECTION_INDENT = 14.dp
 
 @Composable

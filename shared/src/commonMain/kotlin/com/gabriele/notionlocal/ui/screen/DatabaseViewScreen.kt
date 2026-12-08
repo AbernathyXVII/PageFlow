@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DriveFileMove
 import com.gabriele.notionlocal.data.settings.OpenMode
 import com.gabriele.notionlocal.ui.navigation.LocalPageOpener
+import com.gabriele.notionlocal.ui.navigation.LocalShortcuts
 import com.gabriele.notionlocal.platform.emojiTransformation
 import com.gabriele.notionlocal.platform.withEmojiFont
 import com.gabriele.notionlocal.platform.emojiFontFamily
@@ -40,6 +41,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.material.icons.filled.TableRows
 import androidx.compose.material.icons.filled.Height
+import androidx.compose.material.icons.filled.Straighten
 import com.gabriele.notionlocal.data.entity.FIRST_DAY_OF_WEEK
 import androidx.compose.material.icons.filled.BorderTop
 import androidx.compose.material.icons.filled.BorderLeft
@@ -435,6 +437,8 @@ private class ColumnResize {
     /** Sul PC: la lineetta sotto il mouse (blu), e se si sta trascinando col mouse (niente segnalino). */
     var hovered by mutableStateOf<String?>(null)
     var byMouse by mutableStateOf(false)
+    /** La colonna di cui si scrive la larghezza a mano ("Column width", dal 08/12/2026). */
+    var typing by mutableStateOf<String?>(null)
 
     fun start(column: String) {
         key = column
@@ -1382,6 +1386,17 @@ private fun DatabaseViewBody(
     var calculateTarget by remember { mutableStateOf<CalculateTarget?>(null) }
     val calculations = parseViewCalculations(page?.viewCalculations)
     var rowActionsFor by remember { mutableStateOf<DatabaseRowEntity?>(null) }
+    // "Row height" di una riga (dal 08/12/2026): quella di cui si scrive l'altezza.
+    var rowHeightFor by remember { mutableStateOf<DatabaseRowEntity?>(null) }
+    // **Ctrl+Z e Ctrl+Y sulle misure** (dal 08/12/2026, chiesto dall'utente): dopo un cambio di larghezza o
+    // d'altezza i due tasti della finestra sono di questa tabella (vedi `Shortcuts.cellSizesUndo`).
+    val shortcuts = LocalShortcuts.current
+    val sizesKeys: (Boolean) -> Boolean = remember(viewModel) { { undo -> viewModel.undoCellSizes(undo) } }
+    DisposableEffect(shortcuts, sizesKeys) { onDispose { if (shortcuts.cellSizesUndo === sizesKeys) shortcuts.cellSizesUndo = null } }
+    val sized: (() -> Unit) -> Unit = { change ->
+        change()
+        shortcuts.cellSizesUndo = sizesKeys
+    }
     // **L'evento che si sta scrivendo** (dal 30/09/2026, il time-blocking):
     // dalla finestra rapida (un quadratino del giorno) o da "More options" /
     // "Edit event" (`eventFullEditor`).
@@ -2100,11 +2115,12 @@ private fun DatabaseViewBody(
                     onSetAllChecked = { column, checked -> viewModel.setAllChecked(column, checked) },
                     columnWidths = parseColumnWidths(page?.columnWidths),
                     fitColumns = parseFitColumns(page?.fitColumns),
-                    onSetColumnWidth = { key, width -> viewModel.setColumnWidth(key, width) },
-                    onSetFitToContent = { key, fit -> viewModel.setFitToContent(key, fit) },
+                    onSetColumnWidth = { key, width -> sized { viewModel.setColumnWidth(key, width) } },
+                    onTypeColumnWidth = { key, width -> sized { viewModel.setColumnWidth(key, width, exact = true) } },
+                    onSetFitToContent = { key, fit -> sized { viewModel.setFitToContent(key, fit) } },
                     rowHeight = page?.rowHeight,
                     rowHeights = parseColumnWidths(page?.rowHeights),
-                    onSetRowHeight = if (viewLocked) null else { rowId, height -> viewModel.setRowHeight(rowId, height) },
+                    onSetRowHeight = if (viewLocked) null else { rowId, height -> sized { viewModel.setRowHeight(rowId, height) } },
                     onToggleSubRows = { row -> viewModel.setSubRowsCollapsed(row, !row.subRowsCollapsed) },
                     calculationSubRows = parseCalculationSubRows(page?.viewCalculations),
                     cellOverflow = CellOverflow.of(page?.cellOverflow ?: 0),
@@ -2380,7 +2396,7 @@ private fun DatabaseViewBody(
             onReorderShown = if (viewLocked) null else { shown -> viewModel.reorderShownColumns(shown) },
             filters = viewModel.activeFilters(),
             rowHeight = page?.rowHeight,
-            onSetCellSizes = if (viewLocked) null else { width, height, whole -> viewModel.setCellSizes(width, height, whole) },
+            onSetCellSizes = if (viewLocked) null else { width, height, whole -> sized { viewModel.setCellSizes(width, height, whole) } },
             onOpenFilter = {
                 showSettings = false
                 showFilter = true
@@ -2568,6 +2584,14 @@ private fun DatabaseViewBody(
                 row = live,
                 move = move,
                 onCreateSubRow = onCreateSubRow,
+                onRowHeight = if (move != null && !viewLocked) {
+                    {
+                        rowActionsFor = null
+                        rowHeightFor = live
+                    }
+                } else {
+                    null
+                },
                 // **"Edit event"** (dal 30/09/2026): nel calendario, l'evento
                 // intero — ore, ripetizione, colore — nella finestra di "More options".
                 onEditEvent = if (page?.databaseLayout == DatabaseLayout.CALENDAR && !contentLocked) {
@@ -2663,6 +2687,14 @@ private fun DatabaseViewBody(
                 onMoreOptions = { eventFullEditor = true },
                 onDismiss = { eventDraft = null }
             )
+        }
+    }
+
+    rowHeightFor?.let { row ->
+        val current = parseColumnWidths(page?.rowHeights)[row.id] ?: page?.rowHeight ?: ROW_HEIGHT.value.roundToInt()
+        CellSizeDialog(DbStrings.rowHeight, current, onDismiss = { rowHeightFor = null }) { height ->
+            rowHeightFor = null
+            sized { viewModel.setRowHeight(row.id, height) }
         }
     }
 
@@ -2857,6 +2889,8 @@ private fun TableLayout(
     rowHeights: Map<String, Int> = emptyMap(),
     /** Il bordo in basso di una riga trascinato col mouse; null: le righe non si cambiano a mano. */
     onSetRowHeight: ((String, Int) -> Unit)? = null,
+    /** La larghezza di una colonna scritta a mano in "Column width" (dal 08/12/2026): resta quella scritta. */
+    onTypeColumnWidth: (String, Int) -> Unit = { _, _ -> },
     /** La freccia sul nome di una riga con sotto-righe: le apre o le chiude. */
     onToggleSubRows: (DatabaseRowEntity) -> Unit = {},
     /** I calcoli che contano anche le sotto-righe ("Include sub rows"). */
@@ -2944,6 +2978,12 @@ private fun TableLayout(
     val rowDrag = remember { RowHeightDrag { id, height -> latestSetRowHeight.value?.invoke(id, height) } }
     val rowSizes = remember(rowHeight, rowHeights, onSetRowHeight != null) {
         RowSizes(rowHeight?.dp, rowHeights, rowDrag.takeIf { isPc && onSetRowHeight != null })
+    }
+    resize.typing?.let { key ->
+        CellSizeDialog(DbStrings.columnWidth, widths.of(key).value.roundToInt(), onDismiss = { resize.typing = null }) { width ->
+            resize.typing = null
+            onTypeColumnWidth(key, width)
+        }
     }
     CompositionLocalProvider(
         LocalRowSizes provides rowSizes,
@@ -7900,6 +7940,7 @@ private fun NameHeaderCell(
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
+    val resize = LocalColumnResize.current
     val label = nameColumnLabel()
     val custom = LocalNameColumnTitle.current
     val icons = LocalPropertyIcons.current
@@ -7997,7 +8038,7 @@ private fun NameHeaderCell(
                     }
                 )
             )
-            PropertyMenuGroup(columnWidthRows(canResize, fit, onResize = pick(onResize), onFitChange = { menuOpen = false; onFitChange(it) }))
+            PropertyMenuGroup(columnWidthRows(canResize, fit, onResize = pick(onResize), onFitChange = { menuOpen = false; onFitChange(it) }, onWidth = pick { resize?.typing = NAME_COLUMN_KEY }))
             // **"Hide"**, come le altre (dal 13/11/2026): torna da "Property visibility". E "Spoiler" (dal
             // 24/11/2026): la colonna coperta per intero, le celle si scoprono una a una (vedi `CellSpoiler.kt`).
             val spoilers = LocalCellSpoilers.current
@@ -8033,6 +8074,37 @@ private fun ColumnSpoilerRow(covered: Boolean, onClick: () -> Unit) {
         } else {
             null
         }
+    )
+}
+
+/**
+ * **La larghezza di una colonna o l'altezza di una riga scritta a mano** (dal 08/12/2026, chiesto
+ * dall'utente come in "Column width & row height"): la misura di adesso in dp, già scelta per riscriverla.
+ */
+@Composable
+private fun CellSizeDialog(title: String, current: Int, onDismiss: () -> Unit, onSave: (Int) -> Unit) {
+    var text by remember { mutableStateOf(TextFieldValue(current.toString(), TextRange(0, current.toString().length))) }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    val value = text.text.toIntOrNull()?.takeIf { it > 0 }
+    val save = { value?.let(onSave) ?: Unit }
+    FitAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            AutoCaps {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it.copy(text = it.text.filter(Char::isDigit).take(4)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { save() }),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus)
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { save() }, enabled = value != null) { Text(EditorStrings.save) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(Strings.cancel) } }
     )
 }
 
@@ -8075,9 +8147,12 @@ private fun columnWidthRows(
     canResize: Boolean,
     fit: Boolean,
     onResize: () -> Unit,
-    onFitChange: (Boolean) -> Unit
+    onFitChange: (Boolean) -> Unit,
+    /** **"Column width"** (dal 08/12/2026, chiesto dall'utente): la larghezza scritta a mano, in dp. */
+    onWidth: () -> Unit
 ): List<@Composable () -> Unit> = listOf(
     { OptionRow(icon = Icons.Filled.SettingsEthernet, label = DbStrings.resizeColumn, enabled = canResize, onClick = onResize) },
+    { OptionRow(icon = Icons.Filled.Straighten, label = DbStrings.columnWidth, enabled = canResize, onClick = onWidth) },
     {
         OptionRow(
             icon = Icons.Filled.FitScreen,
@@ -8139,6 +8214,7 @@ private fun PropertyHeaderCell(
 ) {
     var menuOpen by remember(column.id) { mutableStateOf(false) }
     var confirmDelete by remember(column.id) { mutableStateOf(false) }
+    val resize = LocalColumnResize.current
     val dataLocked = LocalDatabaseLocked.current
     val icons = LocalPropertyIcons.current
     val actions = LocalPropertyMenuActions.current
@@ -8362,7 +8438,7 @@ private fun PropertyHeaderCell(
                     }
                 }
             )
-            PropertyMenuGroup(columnWidthRows(canResize, fit, onResize = pick(onResize), onFitChange = { menuOpen = false; onFitChange(it) }))
+            PropertyMenuGroup(columnWidthRows(canResize, fit, onResize = pick(onResize), onFitChange = { menuOpen = false; onFitChange(it) }, onWidth = pick { resize?.typing = column.id }))
             val spoilers = LocalCellSpoilers.current
             PropertyMenuGroup(
                 listOfNotNull(
@@ -11091,6 +11167,8 @@ private fun RowActionsSheet(
     move: RowMoveActions? = null,
     /** "Create sub row": solo dalla tabella, dove le sotto-righe si vedono. */
     onCreateSubRow: (() -> Unit)? = null,
+    /** **"Row height"** (dal 08/12/2026, chiesto dall'utente): l'altezza della riga scritta a mano; solo dalla tabella. */
+    onRowHeight: (() -> Unit)? = null,
     /** "Edit event": solo nel calendario (dal 30/09/2026, il time-blocking). */
     onEditEvent: (() -> Unit)? = null,
     columns: List<DatabaseColumnEntity>,
@@ -11189,7 +11267,7 @@ private fun RowActionsSheet(
                     )
                     Spacer(modifier = Modifier.size(16.dp))
                     if (move != null) {
-                        RowMoveGroup(move, onCreateSubRow)
+                        RowMoveGroup(move, onCreateSubRow, onRowHeight)
                         Spacer(modifier = Modifier.size(12.dp))
                     }
                     SheetGroup {
@@ -11218,7 +11296,7 @@ private fun RowActionsSheet(
                     )
                 } else {
                     if (move != null) {
-                        RowMoveGroup(move, onCreateSubRow)
+                        RowMoveGroup(move, onCreateSubRow, onRowHeight)
                         Spacer(modifier = Modifier.size(12.dp))
                     }
                     SheetGroup {
@@ -11296,8 +11374,12 @@ private fun RowActionsSheet(
 
 /** "Move up" e "Move down", in cima alle azioni della riga; la finestra resta aperta per spostarla ancora. */
 @Composable
-private fun RowMoveGroup(move: RowMoveActions, onCreateSubRow: (() -> Unit)? = null) {
+private fun RowMoveGroup(move: RowMoveActions, onCreateSubRow: (() -> Unit)? = null, onRowHeight: (() -> Unit)? = null) {
     SheetGroup {
+        if (onRowHeight != null) {
+            SheetAction(Icons.Filled.Height, DbStrings.rowHeight) { onRowHeight() }
+            HorizontalDivider()
+        }
         // **"Create sub row"** (dal 29/09/2026): una riga nuova sotto questa.
         if (onCreateSubRow != null) {
             SheetAction(Icons.Filled.SubdirectoryArrowRight, DbStrings.createSubRow) { onCreateSubRow() }

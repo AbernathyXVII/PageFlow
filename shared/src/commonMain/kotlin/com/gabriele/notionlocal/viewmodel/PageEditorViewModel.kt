@@ -24,6 +24,8 @@ import com.gabriele.notionlocal.data.entity.PageLine
 import com.gabriele.notionlocal.data.entity.NewBlock
 import com.gabriele.notionlocal.data.entity.moveTargetsFor
 import com.gabriele.notionlocal.data.entity.LIST_INDENT_TYPES
+import com.gabriele.notionlocal.data.entity.ALIGNABLE_TYPES
+import com.gabriele.notionlocal.data.entity.IMAGE_LEFT
 import com.gabriele.notionlocal.data.entity.MEDIA_TYPES
 import com.gabriele.notionlocal.data.entity.MULTILINE_TYPES
 import com.gabriele.notionlocal.data.entity.attrsForNewLine
@@ -3345,6 +3347,19 @@ class PageEditorViewModel(
     /** **"Flag (for Table of contents)"** dal menu dei sei puntini (dal 18/11/2026): il blocco entra nell'indice. Si può annullare. */
     fun setTocFlag(block: BlockEntity, flagged: Boolean) {
         updateBlockAttrs(block.id) { it.copy(tocFlag = flagged) }
+    }
+
+    /**
+     * **Le righe a sinistra, al centro o a destra** (dal 08/12/2026, chiesto dall'utente): [align] è
+     * [IMAGE_LEFT], [IMAGE_CENTER] o [IMAGE_RIGHT], per tutte le righe di testo fra [blocks]; un Annulla le
+     * rimette tutte.
+     */
+    fun setTextAlign(blocks: List<BlockEntity>, align: String) {
+        val ids = blocks.filter { it.type in ALIGNABLE_TYPES }.map { it.id }
+        if (ids.isEmpty()) return
+        snapshotForStructuralChange()
+        val value = align.takeIf { it != IMAGE_LEFT }
+        viewModelScope.launch { ids.forEach { id -> repository.updateBlockAttrs(id) { it.copy(align = value) } } }
     }
 
     /**

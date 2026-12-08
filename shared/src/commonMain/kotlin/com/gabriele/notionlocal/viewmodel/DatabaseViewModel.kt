@@ -29,6 +29,10 @@ import com.gabriele.notionlocal.data.entity.minColumnWidth
 import com.gabriele.notionlocal.data.entity.CellOverflow
 import com.gabriele.notionlocal.data.entity.defaultColumnWidth
 import com.gabriele.notionlocal.data.entity.snapColumnWidth
+import com.gabriele.notionlocal.data.entity.CellSizes
+import com.gabriele.notionlocal.data.entity.cellSizes
+import com.gabriele.notionlocal.data.entity.withSizes
+import com.gabriele.notionlocal.data.entity.clampColumnWidth
 import com.gabriele.notionlocal.data.entity.encodeColumnWidths
 import com.gabriele.notionlocal.data.entity.encodeFitColumns
 import com.gabriele.notionlocal.data.entity.parseColumnWidths
@@ -2409,20 +2413,22 @@ class DatabaseViewModel(
      * segnalino: vale per questa vista. Allargarla o stringerla a mano
      * spegne "Fit to content" su quella colonna — si è scelta una misura.
      */
-    fun setColumnWidth(key: String, widthDp: Int) {
+    fun setColumnWidth(key: String, widthDp: Int, exact: Boolean = false) {
         val current = _page.value ?: return
         // Tornata alla larghezza di sempre, non c'è niente da ricordare. Con
         // "Widen the column" invece sì (dal 20/10/2026): dimenticata, la
         // colonna tornerebbe larga quanto il suo contenuto.
         val type = rawColumn(key)?.type
         val default = defaultColumnWidth(key, type)
-        val width = snapColumnWidth(key, widthDp, default, minColumnWidth(key, type))
+        // Scritta a mano (dal 08/12/2026) resta quella scritta; trascinata si aggancia a quella di sempre.
+        val width = if (exact) clampColumnWidth(widthDp, minColumnWidth(key, type)) else snapColumnWidth(key, widthDp, default, minColumnWidth(key, type))
         val widen = CellOverflow.of(current.cellOverflow) == CellOverflow.WIDEN
         val widths = parseColumnWidths(current.columnWidths).let {
             if (width == default && !widen) it - key else it + (key to width)
         }
         val fit = parseFitColumns(current.fitColumns) - key
         val updated = current.copy(columnWidths = encodeColumnWidths(widths), fitColumns = encodeFitColumns(fit))
+        rememberSizes(listOf(current.cellSizes), listOf(updated.cellSizes))
         _page.value = updated
         viewModelScope.launch { pageRepository.updatePage(updated) }
     }
@@ -2435,6 +2441,7 @@ class DatabaseViewModel(
         val current = _page.value ?: return
         val heights = parseColumnWidths(current.rowHeights) + (rowId to clampRowHeight(heightDp))
         val updated = current.copy(rowHeights = encodeColumnWidths(heights))
+        rememberSizes(listOf(current.cellSizes), listOf(updated.cellSizes))
         _page.value = updated
         viewModelScope.launch { pageRepository.updatePage(updated) }
     }
@@ -2442,7 +2449,36 @@ class DatabaseViewModel(
     /** Larghezza delle colonne e altezza delle righe di questa vista o di tutte le Table del database (vedi `PageRepository.setCellSizes`). */
     fun setCellSizes(columnWidth: Int?, rowHeight: Int?, wholeDatabase: Boolean) {
         val viewId = _page.value?.id ?: return
-        viewModelScope.launch { pageRepository.setCellSizes(viewId, wholeDatabase, columnWidth, rowHeight) }
+        viewModelScope.launch {
+            val (before, after) = pageRepository.setCellSizes(viewId, wholeDatabase, columnWidth, rowHeight)
+            if (before.isNotEmpty()) rememberSizes(before, after)
+        }
+    }
+
+    /** Un cambio di misura: le viste toccate com'erano e come sono diventate. */
+    private class SizesChange(val before: List<CellSizes>, val after: List<CellSizes>)
+
+    private val sizesUndo = ArrayDeque<SizesChange>()
+    private val sizesRedo = ArrayDeque<SizesChange>()
+
+    private fun rememberSizes(before: List<CellSizes>, after: List<CellSizes>) {
+        if (before == after) return
+        sizesUndo.addLast(SizesChange(before, after))
+        if (sizesUndo.size > 100) sizesUndo.removeFirst()
+        sizesRedo.clear()
+    }
+
+    /**
+     * **Ctrl+Z e Ctrl+Y su larghezze e altezze** (dal 08/12/2026, chiesto dall'utente): l'ultimo cambio di
+     * misura tolto ([undo]) o rimesso. Falso se non ce n'è: allora i tasti tornano alla pagina.
+     */
+    fun undoCellSizes(undo: Boolean): Boolean {
+        val change = (if (undo) sizesUndo else sizesRedo).removeLastOrNull() ?: return false
+        (if (undo) sizesRedo else sizesUndo).addLast(change)
+        val sizes = if (undo) change.before else change.after
+        _page.value?.let { current -> sizes.find { it.viewId == current.id }?.let { _page.value = current.withSizes(it) } }
+        viewModelScope.launch { pageRepository.restoreCellSizes(sizes) }
+        return true
     }
 
     /**
@@ -2453,6 +2489,7 @@ class DatabaseViewModel(
         val current = _page.value ?: return
         val keys = parseFitColumns(current.fitColumns).let { if (fit) it + key else it - key }
         val updated = current.copy(fitColumns = encodeFitColumns(keys))
+        rememberSizes(listOf(current.cellSizes), listOf(updated.cellSizes))
         _page.value = updated
         viewModelScope.launch { pageRepository.updatePage(updated) }
     }

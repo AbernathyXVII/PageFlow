@@ -807,9 +807,9 @@ private fun SidebarPinButton(pinned: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Il bordo destro della barra fissata: trascinato, la allarga o la stringe ([onDrag] in dp). */
+/** Il bordo destro della barra fissata (e delle colonne dei quaderni): trascinato, la allarga o la stringe ([onDrag] in dp). */
 @Composable
-private fun SidebarResizeHandle(onDrag: (Float) -> Unit, onDragStopped: () -> Unit) {
+internal fun SidebarResizeHandle(onDrag: (Float) -> Unit, onDragStopped: () -> Unit) {
     val density = LocalDensity.current
     val drag by rememberUpdatedState(onDrag)
     Box(

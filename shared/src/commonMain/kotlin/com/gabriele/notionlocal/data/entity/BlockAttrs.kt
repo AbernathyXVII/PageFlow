@@ -131,6 +131,7 @@ data class BlockAttrs(
     /**
      * **L'immagine a sinistra, al centro o a destra** (dal 18/11/2026, chiesto dall'utente, come su
      * Notion): "LEFT", "CENTER" o "RIGHT"; null = com'era (al centro, o dove l'ha messa "Full resize").
+     * Dal 08/12/2026 anche il testo dei tipi in [ALIGNABLE_TYPES] (vedi `BlockEntity.textAlign`).
      */
     val align: String? = null,
     /** La didascalia sotto l'immagine, che ne segue l'allineamento; null = nessuna. */
@@ -230,10 +231,25 @@ fun BlockEntity.attrsForNewLine(): String {
         spacing = paragraph?.spacing,
         markerGap = paragraph?.markerGap,
         // La voce dopo ha lo stesso segno scelto (vedi `BlockAttrs.listMarker`).
-        listMarker = listMarker
+        listMarker = listMarker,
+        // E lo stesso allineamento, come su Word.
+        align = textAlign
     )
     return if (kept == BlockAttrs()) "{}" else BlockAttrs.encode(kept)
 }
+
+/**
+ * **Le righe di testo a sinistra, al centro o a destra** (dal 08/12/2026, chiesto dall'utente: "l'Allign a destra,
+ * centro e sinistra anche dei blocchi"): i tipi il cui testo segue `BlockAttrs.align`.
+ */
+val ALIGNABLE_TYPES = setOf(
+    BlockType.PARAGRAPH, BlockType.BULLET_LIST_ITEM, BlockType.NUMBERED_LIST_ITEM, BlockType.CHECKBOX,
+    BlockType.TOGGLE, BlockType.CALLOUT, BlockType.QUOTE
+)
+
+/** Dove sta il testo di questa riga, [IMAGE_CENTER] o [IMAGE_RIGHT]; null = a sinistra. Il JSON si apre solo se c'è. */
+val BlockEntity.textAlign: String?
+    get() = if (type in ALIGNABLE_TYPES && attrsJson.contains("\"align\"")) attrs.align?.takeIf { it != IMAGE_LEFT } else null
 
 /** Il segno scelto di una voce di elenco (`BlockAttrs.listMarker`); il JSON si apre solo se c'è. */
 val BlockEntity.listMarker: Int?
