@@ -28,9 +28,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.gabriele.notionlocal.data.AppDatabase
+import com.gabriele.notionlocal.data.PageImageStore
 import com.gabriele.notionlocal.data.entity.BlockEntity
 import com.gabriele.notionlocal.data.entity.BlockType
 import com.gabriele.notionlocal.data.entity.PageEntity
+import com.gabriele.notionlocal.data.entity.heldListType
 import com.gabriele.notionlocal.data.entity.listMarker
 import com.gabriele.notionlocal.data.repository.PageRepository
 import com.gabriele.notionlocal.data.settings.AppSettings
@@ -216,16 +218,83 @@ class DesktopListMarkersTest {
         }
     }
 
+    /** Sotto "Uno" una riga scritta con Maiusc+Invio ("h"): Uno, h, Due, Testo, Toggle. */
+    private fun withHeldLine() = runBlocking {
+        val repo = PageRepository(db)
+        val held = BlockEntity(id = "h", pageId = "m", type = BlockType.PARAGRAPH, textJson = """[{"text":"a capo"}]""", attrsJson = """{"listIndent":"NUMBERED_LIST_ITEM"}""")
+        listOf("n1", "h", "n2", "p", "t").forEachIndexed { i, id ->
+            repo.saveBlock((if (id == "h") held else blocks().single { it.id == id }).copy(orderIndex = i))
+        }
+    }
+
+    private fun order() = top().map { it.id }
+
+    // 08/12/2026, regola dell'utente: le righe di Maiusc+Invio sono della voce, e Tab e le frecce le portano con lei.
+    @Test
+    fun tabAndArrowsCarryTheShiftEnterLines() {
+        withHeldLine()
+        val page = page()
+        try {
+            frames(page.scene, 40)
+            fun indents() = top().associate { it.id to it.indentLevel }
+            onWindowThread { page.viewModel.indentBlock(top()[0]) }
+            waitFor("Tab: ${indents()}") { indents()["n1"] == 1 && indents()["h"] == 1 }
+            assertEquals(0, indents()["n2"])
+            onWindowThread { page.viewModel.outdentBlock(top()[0]) }
+            waitFor("Maiusc+Tab: ${indents()}") { indents()["n1"] == 0 && indents()["h"] == 0 }
+            // Voce e riga scelte insieme: un passo solo, non due per la riga.
+            onWindowThread { page.viewModel.indentBlocks(listOf("n1", "h"), inward = true) }
+            waitFor("Tab su tutte e due: ${indents()}") { indents()["n1"] == 1 && indents()["h"] == 1 }
+            frames(page.scene, 10)
+            assertEquals(1, indents()["h"])
+            onWindowThread { page.viewModel.indentBlocks(listOf("n1", "h"), inward = false) }
+            waitFor("indietro: ${indents()}") { indents()["n1"] == 0 && indents()["h"] == 0 }
+
+            onWindowThread { page.viewModel.moveBlockDown(top()[0]) }
+            waitFor("giù: ${order()}") { order() == listOf("n2", "n1", "h", "p", "t") }
+            onWindowThread { page.viewModel.moveBlockUp(top()[1]) }
+            waitFor("su: ${order()}") { order() == listOf("n1", "h", "n2", "p", "t") }
+            // Due scavalca la voce intera, non solo la sua riga a capo.
+            onWindowThread { page.viewModel.moveBlockUp(top()[2]) }
+            waitFor("Due su: ${order()}") { order() == listOf("n2", "n1", "h", "p", "t") }
+        } finally {
+            onWindowThread { page.scene.close() }
+        }
+    }
+
+    @Test
+    fun dragDeleteDuplicateAndColorCarryTheShiftEnterLines() {
+        withHeldLine()
+        val page = page()
+        try {
+            frames(page.scene, 40)
+            onWindowThread { page.viewModel.moveBlockNextTo(top()[0], "p", after = true) }
+            waitFor("trascinata sotto Testo: ${order()}") { order() == listOf("n2", "p", "n1", "h", "t") }
+            // Lasciata sulla sua riga a capo resta dov'è.
+            onWindowThread { page.viewModel.moveBlockNextTo(top()[2], "h", after = true) }
+            frames(page.scene, 10)
+            assertEquals(listOf("n2", "p", "n1", "h", "t"), order())
+
+            onWindowThread { page.viewModel.colorBlocks(listOf("n1"), background = false, hex = "#E03E3E") }
+            waitFor("colore") { top().filter { it.id in setOf("n1", "h") }.all { "#E03E3E" in it.textJson } }
+
+            onWindowThread { page.viewModel.duplicateBlock("n1", PageImageStore(context)) }
+            waitFor("copia: ${top().map { text(it) }}") { top().size == 7 }
+            assertEquals(listOf("Due", "Testo", "Uno", "a capo", "Uno", "a capo", "Toggle"), top().map { text(it) })
+            assertEquals("la copia della riga tiene il posto", BlockType.NUMBERED_LIST_ITEM, top()[5].heldListType)
+
+            onWindowThread { page.viewModel.deleteBlock(top().single { it.id == "n1" }) }
+            waitFor("eliminata: ${order()}") { "n1" !in order() && "h" !in order() }
+            assertEquals(listOf("Due", "Testo", "Uno", "a capo", "Toggle"), top().map { text(it) })
+        } finally {
+            onWindowThread { page.scene.close() }
+        }
+    }
+
     // 08/12/2026, trovato dall'utente: con righe di Maiusc+Invio sotto "1." il segno scelto restava solo al primo numero.
     @Test
     fun linesFromShiftEnterDoNotStopTheChosenSymbol() {
-        runBlocking {
-            val repo = PageRepository(db)
-            val held = BlockEntity(id = "h", pageId = "m", type = BlockType.PARAGRAPH, textJson = """[{"text":"a capo"}]""", attrsJson = """{"listIndent":"NUMBERED_LIST_ITEM"}""")
-            listOf("n1", "h", "n2", "p", "t").forEachIndexed { i, id ->
-                repo.saveBlock((if (id == "h") held else blocks().single { it.id == id }).copy(orderIndex = i))
-            }
-        }
+        withHeldLine()
         val page = page()
         try {
             frames(page.scene, 40)

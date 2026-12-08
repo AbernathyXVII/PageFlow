@@ -2667,6 +2667,18 @@ class PageEditorViewModel(
         viewModelScope.launch { list.forEach { b -> repository.updateBlockAttrs(b.id) { it.copy(listMarker = chosen) } } }
     }
 
+    /**
+     * **Le righe a capo di una voce** (08/12/2026, regola dell'utente: «tutto quello scritto sotto la
+     * prima riga di un blocco con shift enter appartiene a quello stesso ed unico blocco»): le righe di
+     * Maiusc+Invio (`heldListType`) subito sotto la voce [blockId], allo stesso rientro. Spostata,
+     * rientrata, eliminata, duplicata o colorata, la voce le porta con sé; vuoto se non è una voce.
+     */
+    private fun heldLinesOf(blockId: String): List<BlockEntity> {
+        val block = _blocks.value.find { it.id == blockId }?.takeIf { it.type in LIST_INDENT_TYPES } ?: return emptyList()
+        val siblings = _blocks.value.filter { it.parentBlockId == block.parentBlockId }.sortedBy { it.orderIndex }
+        return siblings.drop(siblings.indexOf(block) + 1).takeWhile { it.heldListType != null && it.indentLevel == block.indentLevel }
+    }
+
     /** Da numero a pallino, testo compreso. */
     fun changeToBullet(blockId: String) {
         if (_blocks.value.none { it.id == blockId }) return
@@ -3150,9 +3162,11 @@ class PageEditorViewModel(
      */
     fun indentBlock(block: BlockEntity) {
         if (isFlowingTextType(block.type)) {
+            val lines = heldLinesOf(block.id)
             snapshotForStructuralChange()
             viewModelScope.launch {
                 repository.saveBlock(block.copy(indentLevel = (block.indentLevel + 1).coerceAtMost(MAX_INDENT_LEVEL)))
+                lines.forEach { repository.setIndentLevel(it.id, (it.indentLevel + 1).coerceAtMost(MAX_INDENT_LEVEL)) }
             }
             return
         }
@@ -3184,9 +3198,11 @@ class PageEditorViewModel(
     fun outdentBlock(block: BlockEntity) {
         if (isFlowingTextType(block.type)) {
             if (block.indentLevel <= 0) return
+            val lines = heldLinesOf(block.id)
             snapshotForStructuralChange()
             viewModelScope.launch {
                 repository.saveBlock(block.copy(indentLevel = block.indentLevel - 1))
+                lines.forEach { repository.setIndentLevel(it.id, (it.indentLevel - 1).coerceAtLeast(0)) }
             }
             return
         }
@@ -3245,14 +3261,30 @@ class PageEditorViewModel(
      *   nuovo ordine, se no lo prenderebbe il campo di prima.
      */
     private fun moveBlock(block: BlockEntity, up: Boolean) {
-        val siblings = _blocks.value.filter { it.parentBlockId == block.parentBlockId }
+        val siblings = _blocks.value.filter { it.parentBlockId == block.parentBlockId }.sortedBy { it.orderIndex }
         val position = siblings.indexOfFirst { it.id == block.id }
-        if (position < 0 || (up && position == 0) || (!up && position == siblings.lastIndex)) return
+        val lines = heldLinesOf(block.id)
+        val beyond = if (up) position - 1 else position + lines.size + 1
+        if (position < 0 || beyond !in siblings.indices) return
+        // La voce scavalcata con le sue righe a capo (`heldLinesOf`): le righe da sole salendo, se sopra non hanno la voce.
+        val passed = if (up) {
+            var start = beyond
+            while (siblings[start].heldListType != null && start > 0 && siblings[start - 1].indentLevel == siblings[start].indentLevel &&
+                (siblings[start - 1].heldListType != null || siblings[start - 1].type in LIST_INDENT_TYPES)) start--
+            if (siblings[start].type in LIST_INDENT_TYPES) siblings.subList(start, beyond + 1) else listOf(siblings[beyond])
+        } else {
+            listOf(siblings[beyond]) + heldLinesOf(siblings[beyond].id)
+        }
         val caret = caretInLine(block.id)
 
         snapshotForStructuralChange()
         viewModelScope.launch {
-            val passedId = structuralEdits.withLock { repository.moveBlock(block.id, up) } ?: return@launch
+            val passedId = structuralEdits.withLock {
+                if (lines.isEmpty() && passed.size == 1) return@withLock repository.moveBlock(block.id, up)
+                val moved = repository.moveBlockNextTo(block.id, if (up) passed.first().id else passed.last().id, after = !up)
+                if (moved) lines.fold(block.id) { previous, line -> repository.moveBlockNextTo(line.id, previous, after = true); line.id }
+                passed.first().id.takeIf { moved }
+            } ?: return@launch
             _externalChangeTick.value += 1
             withTimeoutOrNull(FOCUS_HANDOFF_TIMEOUT_MS) {
                 _blocks.first { shown ->
@@ -3424,19 +3456,19 @@ class PageEditorViewModel(
      * `afterId`, o in cima alla pagina con null (vedi
      * `PageRepository.moveBlockAfter`). Si può annullare; arrivato, si illumina.
      */
-    fun moveBlockAfter(block: BlockEntity, afterId: String?) = moveBlockBy(block) { repository.moveBlockAfter(block.id, afterId) }
+    fun moveBlockAfter(block: BlockEntity, afterId: String?) = moveBlockBy(block, afterId) { repository.moveBlockAfter(block.id, afterId) }
 
     /** Trascinato coi sei puntini (dal 12/11/2026): subito prima o dopo [targetId], anche dentro una colonna (vedi `PageRepository.moveBlockNextTo`). */
     fun moveBlockNextTo(block: BlockEntity, targetId: String, after: Boolean) =
-        moveBlockBy(block) { repository.moveBlockNextTo(block.id, targetId, after) }
+        moveBlockBy(block, targetId) { repository.moveBlockNextTo(block.id, targetId, after) }
 
     /** Trascinato coi sei puntini sul titolo di un toggle: dentro, per primo (vedi `PageRepository.moveBlockInto`). */
     fun moveBlockInto(block: BlockEntity, toggleId: String) =
-        moveBlockBy(block) { repository.moveBlockInto(block.id, toggleId) }
+        moveBlockBy(block, toggleId) { repository.moveBlockInto(block.id, toggleId) }
 
     /** Trascinato coi sei puntini sul bordo di [targetId]: le colonne (vedi `PageRepository.moveBlockBeside`). */
     fun moveBlockBeside(block: BlockEntity, targetId: String, right: Boolean) =
-        moveBlockBy(block) { repository.moveBlockBeside(block.id, targetId, right) }
+        moveBlockBy(block, targetId) { repository.moveBlockBeside(block.id, targetId, right) }
 
     /**
      * **I file trascinati da fuori** (dal 13/11/2026): vedi
@@ -3464,11 +3496,20 @@ class PageEditorViewModel(
         viewModelScope.launch { weights.forEach { (id, part) -> repository.updateBlockAttrs(id) { it.copy(width = part) } } }
     }
 
-    /** Uno spostamento ([move]) che si può annullare: arrivato, il blocco si illumina. */
-    private fun moveBlockBy(block: BlockEntity, move: suspend () -> Boolean) {
+    /**
+     * Uno spostamento ([move]) che si può annullare: arrivato, il blocco si illumina. Una voce porta con
+     * sé le sue righe a capo (`heldLinesOf`), subito dopo di lei; lasciata su una di loro ([targetId]) resta dov'è.
+     */
+    private fun moveBlockBy(block: BlockEntity, targetId: String?, move: suspend () -> Boolean) {
+        val lines = heldLinesOf(block.id)
+        if (lines.any { it.id == targetId }) return
         snapshotForStructuralChange()
         viewModelScope.launch {
-            val moved = structuralEdits.withLock { move() }
+            val moved = structuralEdits.withLock {
+                move().also { ok ->
+                    if (ok) lines.fold(block.id) { previous, line -> repository.moveBlockNextTo(line.id, previous, after = true); line.id }
+                }
+            }
             if (!moved) return@launch
             _externalChangeTick.value += 1
             withTimeoutOrNull(FOCUS_HANDOFF_TIMEOUT_MS) {
@@ -3502,11 +3543,13 @@ class PageEditorViewModel(
     }
 
     fun deleteBlock(block: BlockEntity) {
+        val lines = heldLinesOf(block.id)
         snapshotForStructuralChange()
         viewModelScope.launch {
             // In coda alle scritture di prima; poi il campo di testo da cui la riga
             // se ne va prende le righe nuove anche con una scrittura sua in viaggio.
-            structuralEdits.withLock { repository.deleteBlock(block) }
+            // Una voce se ne va con le sue righe a capo (`heldLinesOf`).
+            structuralEdits.withLock { (listOf(block) + lines).forEach { repository.deleteBlock(it) } }
             _externalChangeTick.value += 1
         }
     }
@@ -3920,7 +3963,8 @@ class PageEditorViewModel(
 
     /** **Il colore del testo (o dello sfondo) di tutti i blocchi scelti**; [hex] null lo toglie. */
     fun colorBlocks(ids: Collection<String>, background: Boolean, hex: String?) {
-        val targets = textBlocks(ids)
+        // Una voce si colora con le sue righe a capo (`heldLinesOf`).
+        val targets = textBlocks((ids + ids.flatMap { id -> heldLinesOf(id).map { it.id } }).distinct())
         if (targets.isEmpty()) return
         snapshotForStructuralChange()
         saveSpans(targets) { block -> setColorInRange(spansOf(block), 0, plainTextOf(block).length, background, hex) }
@@ -3942,8 +3986,11 @@ class PageEditorViewModel(
      * arrivato nella pagina, perché il suo posto dipende da lui.
      */
     fun indentBlocks(ordered: List<String>, inward: Boolean) {
+        // Le righe a capo scelte con la loro voce le sposta lei (`heldLinesOf`): non due volte.
+        val carried = ordered.flatMap { id -> heldLinesOf(id).map { it.id } }.toSet()
+        val own = ordered.filter { it !in carried }
         viewModelScope.launch {
-            for (id in if (inward) ordered else ordered.asReversed()) {
+            for (id in if (inward) own else own.asReversed()) {
                 val block = _blocks.value.find { it.id == id } ?: continue
                 if (inward) indentBlock(block) else outdentBlock(block)
                 withTimeoutOrNull(BLOCK_STEP_TIMEOUT_MS) { blocks.first { list -> list.find { it.id == id } != block } }
@@ -5562,10 +5609,12 @@ class PageEditorViewModel(
     /** "Duplicate" dal menu di un blocco: la copia nasce subito sotto. Vedi `PageRepository.duplicateBlock`. */
     fun duplicateBlock(blockId: String, imageStore: PageImageStore) {
         if (_blocks.value.none { it.id == blockId }) return
+        // Una voce si copia con le sue righe a capo (`heldLinesOf`): la copia nasce sotto l'ultima.
+        val lines = heldLinesOf(blockId).map { it.id }
         snapshotForStructuralChange()
         viewModelScope.launch {
             structuralEdits.withLock {
-                repository.duplicateBlock(blockId) { imageStore.copy(it) }
+                repository.duplicateBlock(blockId, lines) { imageStore.copy(it) }
             }
         }
     }
