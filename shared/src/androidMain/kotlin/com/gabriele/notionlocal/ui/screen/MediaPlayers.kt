@@ -12,7 +12,9 @@ import android.view.TextureView
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -418,18 +420,51 @@ actual fun vimeoId(url: String): String? {
  * (play, pausa, la barra col pallino): è il modo in cui quei siti lasciano
  * vedere i loro video fuori da sé. Serve la rete.
  */
-@SuppressLint("SetJavaScriptEnabled")
 @Composable
-actual fun EmbeddedVideoPlayer(embedUrl: String, modifier: Modifier) {
-    val shown = remember { WebViewRef() }
-    OnLeaving(onLeave = { shown.view?.onPause() }, onReturn = { shown.view?.onResume() })
-    val html = remember(embedUrl) {
-        """
+actual fun EmbeddedVideoPlayer(embedUrl: String, modifier: Modifier) =
+    PageWebView(16f / 9f, modifier) { loadInFrame(embedUrl) }
+
+/**
+ * **Un sito dentro la pagina** (il blocco Embed, dal 08/12/2026): una mappa di Google nella sua cornice (come il
+ * lettore di YouTube: Google la mostra solo così), il resto aperto lì com'è. Un link corto di Google Maps diventa
+ * la mappa quando il sito lo apre; i link verso le app (intent://, geo:…) non portano fuori.
+ */
+@Composable
+actual fun EmbeddedWebPage(url: String, modifier: Modifier) = PageWebView(4f / 3f, modifier) {
+    webViewClient = object : WebViewClient() {
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            val scheme = request.url.scheme
+            if (scheme != "http" && scheme != "https") return true
+            // In Europa Google passa prima dalla pagina dei cookie: la mappa è nel suo "continue".
+            val map = mapEmbedAddress(request.url.toString())
+                ?: request.url.getQueryParameter("continue")?.let(::mapEmbedAddress)
+                ?: return false
+            view.loadInFrame(map)
+            return true
+        }
+    }
+    mapEmbedAddress(url)?.let { loadInFrame(it) } ?: loadUrl(url)
+}
+
+/**
+ * [address] in una cornice (iframe) a tutto riquadro. L'indirizzo "di casa" della pagina fa da referente:
+ * senza, YouTube rifiuta di mostrare il video.
+ */
+private fun WebView.loadInFrame(address: String) {
+    val html = """
         <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
         <style>html,body{margin:0;padding:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100%;height:100%}</style>
-        </head><body><iframe src="$embedUrl" allow="autoplay; encrypted-media; picture-in-picture; fullscreen"></iframe></body></html>
-        """.trimIndent()
-    }
+        </head><body><iframe src="$address" allow="autoplay; encrypted-media; picture-in-picture; fullscreen"></iframe></body></html>
+    """.trimIndent()
+    loadDataWithBaseURL("https://${context.packageName}", html, "text/html", "utf-8", null)
+}
+
+/** Il WebView dei lettori e degli Embed: largo quanto la pagina, alto in proporzione ([aspect]), fermo quando si esce. */
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+private fun PageWebView(aspect: Float, modifier: Modifier, load: WebView.() -> Unit) {
+    val shown = remember { WebViewRef() }
+    OnLeaving(onLeave = { shown.view?.onPause() }, onReturn = { shown.view?.onResume() })
     AndroidView(
         factory = { ctx ->
             WebView(ctx).apply {
@@ -440,9 +475,7 @@ actual fun EmbeddedVideoPlayer(embedUrl: String, modifier: Modifier) {
                 settings.domStorageEnabled = true
                 webChromeClient = FullScreenChromeClient(ctx).also { shown.chrome = it }
                 setBackgroundColor(android.graphics.Color.BLACK)
-                // L'indirizzo "di casa" della pagina fa da referente per il
-                // lettore: senza, YouTube rifiuta di mostrare il video.
-                loadDataWithBaseURL("https://${ctx.packageName}", html, "text/html", "utf-8", null)
+                load()
             }.also { shown.view = it }
         },
         onRelease = {
@@ -453,7 +486,7 @@ actual fun EmbeddedVideoPlayer(embedUrl: String, modifier: Modifier) {
             }
             it.destroy()
         },
-        modifier = modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(6.dp))
+        modifier = modifier.fillMaxWidth().aspectRatio(aspect).clip(RoundedCornerShape(6.dp))
     )
 }
 

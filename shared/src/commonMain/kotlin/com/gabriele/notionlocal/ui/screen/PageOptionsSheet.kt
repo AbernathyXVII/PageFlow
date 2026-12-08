@@ -54,6 +54,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DriveFileMove
 import androidx.compose.material.icons.filled.TableRows
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
@@ -91,6 +92,7 @@ import com.gabriele.notionlocal.ui.i18n.ProofingStrings
 import com.gabriele.notionlocal.ui.i18n.NotebookStrings
 import com.gabriele.notionlocal.ui.i18n.Strings
 import com.gabriele.notionlocal.ui.i18n.HistoryStrings
+import com.gabriele.notionlocal.ui.i18n.MentionStrings
 import com.gabriele.notionlocal.ui.i18n.WebClipStrings
 import com.gabriele.notionlocal.ui.i18n.CommentStrings
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
@@ -132,6 +134,8 @@ fun PageOptionsSheet(
     onUpdates: () -> Unit,
     /** "Page history", le versioni della pagina (dal 02/11/2026); null dove non c'è (i database). */
     onHistory: (() -> Unit)? = null,
+    /** "Graph view", le pagine che si richiamano (dal 08/12/2026, vedi `PageGraphDialog`); null = la voce non c'è. */
+    onGraphView: (() -> Unit)? = null,
     /** "Export", la pagina in PDF o Markdown (dal 02/11/2026); null = voce grigia (i database). */
     onExport: (() -> Unit)? = null,
     /** "Automations" di un database (dal 03/11/2026); null dove non c'è (le pagine). */
@@ -199,8 +203,8 @@ fun PageOptionsSheet(
     onFullLine: (() -> Unit)? = null,
     /**
      * **"Full width"** (dal 12/11/2026, solo sul PC, come in Notion): il testo
-     * largo quanto lo spazio ([fullWidth]) o in una colonna al centro. Null
-     * sul telefono e per i database: allora la voce non c'è.
+     * largo quanto lo spazio ([fullWidth]) o in una colonna al centro; dal 08/12/2026 anche per i database
+     * aperti a tutta pagina. Null sul telefono: allora la voce non c'è.
      */
     fullWidth: Boolean = true,
     onToggleFullWidth: (() -> Unit)? = null,
@@ -387,21 +391,24 @@ fun PageOptionsSheet(
                 }
             }
 
-            if (onProofing != null) {
+            // Per i database a tutta pagina (dal 08/12/2026) solo "Full width".
+            if (onProofing != null || onToggleFullWidth != null) {
                 Spacer(modifier = Modifier.size(12.dp))
                 OptionsGroup {
-                    OptionRow(
-                        icon = Icons.Filled.Spellcheck,
-                        label = ProofingStrings.proofing,
-                        trailing = {
-                            Text(
-                                proofingValue.orEmpty(),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        },
-                        onClick = onProofing
-                    )
+                    if (onProofing != null) {
+                        OptionRow(
+                            icon = Icons.Filled.Spellcheck,
+                            label = ProofingStrings.proofing,
+                            trailing = {
+                                Text(
+                                    proofingValue.orEmpty(),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            },
+                            onClick = onProofing
+                        )
+                    }
                     if (onParagraph != null) {
                         HorizontalDivider()
                         OptionRow(
@@ -433,7 +440,7 @@ fun PageOptionsSheet(
                         )
                     }
                     if (onToggleFullWidth != null) {
-                        HorizontalDivider()
+                        if (onProofing != null) HorizontalDivider()
                         OptionRow(
                             icon = Icons.Filled.WidthFull,
                             label = Strings.fullWidth,
@@ -487,6 +494,14 @@ fun PageOptionsSheet(
                         icon = Icons.Filled.Restore,
                         label = HistoryStrings.pageHistory,
                         onClick = onHistory
+                    )
+                }
+                if (onGraphView != null) {
+                    HorizontalDivider()
+                    OptionRow(
+                        icon = Icons.Filled.Hub,
+                        label = MentionStrings.graphView,
+                        onClick = onGraphView
                     )
                 }
             }

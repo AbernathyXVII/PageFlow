@@ -276,4 +276,4 @@ const val DEFAULT_CALLOUT_ICON = "💡"
 val MULTILINE_TYPES = setOf(BlockType.CALLOUT, BlockType.QUOTE, BlockType.CODE)
 
 /** I blocchi che mostrano un file o un indirizzo e non hanno testo da scrivere. */
-val MEDIA_TYPES = setOf(BlockType.IMAGE, BlockType.VIDEO, BlockType.AUDIO, BlockType.FILE, BlockType.BOOKMARK)
+val MEDIA_TYPES = setOf(BlockType.IMAGE, BlockType.VIDEO, BlockType.AUDIO, BlockType.FILE, BlockType.BOOKMARK, BlockType.EMBED)

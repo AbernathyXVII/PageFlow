@@ -1126,6 +1126,38 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.44 — 08/12/2026 · 17:01 — Embed block, Full width for databases, Graph view
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1490 tests passed)*
+
+- **[Change]** **[📱 Mobile · 💻 PC]** **The Embed block**, from
+  "/Embed" (or the "+" menu): paste a link and the site is shown inside the
+  page. A Google Maps link becomes its map, without the buttons of the app
+  (a short maps.app.goo.gl link too, once it opens); YouTube and Vimeo play
+  in their player, like the Video block; any other site opens as it is. The
+  finger moves the map or the site, not the page: under it the name of the
+  site and the three dots of the menu (Open in browser, Replace). On the PC
+  it is a row that opens the site in the browser
+- **[Change]** **[💻 PC]** **"Full width" for databases opened as a
+  full page**, from the three dots at the top right, as for pages: off, the
+  database sits in a column in the middle; on, it is as wide as the window,
+  as before
+- **[Change]** **[📱 Mobile · 💻 PC]** **"Graph view"**, from the three
+  dots of a page or of a database: the pages of the Workspace that link to
+  each other are dots, and the links ("@" and "Link to page", the same as
+  the backlinks) are lines. The page it opens from is blue, with its
+  neighbours. Move it with the finger or the mouse, zoom with two fingers or
+  the wheel, tap a page to open it. Pages without links are not shown; at a
+  low zoom only the names of the most linked pages are written
+- **[Project]** `BlockType.EMBED` (in `MEDIA_TYPES`; an older version reads
+  it as text), `EmbedBlockContent`, `EmbeddedWebPage` (Android: `PageWebView`
+  shared with the video player, maps in the iframe of `loadInFrame`),
+  `playerAddress`, `mapEmbedAddress`. `DatabaseViewModel.setFullWidth` and
+  `pageInsetFor` in `DatabaseViewScreen`; `PageOptionsSheet` shows "Full
+  width" without Proofing. `PageRepository.linkGraph`, `PageGraphDialog` /
+  `PageGraphView`, `graphLayout` (Fruchterman–Reingold with a pull to the
+  middle). Tests `MediaLinksTest`, `MentionsTest`, `PageGraphLayoutTest`,
+  `DesktopGraphAndWidthTest`
+
 ### ✏️ v0.156.43 — 08/12/2026 · 14:50 — Columns side by side in the PDF
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1486 tests passed, one of them again on its own)*
 

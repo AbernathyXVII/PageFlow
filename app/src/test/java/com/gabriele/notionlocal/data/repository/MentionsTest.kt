@@ -165,6 +165,12 @@ class MentionsTest {
         assertEquals(listOf("diario", "viaggio"), backlinks.map { it.page.id })
         assertNull(backlinks[0].snippet)
         assertEquals("Dormire all'Hotel Roma", backlinks[1].snippet)
+
+        // **La vista a grafo** (08/12/2026): gli stessi richiami, una volta sola per coppia, fra pagine che ci sono.
+        val graph = repo.linkGraph()
+        assertEquals(setOf("hotel", "viaggio", "diario"), graph.pages.map { it.id }.toSet())
+        assertEquals(setOf("viaggio" to "hotel", "diario" to "hotel"), graph.links.toSet())
+        assertEquals(2, graph.links.size)
     }
 
     @Test
