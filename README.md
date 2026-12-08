@@ -1126,6 +1126,22 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🔧 v0.156.44.7 — 08/12/2026 · 23:02 — Links into toggles and columns go there without a jolt
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1504 tests passed)*
+
+- **[Bug fix]** **[📱 Mobile · 💻 PC]** **A link to a line inside a toggle
+  or a column goes straight to it**, like the lines outside since v0.156.44.6:
+  before, the page showed the toggle or the columns stuck to the top edge for
+  an instant and then moved to the line. A link to a line in a closed toggle
+  stops on the toggle, with the space above, without moving afterwards
+- **[Bug fix]** **[💻 PC]** **Inside toggles and columns the line stops at
+  the same height as outside**, with the same space under the top bar:
+  before, it stopped higher, close to the bar
+- **[Project]** `jumpToBlockFrom` puts the margin in the first scroll and
+  reads the nested line right away (`nestedAnchor` registers it with
+  `onPlaced`); `listState.layoutInfo.beforeContentPadding` in the nested
+  offset. Tests in `DesktopContentsJumpTest`
+
 ### 🔧 v0.156.44.6 — 08/12/2026 · 21:05 — A link to a title goes there without a jolt
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1501 tests passed)*
 

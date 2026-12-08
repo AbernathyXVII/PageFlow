@@ -17,7 +17,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -236,7 +236,8 @@ val LocalNestedSpots = staticCompositionLocalOf<NestedSpots?> { null }
 fun Modifier.nestedAnchor(blockId: String, left: androidx.compose.ui.unit.Dp): Modifier {
     val spots = LocalNestedSpots.current
     DisposableEffect(blockId, spots) { onDispose { spots?.coordinates?.remove(blockId) } }
-    return (if (spots == null) this else onGloballyPositioned { spots.coordinates[blockId] = it })
+    // onPlaced e non onGloballyPositioned: arriva mentre la pagina piazza le righe, così il salto la trova subito.
+    return (if (spots == null) this else onPlaced { spots.coordinates[blockId] = it })
         .anchorDecor(blockId, pinned = false, moved = LocalMovedBlock.current, left = left)
 }
 
