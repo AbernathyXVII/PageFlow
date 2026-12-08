@@ -1127,7 +1127,7 @@ say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
 ### ✏️ v0.156.43 — 08/12/2026 · 14:50 — Columns side by side in the PDF
-*(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1486 tests passed, one of them again on its own)*
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1486 tests passed, one of them again on its own)*
 
 - **[Change]** **[📱 Mobile · 💻 PC]** **The columns of a page side by
   side in the PDF**, as on the PC: every column as wide as its share of the
