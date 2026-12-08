@@ -34,6 +34,10 @@ import com.gabriele.notionlocal.data.widgets.SPORT_CATALOG
 import com.gabriele.notionlocal.data.widgets.Sport
 import com.gabriele.notionlocal.data.widgets.SportReport
 import com.gabriele.notionlocal.data.widgets.SportsWidget
+import com.gabriele.notionlocal.data.widgets.SportsUpdates
+import com.gabriele.notionlocal.data.widgets.SPORT_REPORT_VERSION
+import com.gabriele.notionlocal.ui.screen.SportsView
+import androidx.compose.ui.test.swipe
 import com.gabriele.notionlocal.data.widgets.WidgetKind
 import com.gabriele.notionlocal.data.widgets.WidgetStore
 import com.gabriele.notionlocal.data.widgets.buildRounds
@@ -110,8 +114,13 @@ class SportsWidgetTest {
         assertEquals(MAX_SPORT_COMPETITIONS, sports().competitions.size)
     }
 
+    /**
+     * **I giorni** (08/12/2026, chiesto dall'utente): il widget parte da oggi, con le competizioni che giocano e le
+     * loro partite; il nome di una competizione la apre sulla giornata di quel giorno, con l'anno sotto il nome, le
+     * frecce per le altre e quella che torna ai giorni.
+     */
     @Test
-    fun theRoundOfSerieAAndTheArrows() {
+    fun theDaysAndThenSerieAWithItsArrows() {
         WidgetStore.addSportCompetition(widgetId, SPORT_CATALOG.first { it.league == "ita.1" }.toCompetition())
         WidgetStore.addSportCompetition(widgetId, SPORT_CATALOG.first { it.league == "nba" }.toCompetition())
         val (serieA, nba) = sports().competitions
@@ -129,7 +138,8 @@ class SportsWidgetTest {
                 rounds = serieARounds,
                 roundsFetchedAt = now,
                 round = currentRound(serieARounds, LocalDate.of(2026, 10, 17)),
-                season = serieABoard.season
+                season = serieABoard.season,
+                version = SPORT_REPORT_VERSION
             )
         )
         val nbaBoard = parseScoreboard(resource("basketball_nba_scoreboard.json"), Sport.BASKETBALL)!!
@@ -142,31 +152,51 @@ class SportsWidgetTest {
                 matches = nbaBoard.matches,
                 rounds = nbaRounds,
                 roundsFetchedAt = now,
-                round = currentRound(nbaRounds, LocalDate.of(2026, 10, 16))
+                round = currentRound(nbaRounds, LocalDate.of(2026, 10, 16)),
+                version = SPORT_REPORT_VERSION
             )
         )
         WidgetStore.state.widgets.filter { it.id != widgetId }.forEach { WidgetStore.remove(it.id) }
+        // Sabato 17 ottobre 2026, a mezzogiorno: il giorno delle partite salvate della Serie A.
+        val saturday = LocalDate.of(2026, 10, 17).atTime(12, 0).atZone(AppSettings.zoneId).toInstant().toEpochMilli()
 
         compose.setContent {
             NotionLocalTheme {
-                // Barra chiusa: niente rete nel test.
-                Column(modifier = Modifier.width(300.dp).background(SidebarBackground)) { WidgetsSection(active = false) }
+                // Ferma: niente rete nel test.
+                Column(modifier = Modifier.width(300.dp).background(SidebarBackground)) {
+                    SportsView(sports(), active = false, now = saturday, managing = false, onManagingChange = {})
+                }
             }
         }
         compose.waitForIdle()
         fun shows(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
-        // La prima competizione, con la bandiera, e la sua giornata intera.
+        // Oggi, la Serie A con la bandiera e le sue partite.
+        assertTrue(shows("Today · Sat 17 Oct"))
         assertTrue(shows("Serie A"))
         assertTrue(shows("🇮🇹"))
-        assertTrue(shows("Matchday 7 · Fri 16 – Mon 19 Oct"))
         assertTrue(shows("Venezia"))
         assertTrue(shows("Genoa"))
-        // La prima: la freccia a sinistra è grigia.
+        saveScreenshot("sports_days.png")
+        // Il giorno prima: le partite dell'NBA della sera (giorno americano), e niente Serie A.
+        compose.onNodeWithText("Today · Sat 17 Oct").performTouchInput { swipe(Offset(left + 20f, centerY), Offset(right - 20f, centerY), 300) }
+        compose.waitForIdle()
+        assertTrue(shows("Fri 16 Oct"))
+        assertTrue(shows("Magic"))
+        assertTrue(compose.onAllNodesWithText("Venezia").fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithText("Fri 16 Oct").performTouchInput { swipe(Offset(right - 20f, centerY), Offset(left + 20f, centerY), 300) }
+        compose.waitForIdle()
+
+        // Il nome apre la Serie A sulla giornata di sabato.
+        compose.onNodeWithText("Serie A").performClick()
+        compose.waitForIdle()
+        assertTrue(shows("Matchday 7 · Fri 16 – Mon 19 Oct"))
+        assertTrue(shows("Venezia"))
+        // La prima: la freccia a sinistra è grigia. L'anno sotto il nome.
         compose.onNodeWithContentDescription("Previous competition").assertIsNotEnabled()
         compose.onNodeWithContentDescription("Next competition").assertIsEnabled()
-        // La stagione a sinistra del nome, e la freccia che aggiorna accanto ai tre puntini.
-        assertTrue(shows("2026-2027"))
-        compose.onNodeWithContentDescription("Refresh").assertIsEnabled()
+        val name = compose.onNodeWithText("Serie A", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val year = compose.onNodeWithText("2026-2027", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue("l'anno sotto il nome: $name, $year", year.top >= name.bottom - 1f)
         saveScreenshot("sports.png")
         // Un tocco sul nome: le stagioni fra cui scegliere.
         compose.onNodeWithText("Serie A").performClick()
@@ -180,14 +210,19 @@ class SportsWidgetTest {
         compose.waitForIdle()
         assertTrue(compose.onAllNodesWithText("2017-2018").fetchSemanticsNodes().isEmpty())
 
-        // A destra c'è l'NBA, l'ultima: ora è grigia la freccia a destra.
+        // A destra c'è l'NBA, l'ultima: sabato non gioca, quindi la sua giornata di adesso. Ora è grigia la freccia a destra.
         compose.onNodeWithContentDescription("Next competition").performClick()
         compose.waitForIdle()
         assertTrue(shows("NBA"))
-        assertTrue(shows("Magic"))
         assertTrue(shows("Fri 16 Oct"))
+        assertTrue(shows("Magic"))
         compose.onNodeWithContentDescription("Previous competition").assertIsEnabled()
         compose.onNodeWithContentDescription("Next competition").assertIsNotEnabled()
+
+        // La freccia indietro torna ai giorni.
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitForIdle()
+        assertTrue(shows("Today · Sat 17 Oct"))
     }
 
     @Test
@@ -216,6 +251,8 @@ class SportsWidgetTest {
         WidgetStore.state.widgets.filter { it.id != widgetId }.forEach { WidgetStore.remove(it.id) }
         // Senza rete: la cronaca di Frosinone-Sassuolo, data alla prima partita della giornata.
         MatchDetails.preload(board.matches.first().id, parseMatchSummary(resource("summary_frosinone_sassuolo.json"), Sport.SOCCER)!!)
+        // La Serie A aperta: i giorni partono da oggi, e le partite salvate sono di ottobre.
+        SportsUpdates.open(sports(), serieA, null)
 
         compose.setContent {
             NotionLocalTheme {
@@ -274,6 +311,7 @@ class SportsWidgetTest {
             )
         )
         WidgetStore.state.widgets.filter { it.id != widgetId }.forEach { WidgetStore.remove(it.id) }
+        SportsUpdates.open(sports(), serieA, null)
 
         compose.setContent {
             NotionLocalTheme {
@@ -287,6 +325,9 @@ class SportsWidgetTest {
         compose.waitForIdle()
         compose.onNodeWithText("Standings").performClick()
         compose.waitForIdle()
+        // Gol fatti e subiti prima della differenza reti (08/12/2026, chiesto dall'utente).
+        assertTrue(compose.onAllNodesWithText("GF").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(compose.onAllNodesWithText("GA").fetchSemanticsNodes().isNotEmpty())
         fun count(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().size
         // Il nome di ogni zona una volta sola, sopra la sua prima squadra.
         assertEquals(1, count("Champions League"))

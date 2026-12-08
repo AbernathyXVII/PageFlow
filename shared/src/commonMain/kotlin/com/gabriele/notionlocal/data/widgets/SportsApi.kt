@@ -173,8 +173,17 @@ object SportsUpdates {
 
     private val roundCache = mutableStateMapOf<String, CachedRound>()
 
-    /** La competizione che si vede in ogni widget, per id del widget. */
+    /**
+     * La competizione aperta in ogni widget, per id del widget; senza, **i giorni** con le partite di tutte
+     * (dal 08/12/2026, chiesto dall'utente: "le partite in base al giorno corrente, non in base al campionato").
+     */
     val shown = mutableStateMapOf<String, String>()
+
+    /** Il giorno da cui è stata aperta la competizione, per widget: la si apre sulla giornata di quel giorno. */
+    val openedOn = mutableStateMapOf<String, LocalDate>()
+
+    /** Il giorno che si vede in ogni widget a giorni: quello che riscarica "Refresh". */
+    val shownDay = HashMap<String, LocalDate>()
 
     /** La stagione scelta per ogni competizione (per id); senza, quella in corso. */
     val season = mutableStateMapOf<String, Int>()
@@ -185,33 +194,64 @@ object SportsUpdates {
     /**
      * **"Today"** (dal 20/10/2026, chiesto dall'utente): la competizione che si
      * vede torna alla stagione in corso e alla giornata di oggi (o la
-     * prossima), e se è vecchia si riscarica.
+     * prossima), e se è vecchia si riscarica. Dal 08/12/2026 il widget torna
+     * ai giorni, su oggi; resta nella competizione solo con [inCompetition]
+     * (sul PC, "Today" sotto il suo nome).
      */
-    fun goToToday(widget: SportsWidget, zone: ZoneId) {
-        val competition = widget.competitions.find { it.id == shown[widget.id] } ?: widget.competitions.firstOrNull() ?: return
-        season.remove(competition.id)
+    fun goToToday(widget: SportsWidget, zone: ZoneId, inCompetition: Boolean = false) {
+        val competition = widget.competitions.find { it.id == shown[widget.id] }
+        if (inCompetition && competition != null) {
+            season.remove(competition.id)
+            refresh(widget, competition, zone)
+        } else {
+            shown.remove(widget.id)
+            widget.competitions.forEach { season.remove(it.id) }
+            widget.competitions.forEach { refresh(widget, it, zone, roundsOnly = true) }
+        }
         todayRequests[widget.id] = (todayRequests[widget.id] ?: 0) + 1
-        refresh(widget, competition, zone)
+    }
+
+    /** Apre [competition] nel widget, dalla giornata di [day] (null: quella di adesso). */
+    fun open(widget: SportsWidget, competition: SportCompetition, day: LocalDate?) {
+        if (day != null) openedOn[widget.id] = day else openedOn.remove(widget.id)
+        shown[widget.id] = competition.id
+    }
+
+    /** Dalla competizione ai giorni. */
+    fun backToDays(widget: SportsWidget) {
+        shown.remove(widget.id)
+        openedOn.remove(widget.id)
     }
 
     fun roundKey(competitionId: String, round: SportRound): String = "$competitionId/${round.key}"
 
     fun cachedRound(competitionId: String, round: SportRound): CachedRound? = roundCache[roundKey(competitionId, round)]
 
-    /** Se si sta scaricando qualcosa della competizione che si vede nel widget. */
+    /** Se si sta scaricando qualcosa della competizione che si vede nel widget (nei giorni: di una qualsiasi). */
     fun busy(widget: SportsWidget): Boolean {
-        val id = shown[widget.id] ?: widget.competitions.firstOrNull()?.id ?: return false
-        return inFlight.any { it == id || it.startsWith("$id/") }
+        val ids = shown[widget.id]?.let { listOf(it) } ?: widget.competitions.map { it.id }
+        return inFlight.any { key -> ids.any { id -> key == id || key.startsWith("$id/") } }
     }
 
-    /** La competizione che si vede: le giornate, la giornata di adesso e la classifica, se sono vecchie. */
-    fun refresh(widget: SportsWidget, competition: SportCompetition, zone: ZoneId, force: Boolean = false, now: Long = System.currentTimeMillis()) {
+    /**
+     * La competizione che si vede: le giornate, la giornata di adesso e la classifica, se sono vecchie. Con
+     * [roundsOnly] (i giorni: servono solo le giornate, per sapere quando si gioca) solo se lo sono le giornate.
+     */
+    fun refresh(
+        widget: SportsWidget,
+        competition: SportCompetition,
+        zone: ZoneId,
+        force: Boolean = false,
+        now: Long = System.currentTimeMillis(),
+        roundsOnly: Boolean = false
+    ) {
         if (competition.id in inFlight) return
         val previous = widget.reports[competition.id]
         @Suppress("NAME_SHADOWING")
         val force = force || (previous != null && previous.version < SPORT_REPORT_VERSION)
         val roundsStale = previous == null || previous.rounds.isEmpty() ||
             previous.roundsFetchedAt?.let { now - it >= ROUNDS_REFRESH_MS } != false
+        if (roundsOnly && !force && !roundsStale) return
         val standingsStale = previous?.standingsFetchedAt?.let { now - it >= STANDINGS_REFRESH_MS } != false
         val roundMoved = previous != null && previous.round != currentRound(previous.rounds, todayIn(zone, now))
         if (!force && !roundsStale && !standingsStale && !roundMoved && !previous.isStale(now)) return
@@ -231,7 +271,19 @@ object SportsUpdates {
      * vede (nella stagione scelta) e le giornate guardate scorrendo.
      */
     fun refreshShown(widget: SportsWidget, zone: ZoneId) {
-        val competition = widget.competitions.find { it.id == shown[widget.id] } ?: widget.competitions.firstOrNull() ?: return
+        val competition = widget.competitions.find { it.id == shown[widget.id] }
+        if (competition == null) {
+            // Nei giorni: le partite del giorno che si vede, di tutte le competizioni.
+            val day = shownDay[widget.id]
+            widget.competitions.forEach { each ->
+                if (day != null && day in matchDays(widget.reports[each.id]?.rounds.orEmpty())) {
+                    roundCache.remove(roundKey(each.id, dayRound(day)))
+                    loadRound(each, dayRound(day), todayIn(zone, System.currentTimeMillis()))
+                }
+                refresh(widget, each, zone, roundsOnly = true)
+            }
+            return
+        }
         roundCache.keys.filter { it.startsWith(competition.id + "/") }.forEach { roundCache.remove(it) }
         val chosen = season[competition.id]
         val info = widget.reports[competition.id]?.season
