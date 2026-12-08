@@ -1127,7 +1127,7 @@ say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
 ### 🔧 v0.156.44.6 — 08/12/2026 · 21:05 — A link to a title goes there without a jolt
-*(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1501 tests passed)*
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1501 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile · 💻 PC]** **A link to a line of the page goes
   straight to it, with the space above.** When the line was the first of a
