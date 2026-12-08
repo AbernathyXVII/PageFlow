@@ -1126,6 +1126,18 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🔧 v0.156.44.5 — 08/12/2026 · 20:31 — No number or bullet flashing on a new line under a list
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1500 tests passed)*
+
+- **[Bug fix]** **[📱 Mobile · 💻 PC]** **Enter at the start of a line of
+  text under a list no longer shows the next number or a bullet for an
+  instant.** The new empty line was already saved as text, but until the
+  database wrote it the screen drew it as the next list item ("61." under a
+  "60.", a bullet under a bullet). Now it is drawn like the line that moves
+  down, as it will be saved
+- **[Project]** `PageEditorViewModel.pendingPushedDown`, read by
+  `runPrefixes`. Test in `DesktopListMarkersTest`
+
 ### 🔧 v0.156.44.4 — 08/12/2026 · 19:44 — Three clicks choose one block, Shift+Tab on text, the page stays put
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1499 tests passed)*
 
