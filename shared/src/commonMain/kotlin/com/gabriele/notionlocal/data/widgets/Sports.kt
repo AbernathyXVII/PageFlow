@@ -164,9 +164,10 @@ data class SportReport(
  * La versione di `SportReport` (2 dalla v0.107.1: giornate, stemmi; 3 dalla
  * v0.110: la stagione). Quelli salvati prima si riscaricano subito,
  * altrimenti la classifica restava senza stemmi fino alla mezz'ora dopo (e
- * la stagione senza anno fino al giorno dopo).
+ * la stagione senza anno fino al giorno dopo). 4 dalla v0.156.42: nella
+ * classifica del calcio i gol fatti e subiti.
  */
-const val SPORT_REPORT_VERSION = 3
+const val SPORT_REPORT_VERSION = 4
 
 /**
  * **Una stagione** (dal 17/10/2026): l'anno con cui la chiede ESPN (per la
@@ -456,6 +457,26 @@ fun todayRound(rounds: List<SportRound>, today: LocalDate): Int {
 }
 
 /**
+ * **I giorni in cui gioca una competizione** (dal 08/12/2026, per il widget a giorni): quelli delle sue
+ * giornate, come li dà ESPN (cioè americani: le partite NBA delle 1:30 italiane sono della sera prima).
+ * Per le settimane della NFL tutti i giorni della settimana.
+ */
+fun matchDays(rounds: List<SportRound>): List<LocalDate> = rounds.flatMap { round ->
+    if (round.days.isNotEmpty()) round.days.map(LocalDate::parse)
+    else generateSequence(round.firstDay) { it.plusDays(1) }.takeWhile { it <= round.lastDay }.toList()
+}
+
+/** Il giorno da cui parte il widget a giorni: oggi, o il prossimo con partite; a stagione finita, l'ultimo. */
+fun todayDay(days: List<LocalDate>, today: LocalDate): Int {
+    if (days.isEmpty()) return -1
+    val index = days.indexOfFirst { it >= today }
+    return if (index == -1) days.lastIndex else index
+}
+
+/** Un giorno solo come giornata: per chiedere a ESPN le sue partite e tenerle in memoria come le altre. */
+fun dayRound(day: LocalDate): SportRound = SportRound(from = day.toString(), to = day.toString(), days = listOf(day.toString()))
+
+/**
  * **"Giornata 7"** solo dove torna: un campionato di calcio con andata e
  * ritorno, dove le giornate trovate sono proprio due per ogni avversaria
  * (38 con venti squadre). Altrimenti (LaLiga con i recuperi, le coppe) le
@@ -629,7 +650,8 @@ private fun statusText(status: JsonObject?): String = status?.obj("type")?.strin
 fun parseStandings(json: String, sport: Sport): List<StandingGroup> = runCatching {
     val root = lenientJson.parseToJsonElement(json).jsonObject
     val columns = when (sport) {
-        Sport.SOCCER -> listOf("gamesPlayed", "wins", "ties", "losses", "pointDifferential", "points")
+        // Gol fatti e subiti prima della differenza (dal 08/12/2026, chiesto dall'utente).
+        Sport.SOCCER -> listOf("gamesPlayed", "wins", "ties", "losses", "pointsFor", "pointsAgainst", "pointDifferential", "points")
         Sport.BASKETBALL, Sport.BASEBALL -> listOf("wins", "losses", "winPercent", "gamesBehind")
         Sport.FOOTBALL -> listOf("wins", "losses", "ties", "winPercent")
         Sport.TENNIS -> emptyList()
@@ -643,7 +665,8 @@ fun parseStandings(json: String, sport: Sport): List<StandingGroup> = runCatchin
                     entry.array("stats").mapNotNull { it as? JsonObject }.associateBy { it.string("name").orEmpty() }
                 }
                 val header = columns.map { name ->
-                    stats.firstNotNullOfOrNull { it[name]?.string("abbreviation") } ?: name.take(3).uppercase()
+                    // ESPN li chiama "F" e "A": come su Sofascore.
+                    GOAL_HEADERS[name] ?: stats.firstNotNullOfOrNull { it[name]?.string("abbreviation") } ?: name.take(3).uppercase()
                 }
                 val ranked = entries.indices.map { i ->
                     val s = stats[i]
@@ -671,6 +694,8 @@ fun parseStandings(json: String, sport: Sport): List<StandingGroup> = runCatchin
     walk(root)
     groups
 }.getOrDefault(emptyList())
+
+private val GOAL_HEADERS = mapOf("pointsFor" to "GF", "pointsAgainst" to "GA")
 
 /** **La classifica del tennis**: i primi [limit] giocatori ATP o WTA, coi punti e la bandiera. */
 fun parseTennisRankings(json: String, limit: Int = 100): List<StandingGroup> = runCatching {

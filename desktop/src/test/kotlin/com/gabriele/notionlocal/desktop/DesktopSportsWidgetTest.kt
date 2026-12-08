@@ -19,6 +19,7 @@ import com.gabriele.notionlocal.data.widgets.SPORT_CATALOG
 import com.gabriele.notionlocal.data.widgets.Sport
 import com.gabriele.notionlocal.data.widgets.SportReport
 import com.gabriele.notionlocal.data.widgets.SportsWidget
+import com.gabriele.notionlocal.data.widgets.SportsUpdates
 import com.gabriele.notionlocal.data.widgets.WidgetKind
 import com.gabriele.notionlocal.data.widgets.WidgetStore
 import com.gabriele.notionlocal.data.widgets.buildRounds
@@ -99,6 +100,8 @@ class DesktopSportsWidgetTest {
                 season = board.season
             )
         )
+        // La Serie A aperta (dal 08/12/2026 il widget parte dai giorni, da oggi; le partite salvate sono di ottobre).
+        SportsUpdates.open(WidgetStore.state.widgets.filterIsInstance<SportsWidget>().single(), serieA, null)
         val scene = onWindowThread {
             ImageComposeScene(width = 600, height = 1000, density = Density(1f)) {
                 CompositionLocalProvider(LocalPlatformContext provides context) {
@@ -156,9 +159,9 @@ class DesktopSportsWidgetTest {
                 }
                 return groups
             }
-            // Le fasce: "Widgets", "Sports", la competizione, la riga nuova, il titolo della giornata.
-            val bar = bands[3]
-            val title = bands[4]
+            // Le fasce: "Widgets", "Sports", la competizione, l'anno sotto (dal 08/12/2026), la riga nuova, il titolo della giornata.
+            val bar = bands[4]
+            val title = bands[5]
             val words = groupsIn(start, bar)
             assertEquals("sotto il nome: ‹, Today, ›, Standings, Players ($words)", 5, words.size)
             fun center(group: IntRange) = Offset((group.first + group.last) / 2f, (bar.first + bar.last) / 2f)
