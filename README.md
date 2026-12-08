@@ -1126,6 +1126,22 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.43 — 08/12/2026 · 14:50 — Columns side by side in the PDF
+*(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1486 tests passed, one of them again on its own)*
+
+- **[Change]** **[📱 Mobile · 💻 PC]** **The columns of a page side by
+  side in the PDF**, as on the PC: every column as wide as its share of the
+  row, all starting from the same line; a long column goes on to the next
+  sheet, and what comes after the columns starts under the longest one.
+  Before they came one under the other. In a PDF with drawings made on the
+  phone, where the columns are one under the other, they stay that way, so
+  the strokes fall in place
+- **[Project]** `PdfExport`: `columnSlots` and `columns`, `Sheets.current`
+  (every column starts again from the sheet where the group starts),
+  `sideBySide` (pages of at least 600 dp), `COLUMN_GAP_DP` like
+  `PAGE_LEFT_INSET`; the right edge of the column is kept for the
+  backgrounds drawn later. Test `DesktopPdfColumnsTest`
+
 ### ✏️ v0.156.42 — 08/12/2026 · 11:23 — The Sports widget by day, goals for and against in the standings
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1485 tests passed)*
 
@@ -1156,6 +1172,7 @@ say that **they still have to be verified on the phone**: when they are,
   `SPORT_REPORT_VERSION` 4: the saved standings are downloaded again. Tests:
   `SportsTest.theDaysWithMatches`, `SportsWidgetTest` (the days, then Serie
   A with its arrows), `DesktopSportsWidgetTest`
+
 ### ✏️ v0.156.41 — 08/12/2026 · 10:16 — Drawings stay on their line in the PDF
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1484 tests passed)*
 
@@ -1182,6 +1199,7 @@ say that **they still have to be verified on the phone**: when they are,
   `ExportExtrasTest` (`aDrawingStaysOnItsLine`,
   `thePdfTakesTheWidthMostDrawingsWereMadeAt`), `InkLineFillTest`,
   `DesktopInkLineTest`, `DesktopPageCommentsTest` (migration)
+
 ### ✏️ v0.156.40 — 08/12/2026 · 09:17 — Aligned text lines, wider notebook columns, row and column sizes typed by hand
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1479 tests passed)*
 
@@ -1221,6 +1239,7 @@ say that **they still have to be verified on the phone**: when they are,
   them, `restoreCellSizes`), `Shortcuts.cellSizesUndo` in the PC window, and
   `CellSizeDialog`. Tests: `DesktopNotebookColumnsTest`,
   `DesktopCellSizesTest.typedSizesAndCtrlZ`
+
 ### ✏️ v0.156.39 — 07/12/2026 · 23:51 — Column width and row height for a view or a whole database, more filters, notebooks in columns on the PC
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1475 tests passed)*
 
