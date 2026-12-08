@@ -1126,6 +1126,28 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🔧 v0.156.44.4 — 08/12/2026 · 19:44 — Three clicks choose one block, Shift+Tab on text, the page stays put
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1499 tests passed)*
+
+- **[Bug fix]** **[💻 PC]** **Three quick clicks choose only the block
+  clicked**, with the lines written under it with Shift+Enter. With "Page
+  line", next to list items, they chose the list items and the text around
+  them too
+- **[Bug fix]** **[💻 PC]** **Shift+Tab at the start of a line of text
+  brings it back to the left**, like a list item: list items turned into
+  text keep their indent, and before only a Tab in the text could be taken
+  away. On a Shift+Enter line it moves back its list item, with all its
+  lines
+- **[Bug fix]** **[📱 Mobile · 💻 PC]** **The page no longer goes back to
+  the caret by itself.** Scrolled up with the wheel or the finger while the
+  caret stays below, the page jumped back to it as soon as the text was
+  drawn again: another line turned into a numbered list, the numbers
+  counted again, the text coming back from the database. Now it follows the
+  caret only when one types or moves it
+- **[Project]** `thirdClickBlock` and `clickedBlockText` (`BlockSelection.kt`),
+  `PageEditorViewModel.outdentLine`, `caretSpot` in `MergedTextRunField`.
+  Tests in `DesktopListMarkersTest` and `DesktopTabKeyTest`
+
 ### 🔧 v0.156.44.3 — 08/12/2026 · 18:28 — Turn into, Cut and Copy keep the Shift+Enter lines
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1496 tests passed)*
 
