@@ -40,6 +40,7 @@ import com.gabriele.notionlocal.data.settings.AppSettings
 import com.gabriele.notionlocal.platform.DesktopContext
 import com.gabriele.notionlocal.platform.LocalPlatformContext
 import com.gabriele.notionlocal.ui.screen.PageEditorScreen
+import com.gabriele.notionlocal.ui.screen.runPrefixes
 import com.gabriele.notionlocal.ui.theme.NotionLocalTheme
 import com.gabriele.notionlocal.viewmodel.PageEditorViewModel
 import com.gabriele.notionlocal.viewmodel.ViewModelFactory
@@ -195,6 +196,33 @@ class DesktopListMarkersTest {
                 listOf(BlockType.NUMBERED_LIST_ITEM to "Uno", BlockType.NUMBERED_LIST_ITEM to "Due", BlockType.PARAGRAPH to "", BlockType.PARAGRAPH to "Testo"),
                 top().take(4).map { it.type to text(it) }
             )
+        } finally {
+            onWindowThread { page.scene.close() }
+        }
+    }
+
+    /**
+     * L'istante prima che il database scriva la riga nuova (8/12/2026, video dell'utente: sotto un
+     * "60." la riga vuota nata con Invio all'inizio del testo mostrava "61.", e sotto un pallino un pallino).
+     */
+    @Test
+    fun theNewLineAboveATextUnderAListShowsNoMarkerBeforeItIsSaved() {
+        runBlocking { PageRepository(db).saveBlock(BlockEntity(id = "d", pageId = "m", type = BlockType.PARAGRAPH, textJson = """[{"text":"Dopo"}]""", parentBlockId = "t", orderIndex = 2)) }
+        val page = page()
+        try {
+            frames(page.scene, 40)
+            fun markers(run: List<BlockEntity>, after: List<String>, caretLine: Int): List<String> = onWindowThread {
+                page.viewModel.updateRun(run.map { it.id }, after, run.map { text(it) }, caretLine)
+                runPrefixes(after, run, emptyMap(), page.viewModel).map { it.marker.trim() }
+            }
+            // Le stesse righe, il cursore dice dov'era l'Invio: in fondo a "Due" la voce dopo, "3.";
+            // all'inizio di "Testo" una riga di testo, senza "3.".
+            val run = top().take(3)
+            assertEquals(listOf("1.", "2.", "3.", ""), markers(run, listOf("Uno", "Due", "", "Testo"), 2))
+            assertEquals(listOf("1.", "2.", "", ""), markers(run, listOf("Uno", "Due", "", "Testo"), 3))
+            // Lo stesso sotto un elenco puntato: niente pallino.
+            val bullets = blocks().filter { it.parentBlockId == "t" }.sortedBy { it.orderIndex }
+            assertEquals(listOf(true, true, false, false), markers(bullets, listOf("Primo", "Secondo", "", "Dopo"), 3).map { it.isNotEmpty() })
         } finally {
             onWindowThread { page.scene.close() }
         }

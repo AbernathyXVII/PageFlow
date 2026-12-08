@@ -4687,6 +4687,15 @@ class PageEditorViewModel(
         private set
 
     /**
+     * La riga scesa con un Invio premuto al suo inizio: le righe vuote nate sopra prendono il suo tipo
+     * (vedi `pushedDown` in `writeRunChange`), e finché il database non le conosce la schermata le
+     * disegna già così (vedi `runPrefixes`). Prima ereditavano dalla riga sopra: sotto un "60." la
+     * riga nuova mostrava "61." per un istante (trovato dall'utente l'8/12/2026).
+     */
+    var pendingPushedDown: String? = null
+        private set
+
+    /**
      * `linesBefore` è quello che c'era scritto **nel campo** un attimo
      * prima, cioè quello che l'utente vedeva. Non è un doppione dei
      * testi salvati: il salvataggio va a giro per il database e può
@@ -4730,6 +4739,7 @@ class PageEditorViewModel(
         // Si sta scrivendo: il campo col fuoco per un po' non si tocca (vedi `keepVisibleTogether`).
         if (newLines != linesBefore) lastTypedAt = System.currentTimeMillis()
         pendingHeldAfter = if (holdNewLine) runBlockIds.getOrNull((caretLine ?: 0) - 1) else null
+        pendingPushedDown = null
         // Qui, subito, solo quello che serve ad Annulla e alla cronologia:
         // guardano la modifica così come l'ha fatta l'utente.
         val shownRun = runOfField(runBlockIds, linesBefore) ?: resolveRun(runBlockIds) ?: return
@@ -4743,6 +4753,9 @@ class PageEditorViewModel(
         val shownMiddle = shownRun.subList(shownPrefix, shownOld.size - shownSuffix)
         val shownNewMiddle = newLines.size - shownSuffix - shownPrefix
         if (shownMiddle.isEmpty() && shownNewMiddle == 0) return
+        if (!holdNewLine && shownMiddle.isEmpty() && shownSuffix > 0 && caretLine == shownPrefix + shownNewMiddle &&
+            newLines.subList(shownPrefix, shownPrefix + shownNewMiddle).all { it.isEmpty() }
+        ) pendingPushedDown = shownRun[shownPrefix].id
         if (shownMiddle.size == 1 && shownNewMiddle == 1) {
             snapshotForTextEdit(shownMiddle[0].id)
         } else {
