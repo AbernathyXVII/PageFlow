@@ -216,6 +216,33 @@ class DesktopListMarkersTest {
         }
     }
 
+    // 08/12/2026, trovato dall'utente: con righe di Maiusc+Invio sotto "1." il segno scelto restava solo al primo numero.
+    @Test
+    fun linesFromShiftEnterDoNotStopTheChosenSymbol() {
+        runBlocking {
+            val repo = PageRepository(db)
+            val held = BlockEntity(id = "h", pageId = "m", type = BlockType.PARAGRAPH, textJson = """[{"text":"a capo"}]""", attrsJson = """{"listIndent":"NUMBERED_LIST_ITEM"}""")
+            listOf("n1", "h", "n2", "p", "t").forEachIndexed { i, id ->
+                repo.saveBlock((if (id == "h") held else blocks().single { it.id == id }).copy(orderIndex = i))
+            }
+        }
+        val page = page()
+        try {
+            frames(page.scene, 40)
+            onWindowThread { page.viewModel.setListMarker("n1", 2) }
+            waitFor("dalla prima voce: ${blocks().map { it.id to it.listMarker }}") {
+                blocks().filter { it.id in setOf("n1", "h", "n2") }.all { it.listMarker == 2 }
+            }
+            onWindowThread { page.viewModel.setListMarker("n2", 3) }
+            waitFor("dalla seconda voce: ${blocks().map { it.id to it.listMarker }}") {
+                blocks().filter { it.id in setOf("n1", "h", "n2") }.all { it.listMarker == 3 }
+            }
+            assertEquals("il paragrafo resta com'è", null, blocks().single { it.id == "p" }.listMarker)
+        } finally {
+            onWindowThread { page.scene.close() }
+        }
+    }
+
     @Test
     fun theChosenSymbolGoesToTheWholeList() {
         val page = page()

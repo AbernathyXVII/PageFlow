@@ -1126,6 +1126,20 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🔧 v0.156.44.1 — 08/12/2026 · 17:25 — The chosen number style reaches the whole list
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1491 tests passed)*
+
+- **[Bug fix]** **[📱 Mobile · 💻 PC]** **The style chosen for a list
+  ("1." → "1)", or the bullet) goes to the whole list again, even when an
+  item has lines written with Shift+Enter under it.** Those lines stopped
+  the change: from the first number only the first one changed, and from
+  the second one the first stayed as it was. Now they belong to their item:
+  they take the style too (Enter from one of them makes an item with the
+  same style) and the change goes on past them
+- **[Project]** `PageEditorViewModel.setListMarker` counts the lines that
+  hold the place of the list (`heldListType`) as part of it. Test
+  `DesktopListMarkersTest.linesFromShiftEnterDoNotStopTheChosenSymbol`
+
 ### ✏️ v0.156.44 — 08/12/2026 · 17:01 — Embed block, Full width for databases, Graph view
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1490 tests passed)*
 
