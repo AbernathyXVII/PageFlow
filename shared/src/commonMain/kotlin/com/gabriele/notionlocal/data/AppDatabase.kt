@@ -57,7 +57,7 @@ import com.gabriele.notionlocal.platform.PlatformContext
  * `SQLiteConnection` di Room, che vale su tutti e due.
  */
 /** La versione del database: anche quella che un backup deve avere per aprirsi sul PC (vedi `Backups` del PC). */
-const val DATABASE_VERSION = 72
+const val DATABASE_VERSION = 73
 
 /**
  * **Dalla 70 alla 71** (dal 30/11/2026): i commenti delle pagine (`PageEntity.commentsJson`). La prima
@@ -74,6 +74,16 @@ val MIGRATION_71_72_SQL = listOf(
     "ALTER TABLE pages ADD COLUMN moreFiltersJson TEXT",
     "ALTER TABLE pages ADD COLUMN rowHeight INTEGER",
     "ALTER TABLE pages ADD COLUMN rowHeights TEXT"
+)
+
+/**
+ * **Dalla 72 alla 73** (dal 08/12/2026): la riga e la larghezza della pagina di ogni tratto, per il PDF
+ * (`InkStrokeEntity.lineBlockId`, `lineOffset`, `pageWidth`). Le stesse istruzioni nei due `buildAppDatabase`.
+ */
+val MIGRATION_72_73_SQL = listOf(
+    "ALTER TABLE ink_strokes ADD COLUMN lineBlockId TEXT",
+    "ALTER TABLE ink_strokes ADD COLUMN lineOffset REAL",
+    "ALTER TABLE ink_strokes ADD COLUMN pageWidth REAL"
 )
 
 /** La versione più vecchia che il PC sa aggiornare (un backup del telefono di prima, per esempio). */

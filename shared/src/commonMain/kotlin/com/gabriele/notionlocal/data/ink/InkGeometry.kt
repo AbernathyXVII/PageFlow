@@ -1,5 +1,6 @@
 package com.gabriele.notionlocal.data.ink
 
+import com.gabriele.notionlocal.data.entity.InkStrokeEntity
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
@@ -137,6 +138,26 @@ fun densify(points: List<InkPoint>, step: Float): List<InkPoint> {
         result += b
     }
     return result
+}
+
+/** La riga di un tratto e la larghezza della pagina, per il PDF (vedi `InkStrokeEntity.lineBlockId`). */
+data class InkLine(val blockId: String?, val offset: Float, val pageWidth: Float?)
+
+fun InkStrokeEntity.withLine(line: InkLine): InkStrokeEntity =
+    copy(lineBlockId = line.blockId, lineOffset = line.offset, pageWidth = line.pageWidth)
+
+/**
+ * **La riga di un tratto** (dal 08/12/2026): fra i blocchi [ids] del suo ancoraggio, nell'ordine, con la cima
+ * a [topOf] dp dalla cima della voce (null se quel blocco non c'è più), l'ultimo che comincia sopra la metà
+ * del tratto ([middle]); il primo, se cominciano tutti sotto. Null se non se ne sa nessuno.
+ */
+fun lineUnder(ids: List<String>, middle: Float, topOf: (String) -> Float?): Pair<String, Float>? {
+    var found: Pair<String, Float>? = null
+    for (id in ids) {
+        val top = topOf(id) ?: continue
+        if (found == null || top <= middle) found = id to top
+    }
+    return found
 }
 
 /** Gli id di un ancoraggio (`InkStrokeEntity.anchor`). */

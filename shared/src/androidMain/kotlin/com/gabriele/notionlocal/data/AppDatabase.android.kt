@@ -855,6 +855,13 @@ private object PhoneMigrations {
         }
     }
 
+    /** La riga e la larghezza della pagina dei tratti, per il PDF (dal 08/12/2026): vedi `MIGRATION_72_73_SQL`. */
+    private val MIGRATION_72_73 = object : Migration(72, 73) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            MIGRATION_72_73_SQL.forEach { db.execSQL(it) }
+        }
+    }
+
     private val MIGRATION_69_70 = object : Migration(69, 70) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL(
@@ -1072,6 +1079,7 @@ private object PhoneMigrations {
         MIGRATION_68_69,
         MIGRATION_69_70,
         MIGRATION_70_71,
-        MIGRATION_71_72
+        MIGRATION_71_72,
+        MIGRATION_72_73
     )
 }
