@@ -2643,12 +2643,15 @@ class PageEditorViewModel(
      * numero o sul pallino): [chosen] (null = quello del rientro) va alla voce e alle altre dello
      * stesso elenco allo stesso rientro, sopra e sotto finché l'elenco continua; le voci più rientrate
      * in mezzo non cambiano, né lo fermano. Vedi `BlockAttrs.listMarker`.
+     * Le righe di Maiusc+Invio (`heldListType`) sono dell'elenco: lo prendono anche loro (l'Invio da
+     * lì fa una voce col loro segno) e non lo fermano (08/12/2026: sotto "1." fermavano tutto).
      */
     fun setListMarker(blockId: String, chosen: Int?) {
         val block = _blocks.value.find { it.id == blockId } ?: return
         val siblings = _blocks.value.filter { it.parentBlockId == block.parentBlockId }.sortedBy { it.orderIndex }
         val at = siblings.indexOfFirst { it.id == blockId }
-        fun same(b: BlockEntity) = b.type == block.type && b.indentLevel == block.indentLevel
+        val kind = block.heldListType ?: block.type
+        fun same(b: BlockEntity) = (b.type == kind || b.heldListType == kind) && b.indentLevel == block.indentLevel
         fun deeper(b: BlockEntity) = (b.type == BlockType.BULLET_LIST_ITEM || b.type == BlockType.NUMBERED_LIST_ITEM || b.heldListType != null) &&
             b.indentLevel > block.indentLevel
         val list = mutableListOf(block)
