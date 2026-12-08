@@ -1593,24 +1593,27 @@ class PageRepository(private val db: AppDatabase) {
      * stessa sottopagina non sarebbero una copia, scrivere in una
      * cambierebbe anche l'altra.
      *
+     * Con [lines] (le righe a capo di una voce, subito sotto di lei, dal 08/12/2026) si copiano
+     * anche quelle, e la copia nasce sotto l'ultima.
+     *
      * Restituisce l'id della copia, o null se il blocco non c'è più.
      */
-    suspend fun duplicateBlock(blockId: String, copyImage: suspend (String) -> String?): String? {
+    suspend fun duplicateBlock(blockId: String, lines: List<String> = emptyList(), copyImage: suspend (String) -> String?): String? {
         val original = blockDao.getById(blockId) ?: return null
         return db.withTransaction {
-            blockDao.shiftOrderIndexes(
-                original.pageId,
-                original.parentBlockId,
-                original.orderIndex + 1,
-                1
-            )
-            copyBlockTree(
-                block = original,
-                parentBlockId = original.parentBlockId,
-                orderIndex = original.orderIndex + 1,
-                copies = mutableMapOf(),
-                copyImage = copyImage
-            )
+            val group = listOf(original) + lines.mapNotNull { blockDao.getById(it) }.filter { it.parentBlockId == original.parentBlockId }
+            val at = group.maxOf { it.orderIndex } + 1
+            blockDao.shiftOrderIndexes(original.pageId, original.parentBlockId, at, group.size)
+            val copies = mutableMapOf<String, String>()
+            group.mapIndexed { i, block ->
+                copyBlockTree(
+                    block = block,
+                    parentBlockId = original.parentBlockId,
+                    orderIndex = at + i,
+                    copies = copies,
+                    copyImage = copyImage
+                )
+            }.first()
         }
     }
 

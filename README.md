@@ -1126,6 +1126,25 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🔧 v0.156.44.2 — 08/12/2026 · 17:56 — An item keeps its Shift+Enter lines when it moves
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1493 tests passed)*
+
+- **[Bug fix]** **[📱 Mobile · 💻 PC]** **The lines written with
+  Shift+Enter under a list item now go wherever the item goes.** They
+  belong to their item, as if they were one block: dragging the item with
+  the six dots (or "Move to line…"), moving it with the up and down
+  arrows, Tab and Shift+Tab, Delete, Duplicate and the color of the block
+  now act on the item together with its lines. Before, only the first line
+  moved, and the others stayed behind under another item. Moving an item up
+  or down also passes the whole item above or below, not only its last
+  line; dropped on one of its own lines, an item stays where it is
+- **[Project]** `PageEditorViewModel.heldLinesOf`: the paragraphs that hold
+  the place of the list (`heldListType`) right under an item, at its
+  indent. Used by `indentBlock` / `outdentBlock` / `indentBlocks`,
+  `moveBlock`, `moveBlockBy` (drag and "Move to line…"), `deleteBlock`,
+  `duplicateBlock` (`PageRepository.duplicateBlock` takes the lines) and
+  `colorBlocks`. Tests in `DesktopListMarkersTest`
+
 ### 🔧 v0.156.44.1 — 08/12/2026 · 17:25 — The chosen number style reaches the whole list
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1491 tests passed)*
 
