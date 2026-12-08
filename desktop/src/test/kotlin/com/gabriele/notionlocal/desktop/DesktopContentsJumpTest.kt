@@ -67,13 +67,33 @@ class DesktopContentsJumpTest {
         val repo = PageRepository(AppDatabase.getInstance(context))
         repo.createPage(PageEntity(id = "m", title = "M"))
         var order = 0
-        fun line(id: String, json: String, type: BlockType = BlockType.PARAGRAPH) =
-            BlockEntity(id = id, pageId = "m", type = type, textJson = json, orderIndex = order++)
+        fun line(id: String, json: String, type: BlockType = BlockType.PARAGRAPH, parent: String? = null, at: Int = order++) =
+            BlockEntity(id = id, pageId = "m", parentBlockId = parent, type = type, textJson = json, orderIndex = at, isExpanded = true)
+        val title = """[{"text":"Capitolo","size":29,"color":"#FF0000"}]"""
         repo.saveBlock(line("s", """[{"text":"Capitolo due","link":"note://block/h"}]"""))
+        repo.saveBlock(line("st", """[{"text":"Nel toggle","link":"note://block/ht"}]"""))
+        repo.saveBlock(line("sc", """[{"text":"Nelle colonne","link":"note://block/hc"}]"""))
+        repo.saveBlock(line("sx", """[{"text":"Nel toggle chiuso","link":"note://block/hx"}]"""))
         repeat(40) { repo.saveBlock(line("a$it", """[{"text":"Riga sopra $it"}]""")) }
         repo.saveBlock(line("div", "[]", BlockType.DIVIDER))
-        repo.saveBlock(line("h", """[{"text":"Capitolo due","size":29,"color":"#FF0000"}]"""))
+        repo.saveBlock(line("h", title))
         repeat(40) { repo.saveBlock(line("b$it", """[{"text":"Riga sotto $it"}]""")) }
+        // Un toggle aperto con un titolo dentro, poi le colonne con un titolo in quella di sinistra.
+        repo.saveBlock(line("tg", """[{"text":"Toggle"}]""", BlockType.TOGGLE))
+        repeat(21) { i -> repo.saveBlock(if (i == 10) line("ht", title, parent = "tg", at = i) else line("t$i", """[{"text":"Nel toggle $i"}]""", parent = "tg", at = i)) }
+        repeat(40) { repo.saveBlock(line("e$it", """[{"text":"Riga in mezzo $it"}]""")) }
+        repo.saveBlock(line("cols", "[]", BlockType.COLUMN_LIST))
+        repo.saveBlock(line("c1", "[]", BlockType.COLUMN, parent = "cols", at = 0))
+        repo.saveBlock(line("c2", "[]", BlockType.COLUMN, parent = "cols", at = 1))
+        repeat(21) { i ->
+            repo.saveBlock(if (i == 10) line("hc", title, parent = "c1", at = i) else line("l$i", """[{"text":"Sinistra $i"}]""", parent = "c1", at = i))
+            repo.saveBlock(line("r$i", """[{"text":"Destra $i"}]""", parent = "c2", at = i))
+        }
+        repeat(40) { repo.saveBlock(line("f$it", """[{"text":"Riga in fondo $it"}]""")) }
+        // Un toggle chiuso, rosso lui: la riga dentro non si vede, la pagina si ferma sul toggle.
+        repo.saveBlock(line("tx", title, BlockType.TOGGLE).copy(isExpanded = false))
+        repo.saveBlock(line("hx", """[{"text":"Dentro il chiuso"}]""", parent = "tx", at = 0))
+        repeat(40) { repo.saveBlock(line("g$it", """[{"text":"Riga dopo $it"}]""")) }
     }
 
     @After
@@ -85,7 +105,20 @@ class DesktopContentsJumpTest {
     private fun <T> onWindowThread(block: () -> T): T = runBlocking(Dispatchers.Main) { block() }
 
     @Test
-    fun theTitleArrivesWithoutAJump() {
+    fun theTitleArrivesWithoutAJump() = jumpWithoutAJolt(0, "contents_jump")
+
+    /** Lo stesso dentro un toggle aperto e nelle colonne (8/12/2026, chiesto dall'utente). */
+    @Test
+    fun theTitleInAToggleArrivesWithoutAJump() = jumpWithoutAJolt(1, "contents_jump_toggle")
+
+    @Test
+    fun theTitleInAColumnArrivesWithoutAJump() = jumpWithoutAJolt(2, "contents_jump_columns")
+
+    @Test
+    fun aClosedToggleArrivesWithoutAJump() = jumpWithoutAJolt(3, "contents_jump_closed")
+
+    /** Clic sulla voce [entry] del sommario: da quando si vede, il titolo rosso sta fermo, col margine sopra. */
+    private fun jumpWithoutAJolt(entry: Int, name: String) {
         val factory = ViewModelFactory(context)
         val viewModel = factory.create(PageEditorViewModel::class, CreationExtras.Empty)
         val owner = ScreenOwner()
@@ -118,7 +151,7 @@ class DesktopContentsJumpTest {
         try {
             repeat(60) { shot() }
             val start = shot()
-            save(start, "contents_jump_start")
+            save(start, "${name}_start")
             assertEquals("il titolo è più in basso", null, titleTop(start))
             // La voce del sommario: la prima riga con del testo sotto il titolo della pagina.
             fun ink(c: Int) = maxOf((c shr 16) and 0xFF, (c shr 8) and 0xFF, c and 0xFF) > 120
@@ -128,8 +161,8 @@ class DesktopContentsJumpTest {
                 val last = bands.lastOrNull()
                 if (last != null && y <= last.last + 3) bands[bands.lastIndex] = last.first..y else bands += y..y
             }
-            assertTrue("righe: $bands", bands.size >= 3)
-            val linkRow = bands[2]
+            assertTrue("righe: $bands", bands.size >= 3 + entry)
+            val linkRow = bands[2 + entry]
             val y = (linkRow.first + linkRow.last) / 2
             val xs = (40 until 800).filter { x -> ink(start.getColor(x, y)) }
             val at = Offset((xs.first() + xs.last()) / 2f, y.toFloat())
@@ -139,11 +172,13 @@ class DesktopContentsJumpTest {
                 scene.sendPointerEvent(PointerEventType.Release, at, type = PointerType.Mouse, buttons = PointerButtons(), button = PointerButton.Primary)
             }
             // Fotogramma per fotogramma: da quando si vede, il titolo sta fermo.
-            val tops = (0 until 30).map { i -> shot().also { if (i < 8) save(it, "contents_jump_$i") }.let { titleTop(it) } }
+            val tops = (0 until 30).map { i -> shot().also { if (i < 8) save(it, "${name}_$i") }.let { titleTop(it) } }
             val seen = tops.dropWhile { it == null }
             assertTrue("il titolo non è arrivato: $tops", seen.isNotEmpty())
-            assertEquals("il titolo si è mosso dopo essere comparso: $tops", 1, seen.toSet().size)
-            assertTrue("il titolo ha il margine sopra: $tops", seen.first()!! > 40)
+            // Un pixel lo può spostare l'illuminazione che arriva (tinge il rosso del bordo delle lettere); lo scatto era di decine.
+            assertTrue("il titolo si è mosso dopo essere comparso: $tops", seen.maxOf { it!! } - seen.minOf { it!! } <= 1)
+            // Lo stesso posto dentro e fuori da toggle e colonne: sotto la barra, col margine.
+            assertTrue("il titolo ha il margine sopra: $tops", seen.first()!! in 100..112)
         } finally {
             onWindowThread { scene.close() }
         }
