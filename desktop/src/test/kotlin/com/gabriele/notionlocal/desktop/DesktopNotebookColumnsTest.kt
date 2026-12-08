@@ -150,6 +150,24 @@ class DesktopNotebookColumnsTest {
             assertTrue("la seconda pagina: ${nodes().map { it.first }}", nodes().any { it.first == "PAGINA ${pageIds[1]}" })
             click(node("Storia").center)
             assertEquals(secondSection, opened)
+
+            // **I bordi delle colonne si trascinano** (dal 08/12/2026, chiesto dall'utente): quella dei
+            // quaderni, larga 220, presa sul bordo e tirata di 60 a destra; la misura resta su questo PC.
+            val before = node("Matematica").left
+            onWindowThread {
+                scene.sendPointerEvent(PointerEventType.Move, Offset(223f, 400f), type = PointerType.Mouse)
+                scene.sendPointerEvent(PointerEventType.Press, Offset(223f, 400f), type = PointerType.Mouse, buttons = PointerButtons(isPrimaryPressed = true), button = PointerButton.Primary)
+            }
+            for (step in 1..10) {
+                onWindowThread {
+                    scene.sendPointerEvent(PointerEventType.Move, Offset(223f + 6f * step, 400f), type = PointerType.Mouse, buttons = PointerButtons(isPrimaryPressed = true))
+                }
+                frames(1)
+            }
+            onWindowThread { scene.sendPointerEvent(PointerEventType.Release, Offset(283f, 400f), type = PointerType.Mouse, buttons = PointerButtons(), button = PointerButton.Primary) }
+            frames(5)
+            assertEquals(listOf(280, 210, 230), AppSettings.notebookColumnWidths)
+            assertEquals(before + 60f, node("Matematica").left, 0.5f)
         } finally {
             onWindowThread { scene.close() }
         }

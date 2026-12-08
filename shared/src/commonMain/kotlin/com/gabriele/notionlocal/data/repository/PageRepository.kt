@@ -5,6 +5,9 @@ import com.gabriele.notionlocal.data.entity.withTitleColumn
 import com.gabriele.notionlocal.data.entity.withNameHidden
 import com.gabriele.notionlocal.data.entity.remapMoreFilters
 import com.gabriele.notionlocal.data.entity.withCellSizes
+import com.gabriele.notionlocal.data.entity.CellSizes
+import com.gabriele.notionlocal.data.entity.cellSizes
+import com.gabriele.notionlocal.data.entity.withSizes
 import com.gabriele.notionlocal.data.entity.NAME_COLUMN_KEY
 import com.gabriele.notionlocal.data.symbolField
 import com.gabriele.notionlocal.data.withTransaction
@@ -3386,19 +3389,26 @@ class PageRepository(private val db: AppDatabase) {
      * dall'utente "come fa Excel"): della vista [viewId] o, con [wholeDatabase], di tutte le viste Table del
      * suo database, la vista di partenza compresa. null = quella misura non cambia (vedi `withCellSizes`).
      */
-    suspend fun setCellSizes(viewId: String, wholeDatabase: Boolean, columnWidth: Int?, rowHeight: Int?) = db.withTransaction {
-        val view = pageDao.getById(viewId) ?: return@withTransaction
+    suspend fun setCellSizes(viewId: String, wholeDatabase: Boolean, columnWidth: Int?, rowHeight: Int?): Pair<List<CellSizes>, List<CellSizes>> = db.withTransaction {
+        val view = pageDao.getById(viewId) ?: return@withTransaction emptyList<CellSizes>() to emptyList()
         val host = view.viewHostId?.let { pageDao.getById(it) } ?: view
         val targets = if (!wholeDatabase) listOf(view) else {
             (listOf(host) + pageDao.getViewsOnce(host.id)).filter { (it.databaseLayout ?: DatabaseLayout.TABLE) == DatabaseLayout.TABLE && !it.isViewLocked }
         }
         val now = System.currentTimeMillis()
-        targets.forEach { page ->
+        val after = targets.map { page ->
             // Le colonne che mostra: della sua sorgente ("Source"), se ne ha una diversa dal database.
             val owner = page.sourceDatabaseId ?: host.sourceDatabaseId ?: host.id
             val keys = db.databaseDao().getColumnsForPageOnce(owner).map { it.id } + NAME_COLUMN_KEY
-            pageDao.update(page.withCellSizes(keys, columnWidth, rowHeight).copy(updatedAt = now))
+            page.withCellSizes(keys, columnWidth, rowHeight).also { pageDao.update(it.copy(updatedAt = now)) }
         }
+        targets.map { it.cellSizes } to after.map { it.cellSizes }
+    }
+
+    /** Le misure delle celle delle viste rimesse come in [sizes] (Ctrl+Z e Ctrl+Y, dal 08/12/2026). */
+    suspend fun restoreCellSizes(sizes: List<CellSizes>) = db.withTransaction {
+        val now = System.currentTimeMillis()
+        sizes.forEach { s -> pageDao.getById(s.viewId)?.let { pageDao.update(it.withSizes(s).copy(updatedAt = now)) } }
     }
 
     suspend fun deleteView(viewId: String) = db.withTransaction {

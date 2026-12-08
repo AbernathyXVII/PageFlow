@@ -9,6 +9,9 @@ import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -37,6 +40,8 @@ import com.gabriele.notionlocal.data.repository.PageRepository
 import com.gabriele.notionlocal.data.settings.AppSettings
 import com.gabriele.notionlocal.platform.DesktopContext
 import com.gabriele.notionlocal.platform.LocalPlatformContext
+import com.gabriele.notionlocal.ui.navigation.LocalShortcuts
+import com.gabriele.notionlocal.ui.navigation.Shortcuts
 import com.gabriele.notionlocal.ui.screen.DatabaseViewScreen
 import com.gabriele.notionlocal.ui.theme.NotionLocalTheme
 import com.gabriele.notionlocal.viewmodel.ViewModelFactory
@@ -47,6 +52,7 @@ import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -198,6 +204,115 @@ class DesktopCellSizesTest {
             shot("cell_sizes_editor")
             val labels = nodes().map { it.first }
             assertTrue("l'editor: $labels", labels.containsAll(listOf("Column width", "Row height", "Apply to this view", "Apply to the whole database")))
+        } finally {
+            onWindowThread { scene.close() }
+        }
+    }
+
+    /**
+     * **Una riga e una colonna alla volta, scrivendo la misura** (08/12/2026, chiesto dall'utente): "Row height"
+     * nel menu della riga e "Column width" in quello della colonna; poi **Ctrl+Z e Ctrl+Y** le tolgono e le
+     * rimettono, uno alla volta, finché non si preme un altro tasto.
+     */
+    @Test
+    fun typedSizesAndCtrlZ() {
+        val factory = ViewModelFactory(context)
+        val owner = ScreenOwner()
+        val window = Shortcuts()
+        val scene = onWindowThread {
+            ImageComposeScene(width = 900, height = 700, density = Density(1f)) {
+                CompositionLocalProvider(
+                    LocalPlatformContext provides context, LocalLifecycleOwner provides owner, LocalViewModelStoreOwner provides owner,
+                    LocalShortcuts provides window
+                ) {
+                    NotionLocalTheme {
+                        Box(Modifier.fillMaxSize()) {
+                            DatabaseViewScreen(
+                                pageId = "db", factory = factory, onBack = {}, onOpenRowPage = {}, onOpenSearch = {},
+                                onOpenUpdates = {}, onOpenPage = {}, onOpenDatabase = {}
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        var time = 0L
+        fun frames(count: Int) = repeat(count) {
+            onWindowThread { scene.render(time) }
+            time += 100_000_000L
+            Thread.sleep(30)
+        }
+        fun nodes(): List<Pair<String, Rect>> = onWindowThread {
+            scene.semanticsOwners.flatMap { it.getAllSemanticsNodes(mergingEnabled = false) }.mapNotNull { node ->
+                (node.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }
+                    ?: node.config.getOrNull(SemanticsProperties.EditableText)?.text)?.let { it to node.boundsInRoot }
+            }
+        }
+        fun node(label: String): Rect = nodes().lastOrNull { it.first == label }?.second ?: throw AssertionError("manca \"$label\": ${nodes().map { it.first }}")
+        fun click(at: Offset, right: Boolean = false) {
+            val button = if (right) PointerButton.Secondary else PointerButton.Primary
+            onWindowThread {
+                scene.sendPointerEvent(PointerEventType.Move, at, type = PointerType.Mouse)
+                scene.sendPointerEvent(
+                    PointerEventType.Press, at, type = PointerType.Mouse,
+                    buttons = if (right) PointerButtons(isSecondaryPressed = true) else PointerButtons(isPrimaryPressed = true), button = button
+                )
+                scene.sendPointerEvent(PointerEventType.Release, at, type = PointerType.Mouse, buttons = PointerButtons(), button = button)
+            }
+            frames(15)
+        }
+        // Nel campo della finestrella (nella scena di prova il fuoco non ci arriva da solo): la misura di adesso cancellata.
+        fun type(text: String) {
+            click(node(nodes().last { it.first.all(Char::isDigit) && it.first.isNotEmpty() }.first).center)
+            onWindowThread {
+                scene.sendKeyEvent(KeyEvent(Key.MoveEnd, KeyEventType.KeyDown))
+                repeat(4) { scene.sendKeyEvent(KeyEvent(Key.Backspace, KeyEventType.KeyDown)); scene.sendKeyEvent(KeyEvent(Key.Backspace, KeyEventType.KeyUp)) }
+            }
+            text.forEach { char ->
+                val awt = java.awt.event.KeyEvent(java.awt.Canvas(), java.awt.event.KeyEvent.KEY_TYPED, 0L, 0, java.awt.event.KeyEvent.VK_UNDEFINED, char)
+                onWindowThread { scene.sendKeyEvent(KeyEvent(Key.Unknown, KeyEventType.Unknown, codePoint = char.code, nativeEvent = awt)) }
+            }
+            frames(5)
+        }
+        fun ctrl(key: Key): Boolean = onWindowThread { window.windowKey(KeyEvent(key, KeyEventType.KeyDown, isCtrlPressed = true)) }.also { frames(10) }
+        fun shot(name: String) {
+            File("build/desktop-screenshots").mkdirs()
+            File("build/desktop-screenshots", "$name.png").writeBytes(
+                Image.makeFromBitmap(onWindowThread { Bitmap.makeFromImage(scene.render(time)) }).encodeToData(EncodedImageFormat.PNG)!!.bytes
+            )
+        }
+        try {
+            frames(40)
+            // "Row height" dal clic destro sulla riga: 90 al posto di quella di adesso.
+            click(node("Primo").center, right = true)
+            shot("cell_sizes_row_menu")
+            click(node("Row height").center)
+            shot("cell_sizes_row_dialog")
+            type("90")
+            click(node("Save").center)
+            assertEquals(mapOf("r1" to 90), parseColumnWidths(page("db").rowHeights))
+
+            // "Column width" dal menu di Alfa: 247 resta 247 (trascinando si aggancerebbe a quella di sempre).
+            click(node("Alfa").center)
+            click(node("Column width").center)
+            type("247")
+            click(node("Save").center)
+            assertEquals(247, parseColumnWidths(page("db").columnWidths)["a"])
+            shot("cell_sizes_typed")
+
+            // Ctrl+Z: prima la colonna, poi la riga; poi non c'è più niente e il tasto torna alla pagina.
+            assertTrue(ctrl(Key.Z))
+            assertNull(parseColumnWidths(page("db").columnWidths)["a"])
+            assertEquals(mapOf("r1" to 90), parseColumnWidths(page("db").rowHeights))
+            assertTrue(ctrl(Key.Z))
+            assertTrue(parseColumnWidths(page("db").rowHeights).isEmpty())
+            assertFalse(ctrl(Key.Z))
+            // Ctrl+Y la rimette; un altro tasto, e Ctrl+Z non è più della tabella.
+            assertTrue(ctrl(Key.Y))
+            assertEquals(mapOf("r1" to 90), parseColumnWidths(page("db").rowHeights))
+            onWindowThread { window.windowKey(KeyEvent(Key.A, KeyEventType.KeyDown)) }
+            assertFalse(ctrl(Key.Z))
+            assertEquals(mapOf("r1" to 90), parseColumnWidths(page("db").rowHeights))
         } finally {
             onWindowThread { scene.close() }
         }

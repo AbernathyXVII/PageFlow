@@ -15,6 +15,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
@@ -86,24 +87,36 @@ class HangingLists(private val measurer: TextMeasurer, private val style: TextSt
     }
 
     /**
-     * [text] con le righe che cominciano in [starts] (il testo vero in [contents]) e quelle di [hung]
-     * rientrate; le righe sono separate da un a-capo.
+     * [text] con le righe che cominciano in [starts] (il testo vero in [contents]), quelle di [hung]
+     * rientrate e quelle con un [aligns] al centro o a destra (dal 08/12/2026, vedi `BlockEntity.textAlign`);
+     * le righe sono separate da un a-capo.
      */
-    fun apply(text: AnnotatedString, starts: List<Int>, contents: List<Int>, hung: List<Boolean>): AnnotatedString {
-        if (hung.none { it }) return text
+    fun apply(
+        text: AnnotatedString,
+        starts: List<Int>,
+        contents: List<Int>,
+        hung: List<Boolean>,
+        aligns: List<TextAlign?> = emptyList()
+    ): AnnotatedString {
+        fun styled(i: Int) = hung[i] || aligns.getOrNull(i) != null
+        if (starts.indices.none(::styled)) return text
         val last = starts.lastIndex
         fun end(i: Int) = if (i < last) starts[i + 1] - 1 else text.length
         return buildAnnotatedString {
             for (i in 0..last) {
                 append(text.subSequence(starts[i], end(i)))
                 if (i == last) break
-                val keep = !(hung[i] || hung[i + 1]) || (i + 1 == last && starts[last] == text.length)
+                val keep = !(styled(i) || styled(i + 1)) || (i + 1 == last && starts[last] == text.length)
                 if (keep) append(text.subSequence(end(i), end(i) + 1)) else append(HANG_BREAK)
             }
             for (i in 0..last) {
-                if (!hung[i]) continue
-                val indent = widthOf(text.subSequence(starts[i], contents[i]))
-                addStyle(ParagraphStyle(textIndent = TextIndent(restLine = indent)), starts[i], if (i < last) starts[i + 1] else length)
+                if (!styled(i)) continue
+                val indent = if (hung[i]) TextIndent(restLine = widthOf(text.subSequence(starts[i], contents[i]))) else null
+                addStyle(
+                    ParagraphStyle(textAlign = aligns.getOrNull(i) ?: TextAlign.Unspecified, textIndent = indent),
+                    starts[i],
+                    if (i < last) starts[i + 1] else length
+                )
             }
         }
     }

@@ -40,7 +40,9 @@ object BlockStrings {
 
     val addImage get() = t("Add an image", "Aggiungi un'immagine", "Bild hinzufügen", "Ajouter une image", "Añadir una imagen", "添加图片", "이미지 추가", "画像を追加")
     val view get() = t("View", "Guarda", "Ansehen", "Voir", "Ver", "查看", "보기", "表示")
-    val alignLeft get() = t("Align left", "Allinea a sinistra", "Linksbündig", "Aligner à gauche", "Alinear a la izquierda", "左对齐", "왼쪽 정렬", "左揃え")
+    /** Il sottomenu delle righe di testo con le tre voci qui sotto (dal 08/12/2026). */
+    val align get() = t("Align", "Allinea", "Ausrichten", "Aligner", "Alinear", "对齐", "정렬", "配置")
+    val alignLeft get() = t("Align left","Allinea a sinistra", "Linksbündig", "Aligner à gauche", "Alinear a la izquierda", "左对齐", "왼쪽 정렬", "左揃え")
     val alignCenter get() = t("Center", "Al centro", "Zentriert", "Centrer", "Centrar", "居中", "가운데 정렬", "中央揃え")
     val alignRight get() = t("Align right", "Allinea a destra", "Rechtsbündig", "Aligner à droite", "Alinear a la derecha", "右对齐", "오른쪽 정렬", "右揃え")
     val caption get() = t("Caption", "Didascalia", "Bildunterschrift", "Légende", "Leyenda", "说明文字", "캡션", "キャプション")

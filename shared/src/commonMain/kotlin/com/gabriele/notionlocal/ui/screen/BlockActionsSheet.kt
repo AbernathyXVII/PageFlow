@@ -5,6 +5,8 @@ import com.gabriele.notionlocal.data.entity.CAPTION_CENTER
 import com.gabriele.notionlocal.data.entity.CAPTION_END
 import com.gabriele.notionlocal.data.entity.CAPTION_START
 import com.gabriele.notionlocal.data.entity.IMAGE_LEFT
+import com.gabriele.notionlocal.data.entity.ALIGNABLE_TYPES
+import com.gabriele.notionlocal.data.entity.textAlign
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.VerticalAlignCenter
@@ -551,6 +553,11 @@ fun BlockActionsHost(
                                 onDismiss()
                                 open(block)
                             }
+                        },
+                        onAlign = if (block.type in ALIGNABLE_TYPES) {
+                            { step = BlockMenuStep.TEXT_ALIGN }
+                        } else {
+                            null
                         }
                     )
                 } else {
@@ -647,6 +654,16 @@ fun BlockActionsHost(
             containerColor = DarkSheet
         ) {
             CaptionPlaceMenu(block.attrs) { change -> viewModel.updateBlockAttrs(block.id, change) }
+        }
+        BlockMenuStep.TEXT_ALIGN -> NoteBottomSheet(
+            onDismissRequest = onDismiss,
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = DarkSheet
+        ) {
+            TextAlignMenu(block.textAlign ?: IMAGE_LEFT) { align ->
+                onDismiss()
+                viewModel.setTextAlign(listOf(block), align)
+            }
         }
         BlockMenuStep.MOVE_TO_LINE -> {
             val lines = remember(block.id) { viewModel.moveTargets(block) }
@@ -945,7 +962,39 @@ enum class BlockMenuStep {
     /** "Lock with password" del database dal menu del suo blocco (dal 24/11/2026): la password o l'impronta. */
     PASSWORD_LOCK,
     /** Dove sta la didascalia di un'immagine e come è allineata (dal 26/11/2026). */
-    CAPTION_PLACE
+    CAPTION_PLACE,
+    /** Il testo di una riga a sinistra, al centro o a destra (dal 08/12/2026). */
+    TEXT_ALIGN
+}
+
+/** **Il testo di una riga a sinistra, al centro o a destra** (dal 08/12/2026, chiesto dall'utente, come le immagini). */
+@Composable
+private fun TextAlignMenu(current: String, onPick: (String) -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp)
+            .navigationBarsPadding()
+    ) {
+        MenuTitle(BlockStrings.align)
+        OptionsGroup {
+            listOf(
+                Triple(IMAGE_LEFT, Icons.AutoMirrored.Filled.FormatAlignLeft, BlockStrings.alignLeft),
+                Triple(IMAGE_CENTER, Icons.Filled.FormatAlignCenter, BlockStrings.alignCenter),
+                Triple(IMAGE_RIGHT, Icons.AutoMirrored.Filled.FormatAlignRight, BlockStrings.alignRight)
+            ).forEachIndexed { index, (value, icon, label) ->
+                if (index > 0) HorizontalDivider()
+                OptionRow(
+                    icon = icon,
+                    label = label,
+                    trailing = if (current == value) ({ CurrentMark() }) else null,
+                    onClick = { onPick(value) }
+                )
+            }
+        }
+        Spacer(modifier = Modifier.size(12.dp))
+    }
 }
 
 /**
@@ -1219,7 +1268,9 @@ private fun TextBlockMenu(
     flagged: Boolean = false,
     onToggleFlag: () -> Unit = {},
     /** "Paragraph" (dal 21/10/2026): lo spazio fra i blocchi e dopo il marcatore di questa riga. */
-    onParagraph: (() -> Unit)? = null
+    onParagraph: (() -> Unit)? = null,
+    /** "Align" (dal 08/12/2026): il testo a sinistra, al centro o a destra. Null per i tipi che non si allineano. */
+    onAlign: (() -> Unit)? = null
 ) {
     MenuTitle(title)
     AddLineGroup(onAddLine)
@@ -1252,6 +1303,10 @@ private fun TextBlockMenu(
         if (onParagraph != null) {
             HorizontalDivider()
             OptionRow(icon = Icons.Filled.FormatLineSpacing, label = ParagraphStrings.paragraph, trailing = { Chevron() }, onClick = onParagraph)
+        }
+        if (onAlign != null) {
+            HorizontalDivider()
+            OptionRow(icon = Icons.AutoMirrored.Filled.FormatAlignLeft, label = BlockStrings.align, trailing = { Chevron() }, onClick = onAlign)
         }
     }
     Spacer(modifier = Modifier.size(12.dp))

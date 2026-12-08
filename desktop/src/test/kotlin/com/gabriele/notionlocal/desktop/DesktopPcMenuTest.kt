@@ -217,7 +217,7 @@ class DesktopPcMenuTest {
         frames(5)
         val menu = shot("pcmenu_open2")
         val top = firstRow(menu, 110, seconda)
-        val aaTop = top + BLOCK_ITEMS + 11 * 30 + 2 * 9
+        val aaTop = top + BLOCK_ITEMS + 12 * 30 + 2 * 9
         move(190f, aaTop + 15f)
         frames(5)
         val open = shot("pcmenu_aa")

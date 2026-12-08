@@ -244,6 +244,9 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.automirrored.filled.FormatAlignLeft
+import androidx.compose.material.icons.automirrored.filled.FormatAlignRight
+import androidx.compose.material.icons.filled.FormatAlignCenter
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.input.pointer.pointerInput
@@ -267,6 +270,7 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -293,6 +297,11 @@ import com.gabriele.notionlocal.data.entity.applyTextEdit
 import com.gabriele.notionlocal.data.entity.plainText
 import com.gabriele.notionlocal.data.entity.splitLines
 import com.gabriele.notionlocal.data.entity.setFormatInRange
+import com.gabriele.notionlocal.data.entity.textAlign
+import com.gabriele.notionlocal.data.entity.ALIGNABLE_TYPES
+import com.gabriele.notionlocal.data.entity.IMAGE_CENTER
+import com.gabriele.notionlocal.data.entity.IMAGE_LEFT
+import com.gabriele.notionlocal.data.entity.IMAGE_RIGHT
 import com.gabriele.notionlocal.data.entity.toggleFormatInRange
 import com.gabriele.notionlocal.data.entity.withSubscript
 import com.gabriele.notionlocal.data.entity.withSuperscript
@@ -3749,6 +3758,7 @@ private fun PageEditorContent(
                                     sizeForBlocks = chosen
                                     showFontSizeDialog = true
                                 },
+                                onAlign = { align -> viewModel.setTextAlign(viewModel.blocks.value.filter { it.id in chosen }, align) },
                                 onClose = { selectionMenuAt = null }
                             )
                         }
@@ -5699,8 +5709,10 @@ private class MergedRunVisualTransformation(
     private val tabStops: TabStops? = null,
     /** Le parole cercate con "Find in page", colorate (dal 01/12/2026, vedi `FindInPage.kt`). */
     private val find: FindMarks? = null,
-    /** Con "Page line" le righe a capo delle voci rientrano (dal 07/12/2026, vedi `HangingLists`). Null = come sempre. */
-    private val hang: HangingLists? = null
+    /** Le righe allineate al centro o a destra e, con [indentLists], le righe a capo delle voci rientrate (vedi `HangingLists`). */
+    private val hang: HangingLists? = null,
+    /** Con "Page line" le righe a capo delle voci rientrano (dal 07/12/2026); con le righe intere no. */
+    private val indentLists: Boolean = true
 ) : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         val hasLead = text.text.startsWith(RUN_LEAD)
@@ -5718,6 +5730,7 @@ private class MergedRunVisualTransformation(
         val shownStarts = mutableListOf<Int>()
         val textStarts = mutableListOf<Int>()
         val listLines = mutableListOf<Boolean>()
+        val lineAligns = mutableListOf<TextAlign?>()
         // Dove comincia la riga corrente nel testo vero, per tradurre le
         // posizioni degli span in posizioni del cursore.
         var lineBodyStart = 0
@@ -5746,7 +5759,9 @@ private class MergedRunVisualTransformation(
             val contentStart = builder.length
             shownStarts.add(lineStart)
             textStarts.add(contentStart)
-            listLines.add(listType != null)
+            listLines.add(indentLists && listType != null)
+            // Una riga appena nata ha l'allineamento di quella da cui nasce (`attrsForNewLine`).
+            lineAligns.add(lineTextAlign(lastKnownBlock?.textAlign))
             // Il segno dell'elenco puntato è più piccolo del testo:
             // vedi `BULLET_MARKER_SIZE`. Si applica al solo marcatore,
             // non al rientro, e non cambia nessun conteggio di
@@ -5898,7 +5913,7 @@ private class MergedRunVisualTransformation(
         }
         val shown = builder.toAnnotatedString().withEmojiFont().let { tabStops?.widen(it) ?: it }
         return TransformedText(
-            hang?.apply(shown, shownStarts, textStarts, listLines) ?: shown,
+            hang?.apply(shown, shownStarts, textStarts, listLines, lineAligns) ?: shown,
             MergedRunOffsetMapping(lineLengths, prefixLengths, if (hasLead) 1 else 0) { hang?.pullBack ?: -1 }
         )
     }
@@ -6948,7 +6963,8 @@ private fun MergedTextRunField(
     val tabStyle = MaterialTheme.typography.bodyLarge
     val tabDensity = LocalDensity.current
     val tabStops = remember(tabMeasurer, tabStyle, tabDensity) { TabStops(tabMeasurer, tabStyle, tabDensity) }
-    // Con "Page line" (senza la corsia di lato delle righe intere) le righe a capo delle voci rientrano.
+    // Con "Page line" (senza la corsia di lato delle righe intere) le righe a capo delle voci rientrano;
+    // le righe allineate al centro o a destra in tutti e due i modi.
     val hangingLists = rememberHangingLists()
     val mergedTransformation = MergedRunVisualTransformation(
         runBlocks,
@@ -6967,7 +6983,8 @@ private fun MergedTextRunField(
         gapScale = gapScale,
         tabStops = tabStops,
         find = LocalFindMarks.current,
-        hang = hangingLists.takeIf { sideLane == null }
+        hang = hangingLists,
+        indentLists = sideLane == null
     )
     // **Le frecce su e giù fuori dal campo** (dal 13/11/2026, vedi `PageEditorViewModel.lineNextTo`).
     val fieldCoords = remember(runKey) { arrayOfNulls<LayoutCoordinates>(1) }
@@ -7455,6 +7472,15 @@ private fun MergedTextRunField(
                 capitalization = KeyboardCapitalization.Sentences
             ),
             visualTransformation = mergedTransformation,
+            // Con una riga al centro o a destra (dal 08/12/2026) il testo è largo quanto il campo anche dove le
+            // righe sono corte: le righe si allineano su questa larghezza. Sul PC il riquadro del menu del tasto
+            // destro, dentro il campo, non passa la larghezza minima (come in `atLeastLane`). Solo lì: accanto
+            // alle righe corte un trascinamento fa il rettangolo dei blocchi, non una selezione di testo.
+            decorationBox = if (runBlocks.none { it.textAlign != null }) {
+                { inner -> inner() }
+            } else {
+                { inner -> Box(Modifier.fillMaxWidth().atLeastLane(sideLane, (2 * sidePadPx).roundToInt()), propagateMinConstraints = true) { inner() } }
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .atLeastLane(sideLane, (2 * sidePadPx).roundToInt())
@@ -8364,6 +8390,9 @@ private fun BlockRow(
         if (block.type == BlockType.CHECKBOX && block.isChecked) {
             base.copy(textDecoration = TextDecoration.LineThrough)
         } else base
+    }.let { base ->
+        // A sinistra, al centro o a destra (dal 08/12/2026, vedi `BlockEntity.textAlign`).
+        lineTextAlign(block.textAlign)?.let { base.copy(textAlign = it) } ?: base
     }
 
     // **Tab e rientri come nel campo unito** (dal 25/11/2026, chiesto dall'utente per i toggle): i Tab
@@ -9009,7 +9038,12 @@ private fun BlockRow(
                 // Una notifica senza testo mostrerà il nome della pagina: il
                 // suggerimento lo dice, finché non si scrive niente.
                 decorationBox = { inner ->
-                    Box {
+                    // Al centro o a destra (dal 08/12/2026) il testo è largo quanto il campo: vedi il campo unito.
+                    val aligned = block.textAlign != null
+                    Box(
+                        modifier = if (aligned) Modifier.fillMaxWidth().atLeastLane(sideLane, 0) else Modifier,
+                        propagateMinConstraints = aligned
+                    ) {
                         if (block.type == BlockType.NOTIFICATION && bodyOf(editState.fieldValue.text).isEmpty()) {
                             Text(NotifyStrings.textHint, style = textStyle, color = NotionGray400, maxLines = 1)
                         }
@@ -9895,6 +9929,8 @@ private fun PcSelectionMenu(
     /** Font e corpo di tutti i blocchi scelti (dal 03/12/2026): l'elenco dei font e la finestra del corpo. */
     onFont: () -> Unit,
     onFontSize: () -> Unit,
+    /** A sinistra, al centro o a destra tutte le righe di testo scelte (dal 08/12/2026). */
+    onAlign: (String) -> Unit,
     onClose: () -> Unit
 ) {
     fun icon(vector: ImageVector): @Composable () -> Unit = { Icon(vector, contentDescription = null, modifier = Modifier.size(16.dp)) }
@@ -9938,10 +9974,18 @@ private fun PcSelectionMenu(
                 )
             )
             add(PcMenuItem(EditorStrings.textAndBackgroundColor, icon(Icons.Filled.Brush), onClick = onColors))
+            add(PcMenuItem(BlockStrings.align, icon(Icons.AutoMirrored.Filled.FormatAlignLeft), submenu = textAlignItems(::icon, onAlign)))
         }
     }
     PcContextMenu(entries, onDismiss = onClose)
 }
+
+/** Le tre voci di "Align" nei menu del PC (dal 08/12/2026): a sinistra, al centro, a destra. */
+private fun textAlignItems(icon: (ImageVector) -> @Composable () -> Unit, onAlign: (String) -> Unit): List<PcMenuEntry> = listOf(
+    PcMenuItem(BlockStrings.alignLeft, icon(Icons.AutoMirrored.Filled.FormatAlignLeft), onClick = { onAlign(IMAGE_LEFT) }),
+    PcMenuItem(BlockStrings.alignCenter, icon(Icons.Filled.FormatAlignCenter), onClick = { onAlign(IMAGE_CENTER) }),
+    PcMenuItem(BlockStrings.alignRight, icon(Icons.AutoMirrored.Filled.FormatAlignRight), onClick = { onAlign(IMAGE_RIGHT) })
+)
 
 /**
  * **Il menu del tasto destro sul PC** (dal 13/11/2026, chiesto dall'utente:
@@ -10082,6 +10126,14 @@ private fun PcPageMenu(
                     })
                 )
                 add(PcMenuItem(ParagraphStrings.paragraph, icon(Icons.Filled.FormatLineSpacing), enabled = focused != null, onClick = { onParagraph(focused) }))
+                // **A sinistra, al centro o a destra** (dal 08/12/2026, chiesto dall'utente): la riga col cursore, o
+                // tutte quelle prese dalla selezione.
+                add(
+                    PcMenuItem(
+                        BlockStrings.align, icon(Icons.AutoMirrored.Filled.FormatAlignLeft), enabled = focused != null && focused.type in ALIGNABLE_TYPES,
+                        submenu = textAlignItems(::icon) { align -> viewModel.setTextAlign(viewModel.liveSelectionBlocks().ifEmpty { listOfNotNull(focused) }, align) }
+                    )
+                )
                 // Il codice ha i suoi colori, quelli del linguaggio: niente Aa né pennello, come nella barra.
                 if (focused != null && focused.type != BlockType.CODE) {
                     add(
