@@ -42,6 +42,12 @@ enum class InkTool {
  *
  * `color` è un colore ARGB, oppure `AUTO_COLOR`: il colore del testo, che
  * cambia col tema (nero sul chiaro, bianco sullo scuro).
+ *
+ * **Per il PDF** (dal 08/12/2026, versione 73 del database): la riga su cui sta il tratto (`lineBlockId`,
+ * quella a metà della sua altezza), quanto sotto l'origine dei punti cominciava quella riga (`lineOffset`, in
+ * dp: dalla cima di `anchor`, e sul PC anche i 40 dp della barra sopra la lista, che i punti contano) e quanto era larga la pagina (`pageWidth`, in dp, dal suo bordo sinistro al destro). Il PDF reimpagina
+ * la pagina a quella larghezza e attacca il tratto alla sua riga, non alla cima di tutto il gruppo: le piccole
+ * differenze d'altezza di ogni riga non si sommano più. Null nei tratti di prima finché l'editor non li rifà.
  */
 @Entity(
     tableName = "ink_strokes",
@@ -65,7 +71,10 @@ data class InkStrokeEntity(
     val width: Float,
     /** I punti, vedi `encodeInkPoints`. */
     val points: String,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val lineBlockId: String? = null,
+    val lineOffset: Float? = null,
+    val pageWidth: Float? = null
 ) {
     companion object {
         /** Attaccato alla testata della pagina (icona e titolo), che sta sempre in cima. */

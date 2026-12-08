@@ -1126,6 +1126,32 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.41 — 08/12/2026 · 10:16 — Drawings stay on their line in the PDF
+*(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1484 tests passed)*
+
+- **[Change]** **[📱 Mobile · 💻 PC]** **In the PDF a drawing stays on the
+  line it was drawn on**: before, it was placed from the top of its whole
+  group of lines, so in a long group it drifted a little more at every line
+  that came out taller or shorter in the PDF. Now every stroke remembers its
+  line and goes on that line, also when images, tables or databases above it
+  take a different height in the PDF
+- **[Change]** **[📱 Mobile · 💻 PC]** **The PDF with drawings is as wide as
+  the page where they were drawn**: the text wraps where it wrapped on the
+  screen, and strokes near the right edge are no longer cut. The PC used to
+  lay out the page as wide as a phone; a stroke drawn on a page of another
+  width is stretched to fit between the margins
+- **[Change]** **[📱 Mobile]** **Older drawings learn their line when the
+  page is opened on the phone**: the editor writes it by itself, for the
+  lines that are on the screen. Until then they go on the PDF as before
+- **[Project]** Database version 73: `InkStrokeEntity.lineBlockId`,
+  `lineOffset` and `pageWidth`, with the migration on the phone and on the PC
+  (`MIGRATION_72_73_SQL`); the Wi‑Fi sync needs the same version on both:
+  update the phone and the PC together. `lineUnder` and `InkLine`
+  (`InkGeometry.kt`), `InkViewModel.fillLines`, `drawingWidthOf` and
+  `Sheets.onPlaced` in `PdfExport`. Tests: `InkGeometryTest`,
+  `ExportExtrasTest` (`aDrawingStaysOnItsLine`,
+  `thePdfTakesTheWidthMostDrawingsWereMadeAt`), `InkLineFillTest`,
+  `DesktopInkLineTest`, `DesktopPageCommentsTest` (migration)
 ### ✏️ v0.156.40 — 08/12/2026 · 09:17 — Aligned text lines, wider notebook columns, row and column sizes typed by hand
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1479 tests passed)*
 

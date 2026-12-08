@@ -21,6 +21,7 @@ import java.io.File
 import java.io.OutputStream
 import java.text.DateFormat
 import java.util.Date
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
@@ -46,6 +47,14 @@ import kotlin.math.sin
 // telefono e PC, il testo lo misurano e i fogli li disegnano gli attrezzi di
 // ogni sistema (`PdfBackend`: Android sul telefono, PDFBox sul PC).
 // ---------------------------------------------------------------------------
+
+/**
+ * **La larghezza a cui si è disegnato** (dal 08/12/2026): quella più usata dai tratti di [pages], in dp; null
+ * se nessun tratto la sa (quelli di prima). Il PDF coi disegni si impagina a quella.
+ */
+fun drawingWidthOf(pages: List<ExportPage>): Float? =
+    pages.flatMap { it.strokes }.mapNotNull { stroke -> stroke.pageWidth?.let { kotlin.math.round(it) } }
+        .groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
 
 /** Com'è venuto il PDF: quanti fogli. */
 data class PdfResult(val pages: Int)
@@ -188,9 +197,16 @@ class PdfExport(
             y = layout.marginTop
         }
 
+        /** Chi vuole sapere dove finisce davvero la prima cosa di un blocco (dopo un eventuale foglio nuovo). */
+        var onPlaced: ((Spot) -> Unit)? = null
+
         /** Un foglio nuovo se [height] non ci sta più (e su questo c'è già qualcosa). */
         fun ensure(height: Float) {
             if (y + height > bottom && y > layout.marginTop) newSheet()
+            onPlaced?.let { placed ->
+                onPlaced = null
+                placed(here)
+            }
         }
 
         fun draw(op: (PdfCanvas) -> Unit) {
@@ -232,14 +248,21 @@ class PdfExport(
             val line = fixedLine(spans, checkbox = item.any { it.type == BlockType.CHECKBOX }, spacing = look.spacingOf(item.first()))
             item.forEach { runLine[it.id] = line }
         }
-        val itemTops = HashMap<String, Spot>()
+        // Dove comincia ogni blocco (dal 08/12/2026 anche quelli dentro un gruppo, per i tratti attaccati alla
+        // loro riga): dove finisce davvero la sua prima riga, anche se va sul foglio dopo.
+        val blockTops = HashMap<String, Spot>()
         for (line in exportLines(page)) {
             val block = line.block
-            if (items.itemOf[block.id] == block.id) itemTops[block.id] = sheets.here
+            var placed: Spot? = null
+            val start = sheets.here
+            sheets.onPlaced = { placed = it }
             block(sheets, line, page, runLine[block.id])
+            sheets.onPlaced = null
+            blockTops.putIfAbsent(block.id, placed ?: start)
             sheets.y += blockGap
         }
-        if (page.strokes.isNotEmpty()) drawStrokes(sheets, page.strokes, headerTop, items.itemOf, itemTops)
+        val itemTops = blockTops.filterKeys { items.itemOf[it] == it }
+        if (page.strokes.isNotEmpty()) drawStrokes(sheets, page.strokes, headerTop, items.itemOf, itemTops, blockTops)
     }
 
     /** Le voci della pagina: per ogni blocco in cima, la prima riga della sua voce; e i gruppi di righe. */
@@ -621,21 +644,32 @@ class PdfExport(
      * un'isola), in dp moltiplicati per [PdfLayout.dpScale]. Un tratto che
      * scende oltre il foglio continua in cima al foglio dopo. Prima gli
      * evidenziatori, che stanno sotto gli altri.
+     *
+     * **Dal 08/12/2026 attaccati alla loro riga** (`InkStrokeEntity.lineBlockId`): in un gruppo lungo le
+     * piccole differenze d'altezza fra le righe dell'editor e quelle del PDF non si sommano più. Un tratto
+     * fatto con la pagina larga diversamente da quella del PDF si allarga o si stringe con lo spazio del testo.
      */
     private fun drawStrokes(
         sheets: Sheets,
         strokes: List<InkStrokeEntity>,
         headerTop: Spot,
         itemOf: Map<String, String>,
-        itemTops: Map<String, Spot>
+        itemTops: Map<String, Spot>,
+        blockTops: Map<String, Spot>
     ) {
         val s = layout.dpScale ?: return
+        val pageDp = layout.pageWidth / s
+        val textLeft = layout.margin / s
         for (stroke in strokes.sortedBy { it.tool != InkTool.HIGHLIGHTER }) {
-            val origin = if (stroke.anchor == InkStrokeEntity.HEADER_ANCHOR) headerTop else {
+            // `lineOffset`: quanto la riga sta sotto l'origine dei punti (sul PC anche la barra in cima).
+            val line = stroke.lineBlockId?.let { blockTops[it] } ?: headerTop.takeIf { stroke.anchor == InkStrokeEntity.HEADER_ANCHOR }
+            val origin = if (line != null) Spot(line.sheet, line.y - (stroke.lineOffset ?: 0f) * s) else {
                 anchorIds(stroke.anchor).firstNotNullOfOrNull { id -> itemOf[id]?.let { itemTops[it] } }
             } ?: continue
-            val points = decodeInkPoints(stroke.points)
-            if (points.isEmpty()) continue
+            val drawn = decodeInkPoints(stroke.points)
+            if (drawn.isEmpty()) continue
+            val stretch = stroke.pageWidth?.takeIf { abs(it - pageDp) >= 1f && it > textLeft * 2 }?.let { (pageDp - textLeft * 2) / (it - textLeft * 2) }
+            val points = if (stretch == null) drawn else drawn.map { it.copy(x = textLeft + (it.x - textLeft) * stretch) }
             val path = inkPath(stroke.tool, stroke.width, points, s)
             val boundsBottom = path.bounds()[3]
             val paint = inkPaint(stroke, s)

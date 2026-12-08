@@ -7,12 +7,14 @@ import com.gabriele.notionlocal.data.entity.InkStrokeEntity
 import com.gabriele.notionlocal.data.entity.InkTool
 import com.gabriele.notionlocal.data.ink.EraserMode
 import com.gabriele.notionlocal.data.ink.InkBounds
+import com.gabriele.notionlocal.data.ink.InkLine
 import com.gabriele.notionlocal.data.ink.InkPoint
 import com.gabriele.notionlocal.data.ink.boundsOf
 import com.gabriele.notionlocal.data.ink.decodeInkPoints
 import com.gabriele.notionlocal.data.ink.encodeInkPoints
 import com.gabriele.notionlocal.data.ink.eraseFromStroke
 import com.gabriele.notionlocal.data.ink.strokeTouched
+import com.gabriele.notionlocal.data.ink.withLine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -88,18 +90,33 @@ class InkViewModel(private val db: AppDatabase) : ViewModel() {
         }
     }
 
-    fun addStroke(anchor: String, tool: InkTool, color: Long, width: Float, points: List<InkPoint>) {
+    fun addStroke(anchor: String, tool: InkTool, color: Long, width: Float, points: List<InkPoint>, line: InkLine? = null) {
         val pageId = pageId ?: return
         if (points.isEmpty()) return
-        val stroke = InkStrokeEntity(
+        val entity = InkStrokeEntity(
             pageId = pageId,
             anchor = anchor,
             tool = tool,
             color = color,
             width = width,
             points = encodeInkPoints(points)
-        ).toStroke()
+        )
+        val stroke = (if (line != null) entity.withLine(line) else entity).toStroke()
         apply(InkEdit(removed = emptyList(), added = listOf(stroke)), record = true)
+    }
+
+    /**
+     * **La riga e la larghezza della pagina dei tratti di prima** (dal 08/12/2026, vedi
+     * `InkStrokeEntity.lineBlockId`): le mette l'editor quando le sa. Non è una modifica da annullare.
+     */
+    fun fillLines(lines: Map<String, InkLine>) {
+        val changed = _strokes.value.mapNotNull { stroke ->
+            lines[stroke.id]?.let { stroke.entity.withLine(it) }?.takeIf { it != stroke.entity }
+        }
+        if (changed.isEmpty()) return
+        val byId = changed.associateBy { it.id }
+        _strokes.value = _strokes.value.map { stroke -> byId[stroke.id]?.let { stroke.copy(entity = it) } ?: stroke }
+        viewModelScope.launch { dao.updateAll(changed) }
     }
 
     // --- La gomma: una passata è una modifica sola ---

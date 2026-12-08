@@ -23,8 +23,11 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 
 actual fun pdfWriter(context: PlatformContext, fileOf: (String) -> File?, untitled: String, drawings: Boolean): PdfWriter? {
-    val pdf = PdfExport(fileOf, untitled, if (drawings) PdfLayout.phone(context) else PdfLayout.DOCUMENT)
-    return PdfWriter { pages, out -> pdf.write(pages, out) }
+    // Coi disegni, larga quanto la pagina su cui si è disegnato (dal 08/12/2026); se non si sa, quanto lo schermo.
+    return PdfWriter { pages, out ->
+        val layout = if (!drawings) PdfLayout.DOCUMENT else drawingWidthOf(pages)?.let { PdfLayout.phone(it) } ?: PdfLayout.phone(context)
+        PdfExport(fileOf, untitled, layout).write(pages, out)
+    }
 }
 
 /** **Mandare, salvare, stampare** un file esportato, sul telefono. */
