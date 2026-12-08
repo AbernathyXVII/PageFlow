@@ -246,6 +246,53 @@ class ExportExtrasTest {
         assertEquals(Color.WHITE, bitmap.getPixel((310 * s).toInt(), row))
     }
 
+    /**
+     * Un tratto sta sulla sua riga, non sul gruppo: due tratti sulla riga "c",
+     * fatti quando sopra c'era molto più o molto meno spazio, finiscono alla
+     * stessa altezza del PDF (5 dp sotto la cima della riga).
+     */
+    @Test
+    fun aDrawingStaysOnItsLine() {
+        val red = 0xFFE03E3E
+        fun stroke(fromX: Float, toX: Float, offset: Float) = InkStrokeEntity(
+            pageId = "p", anchor = "a,b,c,d", tool = InkTool.MARKER, color = red, width = 6f,
+            points = encodeInkPoints(listOf(InkPoint(fromX, offset + 5f), InkPoint(toX, offset + 5f))),
+            lineBlockId = "c", lineOffset = offset, pageWidth = 411f
+        )
+        val page = ExportPage(
+            page = PageEntity(id = "p", title = "Schizzi"),
+            blocks = listOf(text("a", "p", "Uno", 0), text("b", "p", "Due", 1), text("c", "p", "Tre", 2), text("d", "p", "Quattro", 3)),
+            cells = emptyList(),
+            strokes = listOf(stroke(40f, 150f, offset = 900f), stroke(220f, 330f, offset = 100f))
+        )
+        assertEquals(411f, drawingWidthOf(listOf(page)))
+        val layout = PdfLayout.phone(411f)
+        val export = PdfExport(fileOf = { null }, untitled = "Untitled", layout = layout)
+        val sheets = export.layOut(listOf(page))
+        assertEquals(1, sheets.list.size)
+        val bitmap = Bitmap.createBitmap(layout.pageWidth, layout.pageHeight, Bitmap.Config.ARGB_8888)
+        bitmap.eraseColor(Color.WHITE)
+        export.draw(sheets, 0, AndroidPdfCanvas(Canvas(bitmap)))
+        val s = layout.dpScale!!
+        fun redRows(x: Float) = (0 until layout.pageHeight).filter { y ->
+            val px = bitmap.getPixel((x * s).toInt(), y)
+            Color.red(px) > 180 && Color.green(px) < 120
+        }
+        val left = redRows(90f)
+        assertTrue("righe rosse: $left", left.isNotEmpty())
+        assertEquals(left, redRows(270f))
+    }
+
+    @Test
+    fun thePdfTakesTheWidthMostDrawingsWereMadeAt() {
+        fun page(vararg widths: Float?) = ExportPage(
+            page = PageEntity(id = "p", title = "P"), blocks = emptyList(), cells = emptyList(),
+            strokes = widths.map { InkStrokeEntity(pageId = "p", anchor = "a", tool = InkTool.PEN, color = 0, width = 2f, points = "", pageWidth = it) }
+        )
+        assertEquals(600f, drawingWidthOf(listOf(page(599.8f, 600f), page(411f, null))))
+        assertEquals(null, drawingWidthOf(listOf(page(null))))
+    }
+
     @Test
     fun aDatabaseWithManyColumnsBecomesCards() {
         val many = ExportDatabase(

@@ -84,6 +84,17 @@ class InkGeometryTest {
     }
 
     @Test
+    fun aStrokeBelongsToTheLineUnderItsMiddle() {
+        val tops = mapOf("a" to 0f, "b" to 40f, "c" to 100f)
+        assertEquals("b" to 40f, lineUnder(listOf("a", "b", "c"), 70f) { tops[it] })
+        assertEquals("c" to 100f, lineUnder(listOf("a", "b", "c"), 100f) { tops[it] })
+        // Sopra la prima riga (un tratto che sale): la prima; senza misure, nessuna.
+        assertEquals("a" to 0f, lineUnder(listOf("a", "b"), -20f) { tops[it] })
+        assertEquals("b" to 40f, lineUnder(listOf("x", "b", "c"), 50f) { tops[it] })
+        assertNull(lineUnder(listOf("x", "y"), 50f) { tops[it] })
+    }
+
+    @Test
     fun thicknessSteps() {
         assertEquals(2, nearestPreset(listOf(1f, 2f, 3f, 5f, 8f), 3.2f))
         assertEquals(2.5f, thicker(2f), 0.001f)

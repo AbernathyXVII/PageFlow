@@ -172,6 +172,10 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.gabriele.notionlocal.data.entity.InkStrokeEntity
 import com.gabriele.notionlocal.data.ink.InkPrefs
 import com.gabriele.notionlocal.data.ink.resolveAnchor
+import com.gabriele.notionlocal.data.ink.InkLine
+import com.gabriele.notionlocal.data.ink.InkPoint
+import com.gabriele.notionlocal.data.ink.anchorIds
+import com.gabriele.notionlocal.data.ink.lineUnder
 import com.gabriele.notionlocal.viewmodel.InkViewModel
 import com.gabriele.notionlocal.ui.i18n.LockStrings
 import com.gabriele.notionlocal.data.notify.NotificationCommand
@@ -326,6 +330,8 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.rememberUpdatedState
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.foundation.shape.CircleShape
 import com.gabriele.notionlocal.ui.theme.NotionGray400
@@ -2391,6 +2397,51 @@ private fun PageEditorContent(
                 { sideScroll.offset }
             }
             inkState.coverHeightPx = if (page?.coverImage != null) with(inkDensity) { coverHeightOf(page, liveCoverHeight).toPx() } else 0f
+            // **La riga di un tratto e la larghezza della pagina** (dal 08/12/2026, per il PDF: vedi
+            // `InkStrokeEntity.lineBlockId`). Null se non si sa: un gruppo di righe non ancora disegnato, la
+            // pagina non ancora misurata, o niente più a cui il tratto sia attaccato.
+            val inkLineOf: (String, List<InkPoint>) -> InkLine? = { anchor, points ->
+                val width = (pageAreaWidth - pageLeftInset - pageRightInset).value.takeIf { it > 0f }
+                val index = resolveAnchor(anchor, inkState.itemOfBlock)
+                // I punti contano dalla cima della voce più lo spazio sopra la lista (la barra del PC, 40 dp;
+                // 0 sul telefono), le righe dalla cima della voce: lo scarto va nello stesso conto dei punti.
+                val pad = -listState.layoutInfo.viewportStartOffset / inkDensity.density
+                when {
+                    width == null || index == null || points.isEmpty() -> null
+                    anchor == InkStrokeEntity.HEADER_ANCHOR -> InkLine(null, pad, width)
+                    // Un'isola (un toggle, un database, un'immagine…) è una riga sola.
+                    index !in inkState.slidingItems -> InkLine(anchorIds(anchor).first { it in inkState.itemOfBlock }, pad, width)
+                    else -> {
+                        val tops = inkState.itemKeys.getOrNull(index)?.let { visibleRunLines.lineTops[it] }
+                        val middle = (points.minOf { it.y } + points.maxOf { it.y }) / 2f - pad
+                        tops?.let { top -> lineUnder(anchorIds(anchor), middle) { id -> top(id)?.div(inkDensity.density) } }
+                            ?.let { (id, offset) -> InkLine(id, offset + pad, width) }
+                    }
+                }
+            }
+            val latestInkLineOf = rememberUpdatedState(inkLineOf)
+            // **I tratti di prima**, senza riga né larghezza: li completa l'editor del telefono, dove si disegna,
+            // quando la loro voce è sullo schermo. Sul PC no: lì il testo va a capo in altri punti.
+            if (!isPc) {
+                LaunchedEffect(inkViewModel, inkState) {
+                    combine(inkViewModel.strokes, snapshotFlow { listState.layoutInfo.visibleItemsInfo.map { it.index }.toSet() }) { strokes, visible ->
+                        strokes to visible
+                    }.collectLatest { (strokes, visible) ->
+                        // Le righe appena aperte possono non essere ancora misurate (`lineTops` non è uno stato):
+                        // qualche altro tentativo invece di aspettare che si scorra.
+                        repeat(5) {
+                            val pending = strokes.filter { stroke ->
+                                stroke.entity.pageWidth == null && (stroke.entity.anchor == InkStrokeEntity.HEADER_ANCHOR ||
+                                    resolveAnchor(stroke.entity.anchor, inkState.itemOfBlock) in visible)
+                            }
+                            val lines = pending.mapNotNull { stroke -> latestInkLineOf.value(stroke.entity.anchor, stroke.points)?.let { stroke.id to it } }
+                            inkViewModel.fillLines(lines.toMap())
+                            if (lines.size == pending.size) return@collectLatest
+                            delay(400)
+                        }
+                    }
+                }
+            }
             val focusPark = remember { FocusRequester() }
 
             // **Il salto di un collegamento dentro la pagina** (dal 20/10/2026,
@@ -2831,7 +2882,7 @@ private fun PageEditorContent(
                                 state = inkState,
                                 originX = pageLeftInset,
                                 onStroke = { anchor, pen, points ->
-                                    inkViewModel.addStroke(anchor, pen.tool, pen.color, pen.width, points)
+                                    inkViewModel.addStroke(anchor, pen.tool, pen.color, pen.width, points, inkLineOf(anchor, points))
                                 },
                                 onErase = { x, y ->
                                     val info = listState.layoutInfo

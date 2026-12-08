@@ -33,6 +33,8 @@ import androidx.sqlite.execSQL
 import com.gabriele.notionlocal.data.AppDatabase
 import com.gabriele.notionlocal.data.buildAppDatabase
 import com.gabriele.notionlocal.data.entity.BlockEntity
+import com.gabriele.notionlocal.data.entity.InkStrokeEntity
+import com.gabriele.notionlocal.data.entity.InkTool
 import com.gabriele.notionlocal.data.entity.PageEntity
 import com.gabriele.notionlocal.data.repository.PageRepository
 import com.gabriele.notionlocal.data.settings.AppSettings
@@ -79,7 +81,7 @@ class DesktopPageCommentsTest {
         dir.deleteRecursively()
     }
 
-    /** Un database della versione 70 (senza la colonna dei commenti né quelle della 72) si apre, si aggiorna e non perde niente. */
+    /** Un database della versione 70 (senza la colonna dei commenti né quelle della 72 e della 73) si apre, si aggiorna e non perde niente. */
     @Test
     fun aVersion70DatabaseIsUpdated() {
         val file = File(dir, "notion_local.db")
@@ -93,6 +95,8 @@ class DesktopPageCommentsTest {
             connection.execSQL("ALTER TABLE pages DROP COLUMN commentsJson")
             // E senza quelle della 72 (dal 07/12/2026): più filtri, altezza delle righe.
             listOf("moreFiltersJson", "rowHeight", "rowHeights").forEach { connection.execSQL("ALTER TABLE pages DROP COLUMN $it") }
+            // E senza quelle della 73 (dal 08/12/2026): la riga e la larghezza della pagina dei tratti.
+            listOf("lineBlockId", "lineOffset", "pageWidth").forEach { connection.execSQL("ALTER TABLE ink_strokes DROP COLUMN $it") }
             connection.execSQL("PRAGMA user_version = 70")
         }
         runBlocking {
@@ -103,6 +107,8 @@ class DesktopPageCommentsTest {
             assertEquals(listOf("Ciao"), parseComments(db.pageDao().getById("vecchia")?.commentsJson).map { it.text })
             db.pageDao().update(db.pageDao().getById("vecchia")!!.copy(moreFiltersJson = """{"a":"b"}""", rowHeight = 60, rowHeights = """{"r":90}"""))
             assertEquals(60, db.pageDao().getById("vecchia")?.rowHeight)
+            db.inkDao().insertAll(listOf(InkStrokeEntity(pageId = "vecchia", anchor = "b", tool = InkTool.PEN, color = 0, width = 2f, points = "1,2,50", lineBlockId = "b", lineOffset = 30f, pageWidth = 412f)))
+            assertEquals(412f, db.inkDao().getForPageOnce("vecchia").single().pageWidth)
             db.close()
         }
     }

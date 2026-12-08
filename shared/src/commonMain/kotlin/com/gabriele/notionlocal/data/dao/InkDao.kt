@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Update
 import com.gabriele.notionlocal.data.entity.InkStrokeEntity
 
 /** I disegni a mano delle pagine: vedi `InkStrokeEntity`. */
@@ -17,6 +18,10 @@ interface InkDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(strokes: List<InkStrokeEntity>)
+
+    /** Solo quelli che ci sono ancora (vedi `InkViewModel.fillLines`). */
+    @Update
+    suspend fun updateAll(strokes: List<InkStrokeEntity>)
 
     @Query("DELETE FROM ink_strokes WHERE id IN (:ids)")
     suspend fun deleteByIds(ids: List<String>)

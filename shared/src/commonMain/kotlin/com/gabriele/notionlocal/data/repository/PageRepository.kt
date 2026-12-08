@@ -1761,7 +1761,8 @@ class PageRepository(private val db: AppDatabase) {
                     stroke.copy(
                         id = UUID.randomUUID().toString(),
                         pageId = copyId,
-                        anchor = remapAnchor(stroke.anchor, newBlockIds)
+                        anchor = remapAnchor(stroke.anchor, newBlockIds),
+                        lineBlockId = stroke.lineBlockId?.let { newBlockIds[it] ?: it }
                     )
                 }
             )

@@ -94,7 +94,10 @@ data class VersionStroke(
     val color: Long,
     val width: Float,
     val points: String,
-    val createdAt: Long
+    val createdAt: Long,
+    val lineBlockId: String? = null,
+    val lineOffset: Float? = null,
+    val pageWidth: Float? = null
 )
 
 fun BlockEntity.toVersion() = VersionBlock(
@@ -116,11 +119,13 @@ fun TableCellEntity.toVersion() = VersionCell(id = id, blockId = blockId, rowInd
 fun VersionCell.toEntity() = TableCellEntity(id = id, blockId = blockId, rowIndex = rowIndex, colIndex = colIndex, text = text)
 
 fun InkStrokeEntity.toVersion() = VersionStroke(
-    id = id, anchor = anchor, tool = tool, color = color, width = width, points = points, createdAt = createdAt
+    id = id, anchor = anchor, tool = tool, color = color, width = width, points = points, createdAt = createdAt,
+    lineBlockId = lineBlockId, lineOffset = lineOffset, pageWidth = pageWidth
 )
 
 fun VersionStroke.toEntity(pageId: String) = InkStrokeEntity(
-    id = id, pageId = pageId, anchor = anchor, tool = tool, color = color, width = width, points = points, createdAt = createdAt
+    id = id, pageId = pageId, anchor = anchor, tool = tool, color = color, width = width, points = points, createdAt = createdAt,
+    lineBlockId = lineBlockId, lineOffset = lineOffset, pageWidth = pageWidth
 )
 
 private val spansJson = Json { ignoreUnknownKeys = true }
