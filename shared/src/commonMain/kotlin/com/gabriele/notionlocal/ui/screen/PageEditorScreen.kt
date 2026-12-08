@@ -2513,35 +2513,45 @@ private fun PageEditorContent(
                                 upward = index > listState.firstVisibleItemIndex
                             )
                         }
-                        listState.scrollToItem(index)
+                        // **Senza scatti** (8/12/2026, trovato dall'utente: "uno scattino prima verso l'alto e
+                        // poi verso il basso"): il margine c'è già dal primo spostamento, e dove sta la riga si
+                        // legge subito, perché scrollToItem misura e piazza le righe all'istante. Prima si
+                        // aspettavano sempre due fotogrammi, e in quelli si vedeva il blocco attaccato in cima.
+                        val margin = if (forFind) findMarginPx else jumpMarginPx
+                        listState.scrollToItem(index, -margin.roundToInt())
                         val item = items[found]
                         if (item is RenderItem.Run) {
-                            // La riga sta dentro il gruppo. Di solito scrollToItem l'ha già misurato e si sa
-                            // subito dove: aspettando che fosse disegnato, la pagina mostrava il gruppo attaccato
-                            // in cima e poi scendeva al margine (lo "scattino" trovato dall'utente l'8/12/2026).
+                            // La riga sta dentro il gruppo; se non si sa ancora dove, si aspetta che sia disegnato.
                             fun lineTop() = visibleRunLines.lineTops[renderItemKey(item)]?.invoke(anchor.id)
                             val top = lineTop() ?: run {
                                 withFrameNanos { }
                                 withFrameNanos { }
                                 lineTop()
                             }
-                            top?.let { listState.scrollToItem(index, it.roundToInt()) }
+                            top?.let { listState.scrollToItem(index, (it - margin).roundToInt()) }
                         }
                         // **Una riga dentro un altro blocco** (colonne, toggle…; dal 18/11/2026): la
                         // pagina scende fin lì, e si illumina lei, non tutto il blocco (vedi `nestedAnchor`).
                         // Se non si vede (un toggle chiuso), si illumina il blocco che la contiene.
                         var lit = anchor.id
                         if (blockId != anchor.id) {
-                            withFrameNanos { }
-                            withFrameNanos { }
-                            val spot = nestedSpots.coordinates[blockId]?.takeIf { it.isAttached }
-                            val listTop = pageListCoordinates.get()?.takeIf { it.isAttached }?.positionInWindow()?.y
-                            if (spot != null && listTop != null) {
-                                listState.scrollBy(spot.positionInWindow().y - listTop)
+                            // Quanto sta sotto l'inizio delle righe, cioè dopo lo spazio in cima dell'elenco (sul PC
+                            // la barra): senza, dentro toggle e colonne la riga si fermava 40 punti più su che fuori.
+                            fun below(): Float? {
+                                val spot = nestedSpots.coordinates[blockId]?.takeIf { it.isAttached } ?: return null
+                                val listTop = pageListCoordinates.get()?.takeIf { it.isAttached }?.positionInWindow()?.y ?: return null
+                                return spot.positionInWindow().y - listTop - listState.layoutInfo.beforeContentPadding
+                            }
+                            val offset = below() ?: run {
+                                withFrameNanos { }
+                                withFrameNanos { }
+                                below()
+                            }
+                            if (offset != null) {
+                                listState.scrollBy(offset - margin)
                                 lit = blockId
                             }
                         }
-                        listState.scrollBy(-(if (forFind) findMarginPx else jumpMarginPx))
                         // Trovata dentro un blocco chiuso (un toggle): s'illumina lui, che la contiene.
                         if (!forFind || lit != blockId) viewModel.highlightBlock(lit)
                     }
