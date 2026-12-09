@@ -259,6 +259,8 @@ object EditorStrings {
         "빈 토글입니다. 탭하여 블록을 추가하세요.",
         "空のトグルです。タップしてブロックを追加します。"
     )
+    val addTableRow get() = t("Add row", "Aggiungi riga", "Zeile hinzufügen", "Ajouter une ligne", "Añadir fila", "添加行", "행 추가", "行を追加")
+    val addTableColumn get() = t("Add column", "Aggiungi colonna", "Spalte hinzufügen", "Ajouter une colonne", "Añadir columna", "添加列", "열 추가", "列を追加")
     val deleteRow get() = t("Delete row", "Elimina riga", "Zeile löschen", "Supprimer la ligne", "Eliminar fila", "删除行", "행 삭제", "行を削除")
     val deleteColumn get() = t("Delete column", "Elimina colonna", "Spalte löschen", "Supprimer la colonne", "Eliminar columna", "删除列", "열 삭제", "列を削除")
     val deleteTable get() =t("Delete table", "Elimina tabella", "Tabelle löschen", "Supprimer le tableau", "Eliminar tabla", "删除表格", "표 삭제", "テーブルを削除")

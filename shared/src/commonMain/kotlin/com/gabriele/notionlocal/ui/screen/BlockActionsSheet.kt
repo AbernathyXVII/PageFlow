@@ -47,6 +47,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.DriveFileMove
 import androidx.compose.material.icons.filled.TableRows
+import androidx.compose.material.icons.filled.ViewColumn
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EditOff
 import androidx.compose.material.icons.filled.Fingerprint
@@ -505,6 +506,11 @@ fun BlockActionsHost(
                     TextBlockMenu(
                         title = viewModel.plainTextOf(block).lineSequence().firstOrNull().orEmpty()
                             .ifBlank { EditorStrings.blockType(blockTypeLabel(block.type)) },
+                        tableGroup = if (block.type == BlockType.TABLE) {
+                            { TableLinesGroup(block, viewModel, onDismiss) }
+                        } else {
+                            null
+                        },
                         onAddLine = { below ->
                             onDismiss()
                             viewModel.addLineNextTo(block, below)
@@ -1223,6 +1229,44 @@ private fun AddLineGroup(onAddLine: (Boolean) -> Unit) {
     Spacer(modifier = Modifier.size(12.dp))
 }
 
+/**
+ * **"Add row" e "Add column" nei sei puntini di una tabella semplice, sopra a tutto** (dal 09/12/2026, chiesto
+ * dall'utente, al posto della barra sotto la tabella). Sul telefono, dove non c'è il clic destro sulle celle, anche
+ * "Delete row" e "Delete column" della cella toccata per ultima.
+ */
+@Composable
+private fun TableLinesGroup(block: BlockEntity, viewModel: PageEditorViewModel, onDismiss: () -> Unit) {
+    fun run(action: () -> Unit) {
+        onDismiss()
+        action()
+    }
+    val cell = if (isPc) null else viewModel.lastTableCell[block.id]?.takeIf { it.first < block.tableRows && it.second < block.tableCols }
+    OptionsGroup {
+        OptionRow(icon = Icons.Filled.TableRows, label = EditorStrings.addTableRow, onClick = { run { viewModel.resizeTable(block, block.tableRows + 1, block.tableCols) } })
+        HorizontalDivider()
+        OptionRow(icon = Icons.Filled.ViewColumn, label = EditorStrings.addTableColumn, onClick = { run { viewModel.resizeTable(block, block.tableRows, block.tableCols + 1) } })
+        if (cell != null && block.tableRows > 1) {
+            HorizontalDivider()
+            OptionRow(
+                icon = Icons.Filled.TableRows,
+                label = EditorStrings.deleteRow,
+                tint = MaterialTheme.colorScheme.error,
+                onClick = { run { viewModel.deleteTableLine(block, cell.first, null) } }
+            )
+        }
+        if (cell != null && block.tableCols > 1) {
+            HorizontalDivider()
+            OptionRow(
+                icon = Icons.Filled.ViewColumn,
+                label = EditorStrings.deleteColumn,
+                tint = MaterialTheme.colorScheme.error,
+                onClick = { run { viewModel.deleteTableLine(block, null, cell.second) } }
+            )
+        }
+    }
+    Spacer(modifier = Modifier.size(12.dp))
+}
+
 /** Il menu di un divisore: spostarlo, le righe sopra e sotto, e toglierlo (dal 05/10/2026). */
 @Composable
 private fun DividerBlockMenu(
@@ -1271,9 +1315,12 @@ private fun TextBlockMenu(
     /** "Paragraph" (dal 21/10/2026): lo spazio fra i blocchi e dopo il marcatore di questa riga. */
     onParagraph: (() -> Unit)? = null,
     /** "Align" (dal 08/12/2026): il testo a sinistra, al centro o a destra. Null per i tipi che non si allineano. */
-    onAlign: (() -> Unit)? = null
+    onAlign: (() -> Unit)? = null,
+    /** Le tabelle semplici: le loro righe e colonne, sopra a tutto (vedi [TableLinesGroup]). */
+    tableGroup: (@Composable () -> Unit)? = null
 ) {
     MenuTitle(title)
+    tableGroup?.invoke()
     AddLineGroup(onAddLine)
     OptionsGroup {
         OptionRow(

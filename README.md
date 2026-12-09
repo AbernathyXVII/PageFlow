@@ -1126,6 +1126,61 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.46 — 09/12/2026 · 11:59 — Hide when empty, a template for each view, simple tables like Excel
+*(Claude Code on the PC; not yet tested by the user; not installed on the phone yet; 1513 tests passed)*
+
+- **[Change]** **[📱 Mobile · 💻 PC]** **"Hide when empty" for the
+  properties of a page**: in the page of a database row, a tap (or a click)
+  on the name of a property has "Hide when empty". The chosen properties
+  without a value (an unticked checkbox and a Rollup with no linked rows
+  count as empty) don't show at the top of the pages of that database:
+  "N more properties" under the others shows them, "Hide empty properties"
+  hides them again. A property emptied while writing in it stays until the
+  page is closed
+- **[Change]** **[📱 Mobile · 💻 PC]** **A default template for each
+  view**: in a view other than the first one of a database, the Templates
+  sheet has "Default in this view": one of the templates, "Empty page", or
+  "Same as all views". "New page" in that view, in its groups and on the
+  days of its calendar starts from it; the other views keep the default
+  template of the database
+- **[Change]** **[💻 PC]** **Simple tables like Excel**: click a cell
+  and press Esc, and it gets a blue border, like the cells of a database.
+  Then, with the cell chosen or while writing in it, Enter and the down
+  arrow go to the cell below, the up arrow to the one above, Tab and the
+  right arrow to the cell on the right, Shift+Tab and the left arrow to the
+  one on the left; on the last row or column nothing happens. While
+  writing, the arrows first move through the letters, and go to the next
+  cell from the edge of the text (its first or last line, its start or
+  end); Shift+Enter starts a new line in the cell, and F2 goes back to
+  writing in a chosen cell. Alt+Tab belongs to Windows (it switches
+  windows), so the way back is Shift+Tab, as in Excel
+- **[Change]** **[📱 Mobile · 💻 PC]** **"Add row" and "Add column" in the
+  six dots of a simple table**, at the top of its menu. The "+ Row",
+  "+ Column", "− Row" and "− Column" buttons and the bin under the table
+  are gone: on the PC a row or a column goes away with a right click on one
+  of its cells; on the phone, where there's no right click, the six dots
+  also have "Delete row" and "Delete column" for the last cell touched
+- **[Bug fix]** **[💻 PC]** **Ctrl+Z and Ctrl+Y after "Delete row" or
+  "Delete column"**: Ctrl+Z brings the row or the column back with its
+  text, Ctrl+Y takes it away again. Before, the keys did nothing there,
+  because the table lost the focus
+- **[Change]** **[📱 Mobile · 💻 PC]** **The comment field only from "Add a
+  comment"**: in a page with comments, the "Add a comment…" field no longer
+  stays open under them. It opens from "Add a comment" in the three dots,
+  and goes away once the comment is sent (or with Esc, or left empty)
+- **[Project]** `PageParagraph.hideWhenEmpty` (on the database) and
+  `viewRowTemplate` (on the view, "" for the empty page), no migration;
+  `propertyLooksEmpty`, `defaultRowTemplateOf`,
+  `DatabaseViewModel.setHideWhenEmpty` / `setViewRowTemplate`. Tests
+  `DesktopHideWhenEmptyTest`, `RowTemplatesTest.aViewCanHaveItsOwnDefaultTemplate`.
+  Simple tables: `tableCellStep` (where a key goes while writing in a cell),
+  a `TextFieldValue` for every cell, `TableLinesGroup` in the menu of the
+  six dots, `PageEditorViewModel.lastTableCell`; after "Delete row" the
+  focus goes to the keys point of the table. Tests in
+  `DesktopSimpleTableTest` (`whileWritingTheKeysMoveBetweenCells`,
+  `whereTheKeysGoWhileWriting`, `theSixDotsAddARowAndAColumn`, Ctrl+Z and
+  Ctrl+Y from the keyboard) and `DesktopPageCommentsTest`
+
 ### ✏️ v0.156.45 — 09/12/2026 · 11:16 — Blocks from the Side peek to the page under it, the usual shortcuts in the list
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1507 tests passed)*
 

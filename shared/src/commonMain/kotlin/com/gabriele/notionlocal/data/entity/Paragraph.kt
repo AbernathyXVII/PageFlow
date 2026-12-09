@@ -140,6 +140,17 @@ data class PageParagraph(
     /** Sul database: il template che prende ogni riga nuova ("Set as default"), o null. */
     val defaultRowTemplate: String? = null,
     /**
+     * **Il template di sempre di una vista** (dal 09/12/2026, chiesto dall'utente per il Diario con dentro sogni e
+     * settimane): sulla vista, il template delle righe nuove nate lì, "" per la pagina vuota; null = quello del
+     * database ([defaultRowTemplate]). Vedi `defaultRowTemplateOf`.
+     */
+    val viewRowTemplate: String? = null,
+    /**
+     * **"Hide when empty"** (dal 09/12/2026, come su Notion): sul database, le proprietà che la pagina di una riga
+     * non mostra quando sono vuote; "N more properties" le fa vedere. Null = tutte, come prima.
+     */
+    val hideWhenEmpty: List<String>? = null,
+    /**
      * **Una proprietà Image come anteprima delle schede della galleria** (dal 02/12/2026, chiesto dall'utente, come
      * "Files & media" su Notion): l'id della colonna. Con lei `galleryCardPreview` vale "copertina", così una
      * versione vecchia mostra la copertina. Null: quello che dice `galleryCardPreview`.
