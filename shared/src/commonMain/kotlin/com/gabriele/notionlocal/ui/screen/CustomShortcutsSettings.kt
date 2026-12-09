@@ -47,6 +47,8 @@ import com.gabriele.notionlocal.ui.navigation.LocalShortcuts
 import com.gabriele.notionlocal.ui.navigation.ShortcutCommand
 import com.gabriele.notionlocal.ui.navigation.assignShortcut
 import com.gabriele.notionlocal.ui.navigation.builtInShortcutName
+import com.gabriele.notionlocal.ui.navigation.builtInShortcutsOf
+import com.gabriele.notionlocal.ui.navigation.fixedShortcuts
 import com.gabriele.notionlocal.ui.navigation.comboOf
 import com.gabriele.notionlocal.ui.navigation.customCommandFor
 import com.gabriele.notionlocal.ui.navigation.customShortcuts
@@ -93,11 +95,28 @@ fun CustomShortcutsDialog(onDismiss: () -> Unit) {
                                         trailingIcon = { Icon(Icons.Filled.Close, contentDescription = EditorStrings.remove, modifier = Modifier.size(14.dp)) }
                                     )
                                 }
+                                builtInShortcutsOf(command).forEach { combo -> UsualChip(combo) }
                             }
                             IconButton(onClick = { adding = command }, modifier = Modifier.size(32.dp)) {
                                 Icon(Icons.Filled.Add, contentDescription = ShortcutStrings.addShortcut, modifier = Modifier.size(18.dp))
                             }
                         }
+                    }
+                }
+                // Quelle di sempre che non si cambiano: chi preme i loro tasti si sente dire di chi sono, e qui le trova.
+                Text(
+                    ShortcutStrings.usual,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
+                )
+                fixedShortcuts.forEach { (label, combos) ->
+                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.widthIn(min = 150.dp).weight(1f))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1.4f)) {
+                            combos.filter { customCommandFor(it) == null }.forEach { combo -> UsualChip(combo) }
+                        }
+                        Box(modifier = Modifier.size(32.dp))
                     }
                 }
             }
@@ -114,6 +133,12 @@ fun CustomShortcutsDialog(onDismiss: () -> Unit) {
             }
         )
     }
+}
+
+/** I tasti di una scorciatoia di sempre: senza ×, più spenti di quelli dati dall'utente. */
+@Composable
+private fun UsualChip(combo: String) {
+    AssistChip(onClick = {}, label = { Text(combo, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) })
 }
 
 /**
@@ -163,7 +188,7 @@ private fun ShortcutCaptureDialog(command: ShortcutCommand, onDismiss: () -> Uni
                 val owner = chosen?.let(::customCommandFor)?.takeIf { it != command }
                 val note = when {
                     owner != null -> ShortcutStrings.assignedTo(owner.label)
-                    chosen != null -> builtInShortcutName(chosen)?.let(ShortcutStrings::builtIn)
+                    chosen != null && chosen !in builtInShortcutsOf(command) -> builtInShortcutName(chosen)?.let(ShortcutStrings::builtIn)
                     else -> null
                 }
                 note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }

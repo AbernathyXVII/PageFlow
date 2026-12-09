@@ -87,6 +87,10 @@ interface BlockDao {
     @Query("UPDATE blocks SET pageId = :pageId, parentBlockId = NULL, orderIndex = :orderIndex WHERE id = :blockId")
     suspend fun moveToPage(blockId: String, pageId: String, orderIndex: Int)
 
+    /** Le righe dentro un blocco portato in un'altra pagina (vedi `PageRepository.moveBlockToPage`): restano sotto di lui. */
+    @Query("UPDATE blocks SET pageId = :pageId WHERE id IN (:ids)")
+    suspend fun setPageOf(ids: List<String>, pageId: String)
+
     /** Cambia solo le voci in più di un blocco (`BlockAttrs`): il file, l'icona, la lingua… */
     /** Le voci dei riquadri con un'immagine per icona: vedi `PageRepository.iconImagesInUse`. */
     @Query("SELECT attrsJson FROM blocks WHERE type = 'CALLOUT' AND attrsJson LIKE '%iconImage%'")

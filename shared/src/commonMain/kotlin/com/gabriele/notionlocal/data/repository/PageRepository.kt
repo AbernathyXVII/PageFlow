@@ -83,6 +83,8 @@ import kotlinx.coroutines.withContext
 import java.time.ZoneId
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -127,6 +129,9 @@ class PageRepository(private val db: AppDatabase) {
 
     private companion object {
         val VERSION_LOCK = Mutex()
+
+        /** Vedi `historyBreaks`: uno per tutta l'app, perché i repository sono più d'uno. */
+        val HISTORY_BREAKS = MutableSharedFlow<Set<String>>(extraBufferCapacity = 8)
 
         /** Il titolo che una nota al volo prende dalla sua prima riga, al massimo. */
         const val QUICK_NOTE_TITLE_MAX = 80
@@ -2975,17 +2980,62 @@ class PageRepository(private val db: AppDatabase) {
      * **Sposta un blocco in fondo a un'altra pagina** (dal 06/10/2026, per
      * l'immagine: "spostarla da qualche altra parte, di default sempre in
      * fondo alla pagina di destinazione"). I blocchi rimasti si chiudono sul
-     * buco che lascia. Falso se il blocco non c'è più.
+     * buco che lascia, e la colonna che lascia si sistema (`tidyColumn`).
+     * Dal 09/12/2026 (i blocchi trascinati dal Side peek) le righe che ha
+     * dentro vengono con lui. Falso se il blocco non c'è più, o se è il
+     * collegamento a una pagina che contiene quella dove andrebbe: la
+     * pagina finirebbe dentro se stessa.
      */
     suspend fun moveBlockToPage(blockId: String, destinationPageId: String): Boolean = db.withTransaction {
         val block = blockDao.getById(blockId) ?: return@withTransaction false
+        val inside = if (block.pageId == destinationPageId) emptyList() else blockDao.getBlocksForPageOnce(block.pageId).let { all ->
+            val found = mutableListOf<BlockEntity>()
+            var level = listOf(blockId)
+            while (level.isNotEmpty()) {
+                val children = all.filter { it.parentBlockId in level }
+                found += children
+                level = children.map { it.id }
+            }
+            found
+        }
+        if ((inside + block).any { b -> b.linkedPageId?.let { destinationPageId in pagesInside(it) } == true }) return@withTransaction false
         val last = blockDao.lastOrderIndex(destinationPageId) ?: -1
         blockDao.moveToPage(blockId, destinationPageId, last + 1)
         if (block.pageId != destinationPageId) {
+            if (inside.isNotEmpty()) blockDao.setPageOf(inside.map { it.id }, destinationPageId)
             blockDao.shiftOrderIndexes(block.pageId, block.parentBlockId, block.orderIndex + 1, -1)
+            tidyColumn(block.parentBlockId)
+            HISTORY_BREAKS.tryEmit(setOf(block.pageId, destinationPageId))
         }
         true
     }
+
+    /**
+     * **Un blocco in un'altra pagina, al posto scelto** (dal 09/12/2026,
+     * trascinato dal Side peek nella pagina sotto): ci va in fondo
+     * (`moveBlockToPage`, con le righe che ha dentro), e da lì dove dice
+     * [place] (`moveBlockNextTo`, `moveBlockInto`, `moveBlockBeside`), come
+     * trascinato dentro la pagina. Le righe [held] (quelle a capo di una
+     * voce) subito dopo di lui. Falso se non si sposta.
+     */
+    suspend fun moveBlockToPageAt(blockId: String, destinationPageId: String, held: List<String>, place: suspend (String) -> Boolean): Boolean =
+        db.withTransaction {
+            if (!moveBlockToPage(blockId, destinationPageId)) return@withTransaction false
+            place(blockId)
+            held.fold(blockId) { previous, line ->
+                if (moveBlockToPage(line, destinationPageId)) moveBlockNextTo(line, previous, after = true)
+                line
+            }
+            true
+        }
+
+    /**
+     * Le pagine da cui o in cui un blocco è appena passato da un'altra
+     * pagina (dal 09/12/2026). Le loro foto di Annulla non lo sanno:
+     * rimesse, lo cancellerebbero o lo riporterebbero indietro, e il
+     * Ripristina dopo lo cancellerebbe. Chi le mostra le scorda.
+     */
+    val historyBreaks: SharedFlow<Set<String>> get() = HISTORY_BREAKS
 
     /** Una riga diventa un blocco senza testo (immagine, video, link a una pagina…): vedi `BlockDao.setTypeAndAttrs`. */
     suspend fun setBlockTypeAndAttrs(blockId: String, type: BlockType, attrs: BlockAttrs) = db.withTransaction {

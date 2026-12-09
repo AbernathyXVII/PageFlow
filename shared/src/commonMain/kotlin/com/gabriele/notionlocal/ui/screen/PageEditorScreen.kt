@@ -3513,15 +3513,24 @@ private fun PageEditorContent(
             }
             // Nel margine a sinistra: un clic apre il menu del blocco, trascinandoli si sposta (vedi `BlockDrag.kt`).
             val dragDensity = LocalDensity.current
-            val blockDrag = remember(blockPicker, viewModel, dragDensity) {
+            // Nel Side peek, col puntatore fuori dal pannello, il blocco va nella pagina sotto (vedi `PeekDropBridge`).
+            val peekDrop = LocalPeekDropBridge.current
+            val underPeek = LocalUnderPeek.current
+            val inSidePeek = LocalOpenMode.current == OpenMode.SIDE_PEEK
+            val blockDrag = remember(blockPicker, viewModel, dragDensity, peekDrop, inSidePeek) {
                 BlockDrag(
                     picker = blockPicker,
                     blocks = { viewModel.blocks.value },
                     side = { with(dragDensity) { DROP_SIDE_ZONE.toPx() } },
-                    nested = { with(dragDensity) { NESTED_INDENT.toPx() } }
-                ) { id, drop ->
+                    nested = { with(dragDensity) { NESTED_INDENT.toPx() } },
+                    elsewhere = { at ->
+                        val inPage = pageListCoordinates.get()?.takeIf { it.isAttached }?.boundsInWindow()?.contains(at) ?: true
+                        peekDrop?.under?.takeIf { inSidePeek && !inPage }
+                    }
+                ) { id, drop, toPage ->
                     blockSpot.value = null
                     val moving = viewModel.blocks.value.firstOrNull { it.id == id } ?: return@BlockDrag
+                    if (toPage != null && toPage != pageId) return@BlockDrag viewModel.moveBlockToOtherPage(moving, toPage, drop)
                     when (drop.place) {
                         DropPlace.BEFORE, DropPlace.AFTER -> viewModel.moveBlockNextTo(moving, drop.targetId, after = drop.place == DropPlace.AFTER)
                         DropPlace.LEFT, DropPlace.RIGHT -> viewModel.moveBlockBeside(moving, drop.targetId, right = drop.place == DropPlace.RIGHT)
@@ -3532,6 +3541,14 @@ private fun PageEditorContent(
             // Sul PC, nello spazio fra due colonne, la striscia che le allarga (vedi `ColumnEdges.kt`).
             val columnEdges = remember(pageId) { ColumnEdges() }
             val pcEditing = isPc && !readOnlyPage && !drawingMode
+            // La pagina sotto il Side peek riceve i blocchi trascinati da lì.
+            if (peekDrop != null && underPeek && pcEditing) {
+                DisposableEffect(peekDrop, blockDrag, pageId) {
+                    val mine = PageDrag(pageId, blockDrag)
+                    peekDrop.under = mine
+                    onDispose { if (peekDrop.under === mine) peekDrop.under = null }
+                }
+            }
             // Tutta la pagina, o i blocchi scelti col mouse (null): Copy, Cut, Delete per tutti e due.
             val chosenBlocks = selectedBlocks.value.takeIf { it.isNotEmpty() }
             val anySelection = pageSelected || chosenBlocks != null

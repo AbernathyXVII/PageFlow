@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -76,10 +77,12 @@ data class BlockDrop(
  * linea comincia [nested] più a destra della riga, dove cominciano le sue righe.
  * Dal margine dei puntini va sotto, con la linea dal bordo della riga.
  */
-fun dropFor(dragged: String, target: String, pointer: Offset, box: BlockBox, side: Float, blocks: List<BlockEntity>, nested: Float = 0f): BlockDrop? {
+fun dropFor(dragged: String, target: String, pointer: Offset, box: BlockBox, side: Float, blocks: List<BlockEntity>, nested: Float = 0f, incoming: BlockEntity? = null): BlockDrop? {
     val byId = blocks.associateBy { it.id }
-    // Un file che arriva da fuori (vedi `OutsideFileDrop.kt`) non è nella pagina: va dove si vuole.
-    val moving = byId[dragged]
+    // Un file che arriva da fuori (vedi `OutsideFileDrop.kt`) non è nella pagina: va dove si vuole. Così
+    // anche un blocco di un'altra pagina ([incoming], dal Side peek: vedi `PeekDropBridge`).
+    val here = byId[dragged]
+    val moving = here ?: incoming
     if (moving == null && dragged != OUTSIDE_FILE) return null
     // Dentro se stesso no: si risale dalla riga sotto il mouse.
     var up: BlockEntity? = byId[target]
@@ -110,8 +113,8 @@ fun dropFor(dragged: String, target: String, pointer: Offset, box: BlockBox, sid
         if (first?.id == dragged) return null
         return BlockDrop(target, DropPlace.INSIDE, textStart + nested, box.bottom, textEnd - textStart - nested, vertical = false)
     }
-    if (moving != null) {
-        val siblings = blocks.filter { it.parentBlockId == moving.parentBlockId }.sortedBy { it.orderIndex }
+    if (here != null) {
+        val siblings = blocks.filter { it.parentBlockId == here.parentBlockId }.sortedBy { it.orderIndex }
         val at = siblings.indexOfFirst { it.id == dragged }
         val stays = if (below) siblings.getOrNull(at - 1)?.id == target else siblings.getOrNull(at + 1)?.id == target
         if (stays) return null
@@ -123,10 +126,27 @@ fun dropFor(dragged: String, target: String, pointer: Offset, box: BlockBox, sid
 private const val LINE_GAP = 6f
 
 /**
+ * **Dal Side peek alla pagina sotto** (dal 09/12/2026, chiesto dall'utente: «permettimi di spostare
+ * pagine, database e blocchi in generale da una pagina aperta in Side peek a quella originale»): la
+ * pagina che sta sotto il Side peek si mette qui ([under]), e il trascinamento che parte nel peek,
+ * uscito dal pannello, prosegue su di lei: la sua linea blu, il suo scorrere vicino ai bordi.
+ */
+class PeekDropBridge {
+    var under: PageDrag? = null
+}
+
+/** Il trascinamento di una pagina, e la pagina. */
+class PageDrag(val pageId: String, val drag: BlockDrag)
+
+/** Fra `AppNavHost` e le pagine: vedi [PeekDropBridge]. */
+val LocalPeekDropBridge = compositionLocalOf<PeekDropBridge?> { null }
+
+/**
  * Il trascinamento in corso: quale blocco ([dragged]), dove cadrebbe
  * ([drop]) e dov'è il puntatore. [blocks] dà i blocchi della pagina, [side]
  * (in pixel) quanto è largo il bordo del testo che li mette accanto;
- * [onDrop] riceve il blocco lasciato e dove va.
+ * [onDrop] riceve il blocco lasciato, dove va e in quale pagina, se non è
+ * questa ([elsewhere]).
  */
 class BlockDrag(
     private val picker: BlockPicker,
@@ -134,7 +154,9 @@ class BlockDrag(
     private val side: () -> Float,
     /** Quanto rientrano le righe dentro un toggle (vedi [dropFor]). */
     private val nested: () -> Float = { 0f },
-    private val onDrop: (String, BlockDrop) -> Unit
+    /** L'altra pagina sotto il puntatore, se è uscito da questa (vedi [PeekDropBridge]). */
+    private val elsewhere: (Offset) -> PageDrag? = { null },
+    private val onDrop: (String, BlockDrop, String?) -> Unit
 ) {
     var dragged by mutableStateOf<String?>(null)
         private set
@@ -145,17 +167,25 @@ class BlockDrag(
         private set
     /** Gli scatti della rotella arrivati ai puntini mentre si trascina, che la pagina deve ancora scorrere. */
     private var wheel = 0f
+    /** Il blocco, se viene da un'altra pagina (vedi [dropFor]). */
+    private var incoming: BlockEntity? = null
+    /** L'altra pagina a cui è passato il trascinamento, finché il puntatore sta su di lei. */
+    private var handed: PageDrag? = null
+    /** Vero mentre il trascinamento è passato a un'altra pagina: questa non scorre. */
+    val handedOff: Boolean get() = handed != null
 
-    fun start(blockId: String, window: Offset) {
+    fun start(blockId: String, window: Offset, from: BlockEntity? = null) {
         dragged = blockId
         drop = null
         pointer = window
         wheel = 0f
+        incoming = from
     }
 
     /** La rotella mentre si trascina: [notches] scatti, in giù se più di zero. */
     fun wheel(notches: Float) {
-        if (dragged != null) wheel += notches
+        val other = handed
+        if (other != null) other.drag.wheel(notches) else if (dragged != null) wheel += notches
     }
 
     /** Gli scatti ancora da scorrere, che da qui in poi sono della pagina. */
@@ -169,18 +199,33 @@ class BlockDrag(
     /** Di nuovo il blocco sotto il puntatore (anche fermo, se la pagina è scorsa). Fra due blocchi resta il posto di prima. */
     fun follow() {
         val id = dragged ?: return
+        val other = elsewhere(pointer)
+        if (other?.drag !== handed?.drag) {
+            handed?.drag?.end(false)
+            handed = other
+            drop = null
+            other?.drag?.start(id, pointer, blocks().find { it.id == id })
+        }
+        if (other != null) {
+            other.drag.moveTo(pointer)
+            return
+        }
         val (target, box) = picker.blockAt(pointer) ?: return
-        drop = dropFor(id, target, pointer, box, side(), blocks(), nested())
+        drop = dropFor(id, target, pointer, box, side(), blocks(), nested(), incoming)
     }
 
     /** Fine del trascinamento: con [place] il blocco va dove dice la linea blu, se c'è. */
     fun end(place: Boolean) {
         val id = dragged
-        val at = drop
+        val other = handed
+        val at = other?.drag?.drop ?: drop
+        other?.drag?.end(false)
+        handed = null
+        incoming = null
         dragged = null
         drop = null
         wheel = 0f
-        if (place && id != null && at != null) onDrop(id, at)
+        if (place && id != null && at != null) onDrop(id, at, other?.pageId)
     }
 }
 
@@ -198,7 +243,7 @@ fun BlockDragLayer(drag: BlockDrag, page: () -> LayoutCoordinates?, scrollBy: su
     LaunchedEffect(drag) {
         while (true) {
             val list = page()?.takeIf { it.isAttached }
-            if (list != null) {
+            if (list != null && !drag.handedOff) {
                 val height = list.size.height.toFloat()
                 val step = edgeScrollStep(drag.pointer.y - list.localToWindow(Offset.Zero).y, height, zone) +
                     drag.takeWheel() * height / 20f

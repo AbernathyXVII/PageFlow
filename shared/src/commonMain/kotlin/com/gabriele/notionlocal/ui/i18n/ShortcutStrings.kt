@@ -23,6 +23,7 @@ object ShortcutStrings {
         "이 명령에 원하는 키를 지정하세요. 앱 전체에서 기본 단축키보다 먼저 적용됩니다.",
         "これらのコマンドに自分のキーを割り当てます。アプリ全体で、いつものキーより優先されます。"
     )
+    val usual get() = t("Usual, can't be changed", "Di sempre, non si cambiano", "Üblich, nicht änderbar", "Habituels, non modifiables", "Habituales, no se cambian", "默认，不可更改", "기본, 변경 불가", "いつもの、変更不可")
     val general get() = t("General", "Generali", "Allgemein", "Général", "General", "常规", "일반", "一般")
     val addShortcut get() = t("Add shortcut", "Aggiungi scorciatoia", "Tastenkürzel hinzufügen", "Ajouter un raccourci", "Añadir atajo", "添加快捷键", "단축키 추가", "ショートカットを追加")
     val pressKeys get() = t(
