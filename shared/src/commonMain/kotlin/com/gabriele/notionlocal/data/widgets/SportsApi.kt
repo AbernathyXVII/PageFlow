@@ -185,6 +185,9 @@ object SportsUpdates {
     /** Il giorno che si vede in ogni widget a giorni: quello che riscarica "Refresh". */
     val shownDay = HashMap<String, LocalDate>()
 
+    /** La giornata che si vede in ogni competizione aperta (per id), se non è quella di adesso: quella che riscarica "Refresh". */
+    val shownRound = HashMap<String, SportRound>()
+
     /** La stagione scelta per ogni competizione (per id); senza, quella in corso. */
     val season = mutableStateMapOf<String, Int>()
 
@@ -272,19 +275,24 @@ object SportsUpdates {
      */
     fun refreshShown(widget: SportsWidget, zone: ZoneId) {
         val competition = widget.competitions.find { it.id == shown[widget.id] }
+        val today = todayIn(zone, System.currentTimeMillis())
+        // Le partite che si vedono restano finché non arrivano le nuove (dal 09/12/2026): toglierle prima
+        // faceva vedere per un attimo quelle salvate nel widget, vecchie (i vincitori senza grassetto).
         if (competition == null) {
             // Nei giorni: le partite del giorno che si vede, di tutte le competizioni.
             val day = shownDay[widget.id]
             widget.competitions.forEach { each ->
                 if (day != null && day in matchDays(widget.reports[each.id]?.rounds.orEmpty())) {
-                    roundCache.remove(roundKey(each.id, dayRound(day)))
-                    loadRound(each, dayRound(day), todayIn(zone, System.currentTimeMillis()))
+                    loadRound(each, dayRound(day), today, force = true)
                 }
                 refresh(widget, each, zone, roundsOnly = true)
             }
             return
         }
-        roundCache.keys.filter { it.startsWith(competition.id + "/") }.forEach { roundCache.remove(it) }
+        val kept = shownRound[competition.id]
+        val keptKey = kept?.let { roundKey(competition.id, it) }
+        roundCache.keys.filter { it.startsWith(competition.id + "/") && it != keptKey }.forEach { roundCache.remove(it) }
+        kept?.let { loadRound(competition, it, today, force = true) }
         val chosen = season[competition.id]
         val info = widget.reports[competition.id]?.season
         if (chosen != null && info != null && chosen != info.year) {
@@ -330,13 +338,13 @@ object SportsUpdates {
     /**
      * **Una giornata guardata scorrendo** (non quella di adesso, che sta nel
      * widget): si scarica se non c'è o è vecchia. Una giornata passata con
-     * tutte le partite finite non cambia più.
+     * tutte le partite finite non cambia più. Con [force] si riscarica comunque ("Refresh").
      */
-    fun loadRound(competition: SportCompetition, round: SportRound, today: LocalDate, now: Long = System.currentTimeMillis()) {
+    fun loadRound(competition: SportCompetition, round: SportRound, today: LocalDate, now: Long = System.currentTimeMillis(), force: Boolean = false) {
         val key = roundKey(competition.id, round)
         if (key in inFlight) return
         val cached = roundCache[key]
-        if (cached != null) {
+        if (cached != null && !force) {
             val settled = round.lastDay < today && cached.matches.all { it.state == MatchState.POST || it.postponed }
             if (settled || !matchesStale(cached.matches, cached.fetchedAt, now)) return
         }

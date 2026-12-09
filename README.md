@@ -1126,6 +1126,27 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🔧 v0.156.46.1 — 09/12/2026 · 22:03 — Refresh keeps the Sports winners in bold, the Stocks answer again on the PC
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1514 tests passed)*
+
+- **[Bug fix]** **[📱 Mobile · 💻 PC]** **Refresh in the Sports widget no
+  longer turns the winners' names to normal text for an instant.** The
+  matches of the day were thrown away before the new ones arrived, so for a
+  moment the widget showed the ones saved earlier in the day, when those
+  matches were not over yet (no winner, so no bold). Now the matches on the
+  screen stay until the new ones replace them. The same for a past round open
+  in a competition, which showed "Loading…" for up to 30 seconds
+- **[Bug fix]** **[💻 PC]** **The Stocks widget no longer says "No
+  connection", and stocks can be added again.** Yahoo Finance, in
+  waves, answers "Too Many Requests" to the way Java asks (it recognises how
+  the secure connection is opened), so neither the prices nor the search
+  arrived. When it says so, the PC now asks again with the curl of Windows,
+  which Yahoo never refused in the tests
+- **[Project]** `SportsUpdates.loadRound(force)` and `SportsUpdates.shownRound`
+  (the round on the screen in a competition), used by `refreshShown`;
+  `systemGet` (expect/actual) called by `WidgetHttp` on a 429: `curl.exe` of
+  Windows on the PC, nothing on the phone. Test in `DesktopSystemHttpTest`
+
 ### ✏️ v0.156.46 — 09/12/2026 · 11:59 — Hide when empty, a template for each view, simple tables like Excel
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1513 tests passed)*
 
