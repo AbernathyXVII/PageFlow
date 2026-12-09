@@ -1126,6 +1126,41 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.45 — 09/12/2026 · 11:16 — Blocks from the Side peek to the page under it, the usual shortcuts in the list
+*(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1507 tests passed)*
+
+- **[Change]** **[💻 PC]** **Blocks dragged from the Side peek to the page
+  under it**: take a block by its six dots in the Side peek and bring the
+  mouse out of the panel, over the page on the left. The blue line shows
+  where it will go there (above, below, beside it to make columns, inside a
+  toggle), and that page scrolls near its top and bottom edges. Released,
+  the block leaves the page of the Side peek and goes there with everything
+  inside it (the lines of a toggle, the columns) and with the lines written
+  under a list item with Shift+Enter. A page link or a database takes its
+  page along; a link never goes inside its own page, or inside one of the
+  pages in it. Like "Move to", it can't be undone with Ctrl+Z: the Ctrl+Z
+  history of the two pages starts again from there
+- **[Bug fix]** **[💻 PC]** **"Custom shortcuts" shows the usual keys
+  too**: next to every command its usual keys (Ctrl+B next to Bold…),
+  dimmer and without the ×, and at the bottom the ones that can't be
+  changed (Copy, Cut, Paste, Undo, Redo, Select all). Before, pressing
+  keys like Ctrl+B said they were already in use, but the list didn't show
+  them. Usual keys given to another command leave the list of the first
+  one, because they don't do that any more
+- **[Bug fix]** **[📱 Mobile · 💻 PC]** **After "Move to" of an image,
+  Ctrl+Z no longer pulls it back into the page**, and Ctrl+Y no longer
+  deletes it afterwards; an image moved out of a column no longer leaves
+  the column empty
+- **[Project]** `PeekDropBridge` / `PageDrag` (`LocalPeekDropBridge`, from
+  `AppNavHost`): the page under the Side peek registers its `BlockDrag`;
+  `BlockDrag.elsewhere` hands the drag over to it while the pointer is out
+  of the peek, `dropFor(incoming = …)`. `PageRepository.moveBlockToPageAt`;
+  `moveBlockToPage` carries the lines inside (`BlockDao.setPageOf`),
+  refuses a page inside itself (`pagesInside`), tidies the column and sends
+  `historyBreaks`, which make `PageEditorViewModel` forget its Ctrl+Z
+  history. `BUILT_IN_KEYS`, `fixedShortcuts`, `builtInShortcutsOf`. Tests
+  `DesktopPeekBlockDragTest`, `DesktopCustomShortcutsTest`
+
 ### 🔧 v0.156.44.7 — 08/12/2026 · 23:02 — Links into toggles and columns go there without a jolt
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1504 tests passed)*
 

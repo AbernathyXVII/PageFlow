@@ -33,6 +33,8 @@ import com.gabriele.notionlocal.data.entity.heldListType
 import com.gabriele.notionlocal.ui.screen.bulletMarkerSizeFor
 import com.gabriele.notionlocal.ui.screen.runGroupKey
 import com.gabriele.notionlocal.ui.screen.FindMatch
+import com.gabriele.notionlocal.ui.screen.BlockDrop
+import com.gabriele.notionlocal.ui.screen.DropPlace
 import com.gabriele.notionlocal.ui.screen.replaceRanges
 import com.gabriele.notionlocal.data.entity.MARKER_LIST_TYPES
 import com.gabriele.notionlocal.data.entity.PageParagraph
@@ -1695,6 +1697,19 @@ class PageEditorViewModel(
         if (undoStack.size > MAX_UNDO_STEPS) undoStack.removeFirst()
         redoStack.clear()
         updateUndoRedoAvailability()
+    }
+
+    // Un blocco uscito da questa pagina per un'altra, o arrivato da un'altra: le foto si scordano (vedi `PageRepository.historyBreaks`).
+    init {
+        viewModelScope.launch {
+            repository.historyBreaks.collect { pages ->
+                if (currentPageId !in pages) return@collect
+                undoStack.clear()
+                redoStack.clear()
+                lastTextEditSnapshotBlockId = null
+                updateUndoRedoAvailability()
+            }
+        }
     }
 
     /**
@@ -5601,6 +5616,27 @@ class PageEditorViewModel(
         closeEditSession()
         viewModelScope.launch {
             if (structuralEdits.withLock { repository.moveBlockToPage(block.id, destinationPageId) }) onDone()
+        }
+    }
+
+    /**
+     * **Trascinato dal Side peek nella pagina sotto** (dal 09/12/2026): il blocco, con le righe che ha
+     * dentro e quelle a capo della voce (`heldLinesOf`), va in [destinationPageId] dove dice [drop] (vedi
+     * `PageRepository.moveBlockToPageAt`). Senza Annulla, come "Move to".
+     */
+    fun moveBlockToOtherPage(block: BlockEntity, destinationPageId: String, drop: BlockDrop) {
+        closeEditSession()
+        val lines = heldLinesOf(block.id).map { it.id }
+        viewModelScope.launch {
+            structuralEdits.withLock {
+                repository.moveBlockToPageAt(block.id, destinationPageId, lines) { id ->
+                    when (drop.place) {
+                        DropPlace.BEFORE, DropPlace.AFTER -> repository.moveBlockNextTo(id, drop.targetId, after = drop.place == DropPlace.AFTER)
+                        DropPlace.LEFT, DropPlace.RIGHT -> repository.moveBlockBeside(id, drop.targetId, right = drop.place == DropPlace.RIGHT)
+                        DropPlace.INSIDE -> repository.moveBlockInto(id, drop.targetId)
+                    }
+                }
+            }
         }
     }
 

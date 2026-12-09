@@ -41,6 +41,7 @@ import com.gabriele.notionlocal.ui.navigation.SelectionShortcuts
 import com.gabriele.notionlocal.ui.navigation.ShortcutCommand
 import com.gabriele.notionlocal.ui.navigation.Shortcuts
 import com.gabriele.notionlocal.ui.navigation.assignShortcut
+import com.gabriele.notionlocal.ui.navigation.builtInShortcutsOf
 import com.gabriele.notionlocal.ui.navigation.comboOf
 import com.gabriele.notionlocal.ui.navigation.customShortcuts
 import com.gabriele.notionlocal.ui.navigation.pasteModeOf
@@ -265,6 +266,11 @@ class DesktopCustomShortcutsTest {
     /** "Custom shortcuts": il + di "Bold", i tasti premuti, "Assign"; la × li toglie. */
     @Test
     fun theSettingsWindowAssignsTheKeys() {
+        // I tasti di sempre di un comando valgono finché l'utente non li dà a un altro (09/12/2026).
+        assertEquals(listOf("Ctrl+B"), builtInShortcutsOf(ShortcutCommand.BOLD))
+        assignShortcut(ShortcutCommand.UNDERLINE, "Ctrl+B")
+        assertEquals(emptyList<String>(), builtInShortcutsOf(ShortcutCommand.BOLD))
+        removeShortcut(ShortcutCommand.UNDERLINE, "Ctrl+B")
         assignShortcut(ShortcutCommand.ITALIC, "Ctrl+Shift+K")
         fun <T> onWindowThread(block: () -> T): T = runBlocking(Dispatchers.Main) { block() }
         val scene = onWindowThread {
@@ -297,6 +303,11 @@ class DesktopCustomShortcutsTest {
         try {
             frames(20)
             val bold = nodes().first { it.first == "Bold" }.second
+            // **Le scorciatoie di sempre nella lista** (09/12/2026, trovato dall'utente: la finestra diceva che i tasti
+            // erano già usati, ma nella lista non si vedevano): Ctrl+B accanto a Bold, e Ctrl+Z fra quelle che non si cambiano.
+            val usual = nodes().single { it.first == "Ctrl+B" }.second
+            assertTrue("Ctrl+B accanto a Bold", kotlin.math.abs(usual.center.y - bold.center.y) < 12f)
+            assertTrue("anche Ctrl+Z: ${nodes().map { it.first }}", nodes().any { it.first == "Ctrl+Z" })
             val plus = nodes().filter { it.first == "Add shortcut" }.minBy { kotlin.math.abs(it.second.center.y - bold.center.y) }.second
             click(plus.center)
             frames(8)
