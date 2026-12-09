@@ -145,28 +145,43 @@ fun removeShortcut(command: ShortcutCommand, combo: String) {
     AppSettings.customShortcuts = next.filterValues { it.isNotEmpty() }
 }
 
+/**
+ * **Le scorciatoie di sempre dei comandi della lista**: dal 09/12/2026 la lista le mostra accanto al comando (trovato
+ * dall'utente nel collaudo: la finestra diceva che dei tasti erano già usati, ma nella lista non si vedevano).
+ */
+private val BUILT_IN_KEYS: Map<String, ShortcutCommand> = mapOf(
+    "Ctrl+Shift+V" to ShortcutCommand.PASTE_MATCH_DESTINATION,
+    "Ctrl+B" to ShortcutCommand.BOLD,
+    "Ctrl+I" to ShortcutCommand.ITALIC,
+    "Ctrl+U" to ShortcutCommand.UNDERLINE,
+    "Ctrl+S" to ShortcutCommand.STRIKETHROUGH,
+    "Ctrl+Shift+S" to ShortcutCommand.SPOILER,
+    "Ctrl+F" to ShortcutCommand.FIND_IN_PAGE,
+    "Ctrl+H" to ShortcutCommand.FIND_REPLACE,
+    "Ctrl+P" to ShortcutCommand.SEARCH,
+    "Ctrl+N" to ShortcutCommand.NEW_PAGE,
+    "Ctrl+T" to ShortcutCommand.NEW_TAB,
+    "Ctrl+W" to ShortcutCommand.CLOSE_TAB
+)
+
+/** Le scorciatoie di sempre che non sono comandi della lista: il nome e i tasti. La lista le mostra in fondo. */
+val fixedShortcuts: List<Pair<String, List<String>>>
+    get() = listOf(
+        EditorStrings.copy to listOf("Ctrl+C"),
+        EditorStrings.cut to listOf("Ctrl+X"),
+        EditorStrings.paste to listOf("Ctrl+V"),
+        EditorStrings.undo to listOf("Ctrl+Z"),
+        EditorStrings.redo to listOf("Ctrl+Y", "Ctrl+Shift+Z"),
+        EditorStrings.selectAll to listOf("Ctrl+A")
+    )
+
 /** La scorciatoia di sempre che i tasti [combo] sostituiscono, per dirlo prima di assegnarli. */
-fun builtInShortcutName(combo: String): String? = when (combo) {
-    "Ctrl+C" -> EditorStrings.copy
-    "Ctrl+X" -> EditorStrings.cut
-    "Ctrl+V" -> EditorStrings.paste
-    "Ctrl+Shift+V" -> EditorStrings.pasteMatchDestination
-    "Ctrl+Z" -> EditorStrings.undo
-    "Ctrl+Y", "Ctrl+Shift+Z" -> EditorStrings.redo
-    "Ctrl+A" -> EditorStrings.selectAll
-    "Ctrl+B" -> EditorStrings.bold
-    "Ctrl+I" -> EditorStrings.italic
-    "Ctrl+U" -> EditorStrings.underline
-    "Ctrl+S" -> EditorStrings.strikethrough
-    "Ctrl+Shift+S" -> EditorStrings.spoiler
-    "Ctrl+F" -> FindStrings.findInPage
-    "Ctrl+H" -> FindStrings.replace
-    "Ctrl+P" -> Strings.search
-    "Ctrl+N" -> DbStrings.newPage
-    "Ctrl+T" -> Strings.newTab
-    "Ctrl+W" -> Strings.closeTab
-    else -> null
-}
+fun builtInShortcutName(combo: String): String? =
+    BUILT_IN_KEYS[combo]?.label ?: fixedShortcuts.firstOrNull { combo in it.second }?.first
+
+/** I tasti di sempre di [command] che valgono ancora: quelli che l'utente non ha dato a un comando. */
+fun builtInShortcutsOf(command: ShortcutCommand): List<String> =
+    BUILT_IN_KEYS.filterValues { it == command }.keys.filter { customCommandFor(it) == null }
 
 /**
  * **Come incollare con il tasto premuto in un campo di testo**: quello che l'utente ha dato a un incolla, o

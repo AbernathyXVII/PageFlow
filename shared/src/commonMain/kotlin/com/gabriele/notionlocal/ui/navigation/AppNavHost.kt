@@ -1,5 +1,7 @@
 package com.gabriele.notionlocal.ui.navigation
 
+import com.gabriele.notionlocal.ui.screen.LocalPeekDropBridge
+import com.gabriele.notionlocal.ui.screen.PeekDropBridge
 import com.gabriele.notionlocal.ui.screen.LibraryScreen
 import com.gabriele.notionlocal.ui.screen.SearchJump
 import com.gabriele.notionlocal.ui.screen.RecentsSidebarSection
@@ -706,7 +708,9 @@ private fun AppTab(
             }
         }
     ) {
-        CompositionLocalProvider(LocalSidebarPinned provides pinned, LocalPageOpener provides pageOpener) {
+        // I blocchi trascinati dal Side peek nella pagina sotto (vedi `PeekDropBridge`).
+        val peekDrop = remember { PeekDropBridge() }
+        CompositionLocalProvider(LocalSidebarPinned provides pinned, LocalPageOpener provides pageOpener, LocalPeekDropBridge provides peekDrop) {
             Box(modifier = Modifier.fillMaxSize()) {
             Row(modifier = Modifier.fillMaxSize()) {
                 // Fissata: la barra accanto alla pagina, col bordo che la allarga e la stringe.
