@@ -376,6 +376,7 @@ import com.gabriele.notionlocal.ui.theme.NotionWhite
 import com.gabriele.notionlocal.viewmodel.DatabaseTableState
 import com.gabriele.notionlocal.viewmodel.DatabaseViewModel
 import com.gabriele.notionlocal.viewmodel.DEFAULT_TEMPLATE
+import com.gabriele.notionlocal.viewmodel.defaultRowTemplateOf
 import com.gabriele.notionlocal.viewmodel.ViewModelFactory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -1496,7 +1497,9 @@ private fun DatabaseViewBody(
     // restare indietro.
     val simple = dataPage?.isSimpleDatabase == true
     val boardHideNoValue = PageParagraph.parse(page?.paragraphJson).boardHideNoValue == true
-    val defaultTemplateId = PageParagraph.parse(dataPage?.paragraphJson).defaultRowTemplate?.takeIf { id -> rowTemplates.any { it.id == id } }
+    // Quello di tutto il database ("Set as default") e quello che vale qui, dove una vista può averne uno suo.
+    val databaseTemplateId = PageParagraph.parse(dataPage?.paragraphJson).defaultRowTemplate?.takeIf { id -> rowTemplates.any { it.id == id } }
+    val defaultTemplateId = defaultRowTemplateOf(page, dataPage, rowTemplates)
     // Con una colonna che dà il nome alle righe, Name non c'è più in nessuna vista (dal 18/11/2026: vedi `LocalTitleColumnId`).
     val titleColumnId = dataPage?.titleColumnId()
     val nameHidden = page?.nameColumnHidden() == true || titleColumnId != null
@@ -2337,9 +2340,12 @@ private fun DatabaseViewBody(
         RowTemplatesSheet(
             viewModel = viewModel,
             columns = state.columns,
-            defaultTemplateId = defaultTemplateId,
+            defaultTemplateId = databaseTemplateId,
             simple = simple,
             initialTemplate = templateToOpen,
+            viewChoice = page?.takeIf { it.id != dataPage?.id }?.let { view ->
+                PageParagraph.parse(view.paragraphJson).viewRowTemplate to viewModel::setViewRowTemplate
+            },
             onOpenContent = {
                 showTemplates = false
                 onOpenRowPage(it)
@@ -11507,6 +11513,19 @@ internal fun RowPropertiesList(
 }
 
 /**
+ * Se nella pagina di una riga la proprietà conta come vuota, per "Hide when empty": niente testo, una casella non
+ * spuntata, un Rollup senza righe collegate (che altrimenti direbbe "0").
+ */
+fun propertyLooksEmpty(column: DatabaseColumnEntity, rowId: String, cellValues: Map<Pair<String, String>, String>): Boolean {
+    val value = cellValues[rowId to column.id].orEmpty()
+    return when (column.type) {
+        ColumnType.CHECKBOX -> value != "true"
+        ColumnType.ROLLUP -> value.isBlank() || column.rollupConfig()?.let { cellValues[rowId to it.relation].isNullOrBlank() } == true
+        else -> value.isBlank()
+    }
+}
+
+/**
  * **Le proprietà in cima alla pagina di una riga** (dal 26/09/2026, come su
  * Notion): sotto il titolo, una per riga, con l'icona del tipo e il nome, e
  * ciascuna si modifica sul posto come nella sua cella. Ci sono **anche
@@ -11552,6 +11571,16 @@ fun RowPageProperties(
         FormulaEditorFor(viewModel, column, current.id, onDismiss = { editingFormula = null })
     }
 
+    // "Hide when empty" (dal 09/12/2026, come su Notion): le proprietà scelte, vuote, stanno sotto "N more properties".
+    val hideWhenEmpty = PageParagraph.parse(dataPage?.paragraphJson).hideWhenEmpty.orEmpty().toSet()
+    var showEmpty by remember(pageId) { mutableStateOf(false) }
+    // Una proprietà già vista resta finché la pagina è aperta: svuotandola mentre ci si scrive non deve sparire.
+    val seen = remember(pageId) { HashSet<String>() }
+    val hiddenNow = state.columns.filter { it.id in hideWhenEmpty && it.id !in seen && propertyLooksEmpty(it, current.id, state.cellValues) }
+    val shownColumns = if (showEmpty) state.columns else state.columns - hiddenNow.toSet()
+    if (!showEmpty) shownColumns.mapTo(seen) { it.id }
+    var menuFor by remember { mutableStateOf<String?>(null) }
+
     RelationHost(viewModel = viewModel, onOpenPage = onOpenPage) {
     PageLinkHost(factory = factory, linkedPages = linkedPages, onOpenPage = onOpenPage) {
     val cellLinkLabels = remember(state.linkLabels, viewModel) { CellLinkLabels(state.linkLabels, viewModel::setCellLinkLabel) }
@@ -11585,7 +11614,7 @@ fun RowPageProperties(
                     }
                 }
             ) {
-                state.columns.forEach { column ->
+                shownColumns.forEach { column ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -11606,7 +11635,7 @@ fun RowPageProperties(
                         }
                         Spacer(modifier = Modifier.size(10.dp))
                         Row(
-                            modifier = Modifier.width(120.dp),
+                            modifier = Modifier.width(120.dp).clickable(enabled = canEdit) { menuFor = column.id },
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
@@ -11617,6 +11646,18 @@ fun RowPageProperties(
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f, fill = false)
                             )
+                            DropdownMenu(expanded = menuFor == column.id, onDismissRequest = { menuFor = null }) {
+                                val hides = column.id in hideWhenEmpty
+                                DropdownMenuItem(
+                                    text = { Text(DbStrings.hideWhenEmpty) },
+                                    trailingIcon = { if (hides) Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                                    onClick = {
+                                        menuFor = null
+                                        if (!hides) seen -= column.id
+                                        viewModel.setHideWhenEmpty(column.id, !hides)
+                                    }
+                                )
+                            }
                             if (column.hidden) {
                                 Spacer(modifier = Modifier.size(4.dp))
                                 Icon(
@@ -11643,6 +11684,28 @@ fun RowPageProperties(
                             )
                         }
                     }
+                }
+            }
+            if (hiddenNow.isNotEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showEmpty = !showEmpty }
+                        .padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        if (showEmpty) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.size(10.dp))
+                    Text(
+                        if (showEmpty) DbStrings.hideEmptyProperties else DbStrings.nMoreProperties(hiddenNow.size),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
             if (canEdit) {

@@ -204,6 +204,8 @@ class DesktopPageCommentsTest {
             assertEquals(listOf("Da rivedere"), comments().map { it.text })
             frames(10)
             assertTrue("il commento sotto il titolo", node("Da rivedere") != null)
+            // Mandato il commento, il campo se ne va (09/12/2026, chiesto dall'utente): lo riaprono i tre puntini.
+            assertNull("il campo chiuso dopo l'invio", node("Add a comment…"))
             shot(if (peek) "comments_added_peek" else "comments_added")
 
             // I tre puntini, "Delete comment", la conferma.

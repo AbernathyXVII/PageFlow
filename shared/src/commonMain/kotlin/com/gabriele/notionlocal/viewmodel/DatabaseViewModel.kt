@@ -231,6 +231,17 @@ private const val PREVIEW_COLUMN_ID = "__formula_preview__"
 /** Per chi crea una riga: "il template di sempre del database, se ne ha uno" (vedi `DatabaseViewModel.addRow`). */
 const val DEFAULT_TEMPLATE = "__default_template__"
 
+/**
+ * Il template di sempre di una riga nuova nata in [page] (una vista di [database], o il database stesso): quello
+ * scelto per la vista ("" = la pagina vuota), altrimenti quello del database. Un template eliminato non vale.
+ */
+fun defaultRowTemplateOf(page: PageEntity?, database: PageEntity?, templates: List<PageEntity>): String? {
+    val ids = templates.mapTo(HashSet()) { it.id }
+    val inView = page?.takeIf { it.id != database?.id }?.let { PageParagraph.parse(it.paragraphJson).viewRowTemplate }
+    if (inView != null && (inView.isEmpty() || inView in ids)) return inView.ifEmpty { null }
+    return PageParagraph.parse(database?.paragraphJson).defaultRowTemplate?.takeIf { it in ids }
+}
+
 data class DatabaseTableState(
     val columns: List<DatabaseColumnEntity> = emptyList(),
     val rows: List<DatabaseRowEntity> = emptyList(),
@@ -529,9 +540,8 @@ class DatabaseViewModel(
     /** I template delle righe di questo database, per nome. */
     val rowTemplates: StateFlow<List<PageEntity>> = _rowTemplates
 
-    /** Il template che prende ogni riga nuova, se c'è ancora. */
-    fun defaultRowTemplateId(): String? =
-        PageParagraph.parse(_dataPage.value?.paragraphJson).defaultRowTemplate?.takeIf { id -> _rowTemplates.value.any { it.id == id } }
+    /** Il template che prende ogni riga nuova nata in questa vista, se c'è ancora. */
+    fun defaultRowTemplateId(): String? = defaultRowTemplateOf(_page.value, _dataPage.value, _rowTemplates.value)
 
     /**
      * La riga [rowId] appena nata prende il template [templateId] (null: niente): il nome, se lei non ne ha uno, le
@@ -576,6 +586,23 @@ class DatabaseViewModel(
     fun setDefaultRowTemplate(templateId: String?) {
         val id = dataPageId ?: return
         viewModelScope.launch { pageRepository.setDefaultRowTemplate(id, templateId) }
+    }
+
+    /** Il template di sempre di questa vista: un id, "" per la pagina vuota, null per quello del database. */
+    fun setViewRowTemplate(choice: String?) {
+        val view = _page.value?.takeIf { it.id != dataPageId } ?: return
+        viewModelScope.launch { pageRepository.updatePageParagraph(view.id) { it.copy(viewRowTemplate = choice) } }
+    }
+
+    /** "Hide when empty" di una proprietà, nella pagina delle righe. */
+    fun setHideWhenEmpty(columnId: String, hide: Boolean) {
+        val id = dataPageId ?: return
+        viewModelScope.launch {
+            pageRepository.updatePageParagraph(id) { p ->
+                val ids = p.hideWhenEmpty.orEmpty() - columnId + listOfNotNull(columnId.takeIf { hide })
+                p.copy(hideWhenEmpty = ids.ifEmpty { null })
+            }
+        }
     }
 
     fun deleteRowTemplate(templateId: String) {

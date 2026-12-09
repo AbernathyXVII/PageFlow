@@ -5199,6 +5199,12 @@ class PageEditorViewModel(
         }
     }
 
+    /**
+     * L'ultima cella toccata di ogni tabella semplice (id del blocco → riga, colonna): sul telefono, dove non c'è il
+     * clic destro, i sei puntini della tabella tolgono la sua riga o la sua colonna (dal 09/12/2026).
+     */
+    val lastTableCell = HashMap<String, Pair<Int, Int>>()
+
     fun resizeTable(block: BlockEntity, newRows: Int, newCols: Int) {
         snapshotForStructuralChange()
         viewModelScope.launch {
