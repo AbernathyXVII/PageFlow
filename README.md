@@ -1127,7 +1127,7 @@ say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
 ### ✏️ v0.156.46 — 09/12/2026 · 11:59 — Hide when empty, a template for each view, simple tables like Excel
-*(Claude Code on the PC; not yet tested by the user; not installed on the phone yet; 1513 tests passed)*
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1513 tests passed)*
 
 - **[Change]** **[📱 Mobile · 💻 PC]** **"Hide when empty" for the
   properties of a page**: in the page of a database row, a tap (or a click)
