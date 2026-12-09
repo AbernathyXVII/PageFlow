@@ -69,6 +69,11 @@ internal fun RowTemplatesSheet(
     simple: Boolean,
     /** Il template da aprire subito (uno appena creato), o null per l'elenco. */
     initialTemplate: String?,
+    /**
+     * In una vista che non è quella del database, il template di sempre scelto lì (`PageParagraph.viewRowTemplate`:
+     * un id, "" per la pagina vuota, null per quello del database) e come cambiarlo; null nel database stesso.
+     */
+    viewChoice: Pair<String?, (String?) -> Unit>? = null,
     /** "Edit content": apre la pagina del template. */
     onOpenContent: (String) -> Unit,
     onDismiss: () -> Unit
@@ -118,6 +123,35 @@ internal fun RowTemplatesSheet(
                         value = null,
                         onClick = { viewModel.createRowTemplate("") { editing = it } }
                     )
+                }
+                viewChoice?.let { (choice, onChoice) ->
+                    Spacer(modifier = Modifier.size(8.dp))
+                    var open by remember { mutableStateOf(false) }
+                    SheetGroup {
+                        Box {
+                            SettingsRow(
+                                icon = Icons.Filled.Star,
+                                label = DbStrings.viewDefaultTemplate,
+                                value = when (choice) {
+                                    null -> DbStrings.likeAllViews
+                                    "" -> if (simple) DbStrings.emptyRow else DbStrings.emptyPage
+                                    else -> templates.firstOrNull { it.id == choice }?.title?.ifBlank { Strings.untitled } ?: DbStrings.likeAllViews
+                                },
+                                onClick = { open = true }
+                            )
+                            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                                val options = listOf<Pair<String?, String>>(null to DbStrings.likeAllViews) +
+                                    templates.map { it.id to it.title.ifBlank { Strings.untitled } } +
+                                    ("" to if (simple) DbStrings.emptyRow else DbStrings.emptyPage)
+                                options.forEach { (id, label) ->
+                                    DropdownMenuItem(
+                                        text = { Text(label, fontWeight = if (id == choice) FontWeight.Bold else null) },
+                                        onClick = { open = false; onChoice(id) }
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
                 Spacer(modifier = Modifier.size(8.dp))
                 Text(

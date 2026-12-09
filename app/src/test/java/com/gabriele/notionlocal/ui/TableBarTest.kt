@@ -3,8 +3,6 @@ package com.gabriele.notionlocal.ui
 import android.app.Application
 import android.os.Looper
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.focus.FocusManager
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -28,6 +26,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.Assert.assertEquals
 import org.junit.Assert.fail
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -35,8 +34,9 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
- * **La barra sotto una tabella** (21/10/2026): "+ Row", "+ Column" e il
- * cestino solo mentre si scrive in una casella, non in mezzo al testo.
+ * **Sotto una tabella niente barra** (dal 09/12/2026, chiesto dall'utente; prima, dal 21/10/2026, "+ Row",
+ * "+ Column" e il cestino mentre si scriveva): righe e colonne stanno nei sei puntini, che sul telefono tolgono
+ * quelle della cella toccata per ultima.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "w400dp-h2000dp-xhdpi")
@@ -85,10 +85,8 @@ class TableBarTest {
     }
 
     @Test
-    fun theBarShowsOnlyWhileWritingInTheTable() {
-        lateinit var focus: FocusManager
+    fun noBarUnderTheTableAndTheLastCellIsKept() {
         compose.setContent {
-            focus = LocalFocusManager.current
             NotionLocalTheme {
                 TableBlockContent(block = viewModel.blocks.value.single(), depth = 0, viewModel = viewModel)
             }
@@ -96,21 +94,11 @@ class TableBarTest {
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Previous")).fetchSemanticsNodes().isNotEmpty() }
         // Tolto il cursore, Android non lo ridà alla prima casella (vedi `enterTouchMode`).
         compose.runOnUiThread { compose.activity.enterTouchMode() }
-        // Da leggere: niente barra.
-        compose.onNodeWithText("+ Row").assertDoesNotExist()
-        compose.onNodeWithText("+ Column").assertDoesNotExist()
 
-        // Il dito in una casella: la barra c'è, e funziona.
+        // Il dito in una casella: niente barra, e i sei puntini sanno qual è la cella.
         compose.onNodeWithText("Next").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("+ Column").assertExists()
-        compose.onNodeWithText("+ Row").assertExists().performClick()
-        waitFor("la riga in più") { runBlocking { db.blockDao().getById(table.id)!!.tableRows } == 3 }
-        compose.onNodeWithText("+ Row").assertExists()
-
-        // Chiusa la tastiera, il cursore si spegne e la barra va via.
-        compose.runOnIdle { focus.clearFocus() }
-        compose.waitForIdle()
-        compose.onNodeWithText("+ Row").assertDoesNotExist()
+        listOf("+ Row", "+ Column", "− Row", "− Column").forEach { compose.onNodeWithText(it).assertDoesNotExist() }
+        assertEquals(0 to 1, viewModel.lastTableCell[table.id])
     }
 }

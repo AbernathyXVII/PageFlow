@@ -942,6 +942,15 @@ object DbStrings {
     val editTemplateContent get() = t("Edit content", "Modifica il contenuto", "Inhalt bearbeiten", "Modifier le contenu", "Editar contenido", "编辑内容", "내용 편집", "内容を編集")
     val setAsDefault get() = t("Set as default", "Imposta come predefinito", "Als Standard festlegen", "Définir par défaut", "Establecer como predeterminada", "设为默认", "기본값으로 설정", "デフォルトに設定")
     val defaultTemplate get() = t("Default", "Predefinito", "Standard", "Par défaut", "Predeterminada", "默认", "기본값", "デフォルト")
+    val viewDefaultTemplate get() = t("Default in this view", "Predefinito in questa vista", "Standard in dieser Ansicht", "Par défaut dans cette vue", "Predeterminada en esta vista", "此视图的默认模板", "이 보기의 기본값", "このビューのデフォルト")
+    val likeAllViews get() = t("Same as all views", "Come in tutte le viste", "Wie in allen Ansichten", "Comme dans toutes les vues", "Como en todas las vistas", "与所有视图相同", "모든 보기와 같음", "すべてのビューと同じ")
+    val hideWhenEmpty get() = t("Hide when empty", "Nascondi se vuota", "Ausblenden, wenn leer", "Masquer si vide", "Ocultar si está vacía", "为空时隐藏", "비어 있으면 숨기기", "空のときは非表示")
+    fun nMoreProperties(n: Int) = if (n == 1) {
+        t("1 more property", "1 proprietà in più", "1 weitere Eigenschaft", "1 propriété de plus", "1 propiedad más", "还有 1 个属性", "속성 1개 더 보기", "他 1 件のプロパティ")
+    } else {
+        t("$n more properties", "$n proprietà in più", "$n weitere Eigenschaften", "$n propriétés de plus", "$n propiedades más", "还有 $n 个属性", "속성 ${n}개 더 보기", "他 $n 件のプロパティ")
+    }
+    val hideEmptyProperties get() = t("Hide empty properties", "Nascondi le proprietà vuote", "Leere Eigenschaften ausblenden", "Masquer les propriétés vides", "Ocultar propiedades vacías", "隐藏空属性", "빈 속성 숨기기", "空のプロパティを非表示")
     val emptyPage get() = t("Empty page", "Pagina vuota", "Leere Seite", "Page vide", "Página vacía", "空白页面", "빈 페이지", "空白のページ")
     val emptyRow get() = t("Empty row", "Riga vuota", "Leere Zeile", "Ligne vide", "Fila vacía", "空白行", "빈 행", "空白の行")
     val chooseTemplate get() = t("Choose a template", "Scegli un template", "Vorlage wählen", "Choisir un modèle", "Elegir una plantilla", "选择模板", "템플릿 선택", "テンプレートを選択")

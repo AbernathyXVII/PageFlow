@@ -140,4 +140,42 @@ class RowTemplatesTest {
         assertNull(PageParagraph.parse(runBlocking { db.pageDao().getById(tasks.id) }!!.paragraphJson).defaultRowTemplate)
         assertNull(viewModel.defaultRowTemplateId())
     }
+
+    /** **Il template di sempre di una vista** (09/12/2026): vince su quello del database, anche come pagina vuota. */
+    @Test
+    fun aViewCanHaveItsOwnDefaultTemplate() {
+        val template = weeklyReview()
+        var other: String? = null
+        viewModel.createRowTemplate("Dream") { other = it }
+        waitFor("il secondo template") { viewModel.rowTemplates.value.size == 2 }
+        viewModel.setDefaultRowTemplate(template)
+        waitFor("il predefinito") { viewModel.defaultRowTemplateId() == template }
+        val viewId = runBlocking { pages.createView(tasks.id, "Dreams", DatabaseLayout.TABLE) }!!
+        val inView = DatabaseViewModel(DatabaseRepository(db), pages)
+        inView.load(viewId)
+        waitFor("la vista") { inView.page.value?.id == viewId && inView.rowTemplates.value.size == 2 }
+        // Senza una scelta sua, quello del database.
+        assertEquals(template, inView.defaultRowTemplateId())
+
+        inView.setViewRowTemplate(other)
+        waitFor("il template della vista") { inView.defaultRowTemplateId() == other }
+        inView.addRow()
+        waitFor("la riga della vista") { rows().singleOrNull()?.title == "Dream" }
+        // Nel database resta il suo.
+        assertEquals(template, viewModel.defaultRowTemplateId())
+
+        // "Empty page" come scelta della vista: niente template, anche se il database ne ha uno.
+        inView.setViewRowTemplate("")
+        waitFor("la pagina vuota") { inView.defaultRowTemplateId() == null }
+        inView.addRow()
+        waitFor("la riga vuota") { rows().size == 2 }
+        assertTrue(rows().any { it.title == "" })
+
+        // Eliminato il template della vista, torna quello del database.
+        inView.setViewRowTemplate(other)
+        waitFor("di nuovo il template della vista") { inView.defaultRowTemplateId() == other }
+        inView.deleteRowTemplate(other!!)
+        waitFor("il template eliminato") { inView.rowTemplates.value.size == 1 }
+        assertEquals(template, inView.defaultRowTemplateId())
+    }
 }

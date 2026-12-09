@@ -9697,17 +9697,17 @@ fun TableBlockContent(
     val cellMap = remember(cells) {
         cells.orEmpty().associate { (it.rowIndex to it.colIndex) to it.text }
     }
-    // **"+ Row", "+ Column" e il cestino solo mentre si scrive nella tabella**
-    // (dal 21/10/2026, chiesto dall'utente): sempre accesi restavano in mezzo
-    // al testo, sotto ogni tabella di un articolo preso col Web Clipper.
-    var editing by remember(block.id) { mutableStateOf(false) }
+    // **Niente più barra sotto la tabella** (dal 09/12/2026, chiesto dall'utente): "Add row" e "Add column" stanno
+    // nei sei puntini (vedi `TableLinesGroup`), le righe e le colonne si tolgono col clic destro su una cella.
     // Il testo di ogni casella, nato coi valori del database quando arrivano
     // (vedi sopra): qui e non dentro la casella, così svuotare più celle
     // insieme le svuota anche sullo schermo.
     val texts = remember(block.id, loaded) { mutableStateMapOf<Pair<Int, Int>, String>().apply { putAll(cellMap) } }
-    // La cella in cui si scrive, e l'ultima toccata: su lei "− Row" e "− Column" della barra.
+    // La cella in cui si scrive.
     var editingCell by remember(block.id) { mutableStateOf<Pair<Int, Int>?>(null) }
-    var lastCell by remember(block.id) { mutableStateOf<Pair<Int, Int>?>(null) }
+    // Il cursore di ogni cella (il testo è in [texts]): spostandosi con i tasti si arriva col cursore in fondo.
+    val fields = remember(block.id, loaded) { mutableStateMapOf<Pair<Int, Int>, TextFieldValue>() }
+    val layouts = remember(block.id) { HashMap<Pair<Int, Int>, TextLayoutResult>() }
     // **Le celle seguono il database** (dal 26/11/2026): dopo "Delete row" o "Delete column", un Annulla o quello
     // che arriva dall'altro dispositivo. Quella in cui si sta scrivendo resta com'è.
     LaunchedEffect(cellMap) {
@@ -9783,8 +9783,8 @@ fun TableBlockContent(
     // sua riga, la sua colonna o la tabella. Il punto del clic è nella finestra.
     var cellMenu by remember(block.id) { mutableStateOf<Triple<Pair<Int, Int>, Offset, TextEditActions>?>(null) }
     fun deleteLine(row: Int?, col: Int?) {
-        focusManager.clearFocus()
         picked = null
+        runCatching { cellKeys.requestFocus() }
         cellMenu = null
         viewModel.deleteTableLine(block, row, col)
     }
@@ -9792,7 +9792,6 @@ fun TableBlockContent(
     Column(
         modifier = Modifier
             .padding(start = PAGE_SIDE_PADDING + (depth * 20).dp, end = PAGE_SIDE_PADDING, top = 8.dp, bottom = 8.dp)
-            .onFocusChanged { editing = it.hasFocus }
             .focusGroup()
             .onGloballyPositioned { tableCoordinates.set(it) }
             .pointerInput(block.id) {
@@ -9839,6 +9838,11 @@ fun TableBlockContent(
                 .onFocusChanged { if (!it.isFocused) picked = null }
                 .focusable()
                 .onKeyEvent { event ->
+                    // **Ctrl+Z e Ctrl+Y dopo aver tolto una riga o una colonna** (dal 09/12/2026, chiesto dall'utente).
+                    undoKeyOf(event)?.let { undo ->
+                        if (!locked) if (undo) viewModel.undo() else viewModel.redo()
+                        return@onKeyEvent true
+                    }
                     picked ?: return@onKeyEvent false
                     if (event.type == KeyEventType.KeyDown && !event.isCtrlPressed && !event.isAltPressed) {
                         val step = when (event.key) {
@@ -9854,7 +9858,20 @@ fun TableBlockContent(
                             pickCells(if (event.isShiftPressed) anchor else next, next)
                             return@onKeyEvent true
                         }
-                        if ((event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.F2) && !locked) {
+                        // **Invio va giù, Tab a destra e Maiusc+Tab a sinistra** (dal 09/12/2026, chiesto dall'utente),
+                        // come scrivendo nella cella; all'ultima riga o colonna niente. Si torna a scriverci con F2.
+                        val jump = when (event.key) {
+                            Key.Enter, Key.NumPadEnter -> 1 to 0
+                            Key.Tab -> if (event.isShiftPressed) 0 to -1 else 0 to 1
+                            else -> null
+                        }
+                        if (jump != null) {
+                            val next = (active.first + jump.first).coerceIn(0, block.tableRows - 1) to
+                                (active.second + jump.second).coerceIn(0, block.tableCols - 1)
+                            pickCells(next, next)
+                            return@onKeyEvent true
+                        }
+                        if (event.key == Key.F2 && !locked) {
                             val cell = active
                             picked = null
                             runCatching { focusOf(cell).requestFocus() }
@@ -9905,8 +9922,10 @@ fun TableBlockContent(
                                 .then(if (widthsSet) Modifier.width(fixedOf(c).dp) else Modifier.weight(proportionOf(c)))
                                 .fillMaxHeight()
                                 .onGloballyPositioned { cellBounds[r to c] = it.boundsInWindow() }
-                                .background(if (picked?.contains(r, c) == true) veil else Color.Transparent)
+                                .background(if (picked?.contains(r, c) == true && picked?.let { it.rows.first != it.rows.last || it.cols.first != it.cols.last } == true) veil else Color.Transparent)
                                 .border(0.5.dp, MaterialTheme.colorScheme.outline)
+                                // **Esc la colora intorno di blu, come nei database** (dal 09/12/2026, chiesto dall'utente).
+                                .then(if (picked != null && active == (r to c)) Modifier.border(2.dp, MaterialTheme.colorScheme.primary) else Modifier)
                         ) {
                         // Il clic destro sulla cella apre il suo menu (vedi `cellMenu`), con le azioni vere del campo.
                         val cellMenuHost = remember(r, c) {
@@ -9918,13 +9937,20 @@ fun TableBlockContent(
                         }
                         CompositionLocalProvider(LocalPageTextMenu provides cellMenuHost) {
                         PageTextMenuArea {
+                        val shown = texts[r to c] ?: ""
+                        // Il testo cambiato da fuori (Annulla, celle svuotate, l'altro dispositivo): il cursore in fondo.
+                        val value = fields[r to c]?.takeIf { it.text == shown } ?: TextFieldValue(shown, TextRange(shown.length))
                         AutoCaps {
                             BasicTextField(
-                                value = texts[r to c] ?: "",
-                                onValueChange = { newText ->
-                                    texts[r to c] = newText
-                                    viewModel.setTableCell(block.id, r, c, newText)
+                                value = value,
+                                onValueChange = { next ->
+                                    fields[r to c] = next
+                                    if (next.text != shown) {
+                                        texts[r to c] = next.text
+                                        viewModel.setTableCell(block.id, r, c, next.text)
+                                    }
                                 },
+                                onTextLayout = { layouts[r to c] = it },
                                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = NotionWhite).cellStyled(cellStyles["$r:$c"]),
                                 cursorBrush = SolidColor(NotionWhite),
                                 modifier = Modifier
@@ -9932,15 +9958,27 @@ fun TableBlockContent(
                                     .focusRequester(focusOf(r to c))
                                     // Esc: la cella resta scelta, e le frecce si muovono fra le celle.
                                     .onPreviewKeyEvent { event ->
-                                        if (event.type != KeyEventType.KeyDown || event.key != Key.Escape) return@onPreviewKeyEvent false
-                                        pickCells(r to c, r to c)
+                                        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                                        if (event.key == Key.Escape) {
+                                            pickCells(r to c, r to c)
+                                            return@onPreviewKeyEvent true
+                                        }
+                                        // **Scrivendo, Invio, Tab e le frecce vanno alle celle accanto** (dal 09/12/2026, chiesto
+                                        // dall'utente, sul PC: sul telefono Invio va a capo). All'ultima riga o colonna niente.
+                                        if (!isPc || event.isCtrlPressed || event.isAltPressed) return@onPreviewKeyEvent false
+                                        val step = tableCellStep(event.key, event.isShiftPressed, value, layouts[r to c]) ?: return@onPreviewKeyEvent false
+                                        val next = r + step.first to c + step.second
+                                        if (next.first in 0 until block.tableRows && next.second in 0 until block.tableCols) {
+                                            fields.remove(next)
+                                            runCatching { focusOf(next).requestFocus() }
+                                        }
                                         true
                                     }
                                     .padding(8.dp)
                                     .onFocusChanged { state ->
                                         if (state.isFocused) {
                                             editingCell = r to c
-                                            lastCell = r to c
+                                            viewModel.lastTableCell[block.id] = r to c
                                         } else if (editingCell == r to c) {
                                             editingCell = null
                                         }
@@ -9984,32 +10022,34 @@ fun TableBlockContent(
             }
         }
         }
+    }
+}
 
-        if (editing) Row(modifier = Modifier.padding(top = 4.dp)) {
-            TextButton(onClick = { viewModel.resizeTable(block, block.tableRows + 1, block.tableCols) }) {
-                Text("+ Row", style = MaterialTheme.typography.labelSmall)
-            }
-            TextButton(onClick = { viewModel.resizeTable(block, block.tableRows, block.tableCols + 1) }) {
-                Text("+ Column", style = MaterialTheme.typography.labelSmall)
-            }
-            // **La riga o la colonna della cella in cui si scrive** (dal 26/11/2026, chiesto dall'utente): sul telefono
-            // da qui, sul PC anche col clic destro sulla cella. L'ultima che resta si toglie col cestino.
-            val cell = lastCell?.takeIf { it.first < block.tableRows && it.second < block.tableCols }
-            if (cell != null && block.tableRows > 1) TextButton(onClick = { deleteLine(cell.first, null) }) {
-                Text("− Row", style = MaterialTheme.typography.labelSmall)
-            }
-            if (cell != null && block.tableCols > 1) TextButton(onClick = { deleteLine(null, cell.second) }) {
-                Text("− Column", style = MaterialTheme.typography.labelSmall)
-            }
-            IconButton(onClick = { viewModel.deleteBlock(block) }, modifier = Modifier.size(36.dp)) {
-                Icon(
-                    Icons.Filled.Delete,
-                    contentDescription = EditorStrings.deleteTable,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
+/**
+ * **Dove porta un tasto scrivendo in una cella di una tabella semplice** (dal 09/12/2026, chiesto dall'utente, come
+ * in Excel): (righe, colonne) da aggiungere, o null se il tasto resta del testo. Invio va giù (Maiusc+Invio va a
+ * capo), Tab a destra e Maiusc+Tab a sinistra; le frecce quando il cursore è già al bordo del testo da quella
+ * parte (prima riga, ultima riga, inizio, fine), così dentro un testo lungo si muovono ancora fra le lettere.
+ */
+fun tableCellStep(key: Key, shift: Boolean, value: TextFieldValue, layout: TextLayoutResult?): Pair<Int, Int>? {
+    when (key) {
+        Key.Enter, Key.NumPadEnter -> return if (shift) null else 1 to 0
+        Key.Tab -> return if (shift) 0 to -1 else 0 to 1
+    }
+    if (shift || !value.selection.collapsed) return null
+    val caret = value.selection.start
+    val text = value.text
+    fun line(offset: Int) = layout?.takeIf { it.layoutInput.text.text == text }?.getLineForOffset(offset)
+    return when (key) {
+        Key.DirectionLeft -> if (caret == 0) 0 to -1 else null
+        Key.DirectionRight -> if (caret == text.length) 0 to 1 else null
+        Key.DirectionUp -> if ((line(caret) ?: if ('\n' in text.take(caret)) 1 else 0) == 0) -1 to 0 else null
+        Key.DirectionDown -> {
+            val last = layout?.takeIf { it.layoutInput.text.text == text }?.let { it.lineCount - 1 }
+            val onLast = if (last != null) line(caret) == last else '\n' !in text.drop(caret)
+            if (onLast) 1 to 0 else null
         }
+        else -> null
     }
 }
 

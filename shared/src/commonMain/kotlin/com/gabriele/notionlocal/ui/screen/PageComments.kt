@@ -81,8 +81,8 @@ fun canComment(page: PageEntity): Boolean = !page.isLocked && page.trashedAt == 
 
 /**
  * **I commenti di una pagina** (dal 30/11/2026, chiesto dall'utente, come su Notion): sotto il titolo e le
- * proprietà, uno sotto l'altro con data e ora, e un campo per scriverne un altro. Senza commenti non c'è niente,
- * e la pagina resta com'era: il campo lo apre "Add a comment" dei tre puntini ([addRequest]), come su Notion. I
+ * proprietà, uno sotto l'altro con data e ora. Il campo per scriverne un altro lo apre "Add a comment" dei tre
+ * puntini ([addRequest]), e se ne va col commento mandato; senza commenti la pagina resta com'era. I
  * tre puntini di un commento lo modificano o lo eliminano. Li mostrano le pagine e i database aperti a schermo
  * intero: non i peek, non i database dentro una pagina, non la pagina principale di un Workspace (vedi chi la
  * chiama).
@@ -114,7 +114,9 @@ fun PageComments(page: PageEntity, editable: Boolean, repository: PageRepository
                 onDelete = { deleting = comment }
             )
         }
-        if (editable) {
+        // **Il campo solo da "Add a comment"** (dal 09/12/2026, chiesto dall'utente): anche con dei commenti resta
+        // chiuso finché non lo aprono i tre puntini, e mandato il commento (o Esc, o lasciato vuoto) se ne va.
+        if (editable && adding) {
             key(addRequest) {
                 CommentField(
                     initial = "",
@@ -123,12 +125,7 @@ fun PageComments(page: PageEntity, editable: Boolean, repository: PageRepository
                         save(comments + PageComment(UUID.randomUUID().toString(), text, System.currentTimeMillis()))
                         adding = false
                     },
-                    // Senza commenti il campo si chiude: Esc, o lasciato vuoto.
-                    onCancel = if (comments.isEmpty()) {
-                        { adding = false }
-                    } else {
-                        null
-                    }
+                    onCancel = { adding = false }
                 )
             }
         }
