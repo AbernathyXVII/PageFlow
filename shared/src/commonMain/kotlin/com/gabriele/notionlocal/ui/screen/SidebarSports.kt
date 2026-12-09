@@ -766,6 +766,11 @@ private fun CompetitionRounds(
             val target = todayRound(view.rounds, todayIn(AppSettings.zoneId, System.currentTimeMillis()))
             if (target >= 0) pagerState.animateScrollToPage(target)
         }
+        LaunchedEffect(pagerState.settledPage) {
+            val page = pagerState.settledPage
+            val round = view.rounds.getOrNull(page)
+            if (page != view.livePage && round != null) SportsUpdates.shownRound[competition.id] = round else SportsUpdates.shownRound.remove(competition.id)
+        }
         // La giornata su cui ci si ferma scorrendo si scarica (quella di adesso si aggiorna da sé).
         val latest by rememberUpdatedState(view)
         LaunchedEffect(active, pagerState.settledPage) {
