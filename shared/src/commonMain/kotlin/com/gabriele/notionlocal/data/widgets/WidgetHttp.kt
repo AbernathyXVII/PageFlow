@@ -39,7 +39,8 @@ object WidgetHttp {
                 // Anche la risposta d'errore va letta tutta, per riusare la connessione.
                 connection.errorStream?.use { it.readBytes() }
                 reusable = true
-                return null
+                // "Too Many Requests": Yahoo Finance, a ondate, lo dice a Java ma non agli altri programmi (vedi `systemGet`).
+                return if (connection.responseCode == 429) systemGet(url, accept, USER_AGENT, maxBytes) else null
             }
             val out = ByteArrayOutputStream()
             connection.inputStream.use { input ->
@@ -61,3 +62,10 @@ object WidgetHttp {
         }
     }
 }
+
+/**
+ * **La stessa domanda fatta da un programma del sistema** (dal 09/12/2026): Yahoo Finance, a ondate, risponde
+ * "Too Many Requests" a Java (riconosce come apre la connessione sicura) e il widget della borsa diceva "No
+ * connection", anche cercando un titolo da aggiungere. La risposta, o null se non c'è un'altra strada.
+ */
+expect fun systemGet(url: String, accept: String, userAgent: String, maxBytes: Int): ByteArray?
