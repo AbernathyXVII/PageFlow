@@ -1127,7 +1127,7 @@ say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
 ### ✏️ v0.156.45 — 09/12/2026 · 11:16 — Blocks from the Side peek to the page under it, the usual shortcuts in the list
-*(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1507 tests passed)*
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1507 tests passed)*
 
 - **[Change]** **[💻 PC]** **Blocks dragged from the Side peek to the page
   under it**: take a block by its six dots in the Side peek and bring the
