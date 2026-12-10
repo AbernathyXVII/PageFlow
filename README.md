@@ -1126,6 +1126,22 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🔧 v0.156.46.2 — 10/12/2026 · 11:23 — The edges of diagonal headers are dragged on their slanted line
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1515 tests passed)*
+
+- **[Bug fix]** **[💻 PC]** **With "Diagonal headers", a column is widened
+  or narrowed by dragging its slanted line.** The strip that the mouse
+  grabs stayed upright at the bottom of the header row, on a line that
+  cannot be seen: the double arrow appeared there, not on the slanted line.
+  Now it appears along the whole slanted line, which turns blue under the
+  mouse, and dragging it to the right or to the left widens or narrows the
+  column. A plain click on the line does nothing, as on the straight edges
+- **[Project]** `slantedEdgeDrag` on the header row of `TableHeaderRow`:
+  the point goes down at 45° to the bottom of the row, like
+  `diagonalHeaderTaps`, where the edges are those of `ColumnStripes`;
+  `ColumnEdgeDrag` only with straight headers. Test in
+  `DesktopDiagonalHeadersTest`
+
 ### 🔧 v0.156.46.1 — 09/12/2026 · 22:03 — Refresh keeps the Sports winners in bold, the Stocks answer again on the PC
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1514 tests passed)*
 
