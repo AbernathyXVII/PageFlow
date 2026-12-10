@@ -415,7 +415,7 @@ fun SportsTodayButton(widget: SportsWidget) {
 /**
  * **La freccia che aggiorna** (dal 17/10/2026, chiesto dall'utente), accanto
  * ai tre puntini: riscarica subito la competizione che si vede. Gira mentre
- * si scarica.
+ * si scarica; toccata mentre gira smette (dal 10/12/2026, vedi `SportsUpdates.stop`).
  */
 @Composable
 fun SportsRefreshButton(widget: SportsWidget) {
@@ -436,7 +436,7 @@ fun SportsRefreshButton(widget: SportsWidget) {
         modifier = Modifier
             .size(32.dp)
             .clip(CircleShape)
-            .clickable { SportsUpdates.refreshShown(widget, AppSettings.zoneId) },
+            .clickable { if (busy) SportsUpdates.stop(widget) else SportsUpdates.refreshShown(widget, AppSettings.zoneId) },
         contentAlignment = Alignment.Center
     ) {
         Icon(Icons.Filled.Refresh, contentDescription = WidgetStrings.refresh, tint = NotionGray400, modifier = Modifier.size(18.dp).rotate(angle))

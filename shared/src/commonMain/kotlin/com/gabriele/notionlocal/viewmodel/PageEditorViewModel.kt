@@ -3668,8 +3668,12 @@ class PageEditorViewModel(
      * pagina se ne va, tranne le sottopagine e i database (e i toggle che li
      * contengono), che si tolgono uno alla volta dal loro menu. Si può annullare.
      * Con [only], solo quei blocchi e quello che contengono (dal 23/11/2026 anche le righe di una colonna).
+     *
+     * Con [trashDatabases] (dal 10/12/2026, il Delete dei blocchi scelti col mouse, chiesto dall'utente: «se tra
+     * questi blocchi c'è un database inline non me lo cancella») anche i database nella pagina se ne vanno: nel
+     * cestino, come con "Move to trash" dal loro menu. Annulla li rimette, prima il database e poi le altre righe.
      */
-    fun deletePageContent(only: Set<String>? = null) {
+    fun deletePageContent(only: Set<String>? = null, trashDatabases: Boolean = false) {
         val picked = withHeldLines(only)
         val byId = _blocks.value.associateBy { it.id }
         fun chosen(block: BlockEntity): Boolean {
@@ -3681,17 +3685,24 @@ class PageEditorViewModel(
             return false
         }
         val all = if (picked == null) _blocks.value else _blocks.value.filter { chosen(it) }
-        // Chi contiene una sottopagina o un database resta, per non portarseli via.
+        val databases = if (trashDatabases) all.filter { it.type == BlockType.DATABASE_LINK }.map { it.id }.toSet() else emptySet()
+        // Chi contiene una sottopagina o un database che resta, resta anche lui, per non portarseli via.
         val holders = HashSet<String>()
         for (block in all) {
-            if (block.type !in keptByPageDelete) continue
+            if (block.type !in keptByPageDelete || block.id in databases) continue
             var parent = block.parentBlockId
             while (parent != null && holders.add(parent)) parent = byId[parent]?.parentBlockId
         }
-        val doomed = all.filter { it.type !in keptByPageDelete && it.id !in holders }
-        if (doomed.isEmpty()) return
+        // Un blocco di database senza più il database (cancellato per sempre) se ne va come un blocco qualunque.
+        val doomed = all.filter { (it.type !in keptByPageDelete || it.id in databases && it.linkedPageId == null) && it.id !in holders }
+        val trashed = all.filter { it.id in databases }.mapNotNull { it.linkedPageId }
+        if (doomed.isEmpty() && trashed.isEmpty()) return
         snapshotForStructuralChange()
-        viewModelScope.launch { structuralEdits.withLock { repository.applyBlockChanges(deleted = doomed) } }
+        viewModelScope.launch {
+            // Prima il cestino, che si segna dov'erano i blocchi dei database (per Annulla); poi le altre righe.
+            historyLock.withLock { trashed.forEach { pageId -> repository.moveToTrash(pageId)?.let { pushPageChange(it) } } }
+            structuralEdits.withLock { repository.applyBlockChanges(deleted = doomed) }
+        }
     }
 
     /**

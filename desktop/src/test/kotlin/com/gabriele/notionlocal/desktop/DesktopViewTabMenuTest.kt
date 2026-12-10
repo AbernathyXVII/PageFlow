@@ -161,15 +161,16 @@ class DesktopViewTabMenuTest {
             while (System.currentTimeMillis() < end && links().isEmpty()) Thread.sleep(50)
             assertEquals(1, links().size)
 
-            // Il clic su "Lista", che è davanti: il suo menu. "Display as" › "Icon only": la scheda è solo l'icona.
+            // Il clic su "Lista", che è davanti: il suo menu. "Display as" › "Icon only": tutte le schede sono solo
+            // l'icona, anche "Table" (dal 10/12/2026, come in Notion); la scelta sta nel database.
             click(node("Lista").center)
             hover("Display as")
             click(node("Icon only").center)
             val end2 = System.currentTimeMillis() + 5_000
-            while (System.currentTimeMillis() < end2 && PageParagraph.parse(view(listId).paragraphJson).viewTabDisplay != "ICON") Thread.sleep(50)
-            assertEquals("ICON", PageParagraph.parse(view(listId).paragraphJson).viewTabDisplay)
+            while (System.currentTimeMillis() < end2 && PageParagraph.parse(view("db").paragraphJson).viewTabDisplay != "ICON") Thread.sleep(50)
+            assertEquals("ICON", PageParagraph.parse(view("db").paragraphJson).viewTabDisplay)
             frames(10)
-            assertTrue("il nome non si legge più, l'icona lo dice: ${nodes().map { it.first }}", nodes().none { it.first == "Lista" && it.second.width > 30f })
+            assertTrue("i nomi non si leggono più, l'icona li dice: ${nodes().map { it.first }}", nodes().none { (it.first == "Lista" || it.first == "Table") && it.second.width > 30f })
             shot("viewmenu_icononly")
 
             // "Source" › "Altro database": le righe dell'altro database.

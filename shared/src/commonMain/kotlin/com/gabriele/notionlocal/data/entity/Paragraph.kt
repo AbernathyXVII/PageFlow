@@ -116,7 +116,9 @@ data class PageParagraph(
     val workspaceId: String? = null,
     /**
      * **"Display as" della scheda di una vista** (dal 30/11/2026, chiesto dall'utente come su Notion): "TEXT" solo
-     * il nome, "ICON" solo l'icona del layout; null = tutti e due.
+     * il nome, "ICON" solo l'icona del layout; null = tutti e due. Dal 10/12/2026 (chiesto dall'utente: «Su Notion,
+     * usando Display as, lo fa per tutte le viste di quel database») sta nella vista di partenza e vale per tutte;
+     * quello scritto prima nelle viste in più non conta più.
      */
     val viewTabDisplay: String? = null,
     /**

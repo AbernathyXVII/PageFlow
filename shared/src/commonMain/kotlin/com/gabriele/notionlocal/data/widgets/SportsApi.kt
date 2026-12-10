@@ -4,6 +4,8 @@ import com.gabriele.notionlocal.platform.isPc
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
@@ -163,6 +165,49 @@ object SportsUpdates {
     private fun start(key: String) { inFlightState.value = inFlightState.value + key }
     private fun finish(key: String) { inFlightState.value = inFlightState.value - key }
 
+    /** Gli scaricamenti in corso, per chiave: la freccia toccata mentre gira e il tempo massimo li lasciano. */
+    private val jobs = HashMap<String, Job>()
+
+    /**
+     * Scarica [key] con [work], **al massimo per [REQUEST_LIMIT_MS]** (dal 10/12/2026, trovato dall'utente sul
+     * telefono: «la freccetta cerchiata [...] gira per tanto tempo senza che io possa aggiornare effettivamente o
+     * fermarlo»). Con una rete bloccata la domanda può restare appesa a lungo (su Android la ricerca del nome del sito
+     * non ha un tempo massimo): passato quel tempo, o toccata la freccia ([stop]), la si lascia: la freccia si ferma,
+     * e quello che arriva dopo non scrive niente. Tutto sul thread principale.
+     */
+    fun launchFor(key: String, work: suspend () -> Unit) {
+        start(key)
+        val job = scope.launch {
+            try {
+                work()
+            } finally {
+                if (jobs[key] === coroutineContext[Job]) drop(key)
+            }
+        }
+        jobs[key] = job
+        scope.launch {
+            delay(REQUEST_LIMIT_MS)
+            if (jobs[key] === job) {
+                drop(key)
+                failedState.value = failedState.value + key
+            }
+        }
+    }
+
+    private fun drop(key: String) {
+        jobs.remove(key)?.cancel()
+        finish(key)
+    }
+
+    /** Le chiavi della competizione che si vede nel widget (nei giorni: di tutte). */
+    private fun shownKeys(widget: SportsWidget): List<String> {
+        val ids = shown[widget.id]?.let { listOf(it) } ?: widget.competitions.map { it.id }
+        return inFlight.filter { key -> ids.any { id -> key == id || key.startsWith("$id/") } }
+    }
+
+    /** La freccia toccata mentre gira: smette di scaricare quello che si vede. Toccata di nuovo, riscarica. */
+    fun stop(widget: SportsWidget) = shownKeys(widget).forEach(::drop)
+
     private val failedState = mutableStateOf<Set<String>>(emptySet())
 
     /** Le competizioni (per id), le giornate (`roundKey`) e le stagioni la cui ultima domanda non ha avuto risposta. */
@@ -231,10 +276,7 @@ object SportsUpdates {
     fun cachedRound(competitionId: String, round: SportRound): CachedRound? = roundCache[roundKey(competitionId, round)]
 
     /** Se si sta scaricando qualcosa della competizione che si vede nel widget (nei giorni: di una qualsiasi). */
-    fun busy(widget: SportsWidget): Boolean {
-        val ids = shown[widget.id]?.let { listOf(it) } ?: widget.competitions.map { it.id }
-        return inFlight.any { key -> ids.any { id -> key == id || key.startsWith("$id/") } }
-    }
+    fun busy(widget: SportsWidget): Boolean = shownKeys(widget).isNotEmpty()
 
     /**
      * La competizione che si vede: le giornate, la giornata di adesso e la classifica, se sono vecchie. Con
@@ -258,14 +300,12 @@ object SportsUpdates {
         val standingsStale = previous?.standingsFetchedAt?.let { now - it >= STANDINGS_REFRESH_MS } != false
         val roundMoved = previous != null && previous.round != currentRound(previous.rounds, todayIn(zone, now))
         if (!force && !roundsStale && !standingsStale && !roundMoved && !previous.isStale(now)) return
-        start(competition.id)
-        scope.launch {
+        launchFor(competition.id) {
             val (report, answered) = update(competition, previous, zone, now, force || roundsStale, force || standingsStale)
             if (report != null) {
                 WidgetStore.setSportReport(widget.id, competition.id, report)
             }
             failedState.value = if (answered) failedState.value - competition.id else failedState.value + competition.id
-            finish(competition.id)
         }
     }
 
@@ -348,8 +388,7 @@ object SportsUpdates {
             val settled = round.lastDay < today && cached.matches.all { it.state == MatchState.POST || it.postponed }
             if (settled || !matchesStale(cached.matches, cached.fetchedAt, now)) return
         }
-        start(key)
-        scope.launch {
+        launchFor(key) {
             val matches = SportsApi.roundMatches(competition, round)
             if (matches != null) {
                 roundCache[key] = CachedRound(now, matches)
@@ -357,7 +396,6 @@ object SportsUpdates {
             } else {
                 failedState.value = failedState.value + key
             }
-            finish(key)
         }
     }
 
@@ -382,8 +420,7 @@ object SportsUpdates {
         val key = seasonKey(competition.id, year)
         if (key in inFlight || (!force && key in pastSeasons)) return
         val day = seasonProbeDay(current, year) ?: return
-        start(key)
-        scope.launch {
+        launchFor(key) {
             coroutineScope {
                 val standings = async { SportsApi.standings(competition, year) }
                 val result = SportsApi.rounds(competition, day)
@@ -394,7 +431,6 @@ object SportsUpdates {
                     failedState.value = failedState.value + key
                 }
             }
-            finish(key)
         }
     }
 
@@ -415,8 +451,7 @@ object SportsUpdates {
         if (key in inFlight) return
         val cached = leadersCache[key]
         if (cached != null && (!current || now - cached.first < STANDINGS_REFRESH_MS)) return
-        start(key)
-        scope.launch {
+        launchFor(key) {
             val leaders = SportsApi.leaders(competition, year)
             if (leaders != null) {
                 leadersCache[key] = now to leaders
@@ -424,7 +459,9 @@ object SportsUpdates {
             } else {
                 failedState.value = failedState.value + key
             }
-            finish(key)
         }
     }
 }
+
+/** Il tempo massimo di uno scaricamento dello sport (vedi `SportsUpdates.launchFor`). */
+private const val REQUEST_LIMIT_MS = 30_000L
