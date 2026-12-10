@@ -14,6 +14,10 @@ import com.gabriele.notionlocal.data.entity.loadLimit
 import com.gabriele.notionlocal.data.entity.LOAD_LIMITS
 import com.gabriele.notionlocal.data.entity.DEFAULT_LOAD_LIMIT
 import com.gabriele.notionlocal.ui.navigation.horizontalResizeCursor
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.areAnyPressed
+import androidx.compose.ui.input.pointer.isPrimaryPressed
 import kotlinx.coroutines.delay
 import com.gabriele.notionlocal.ui.navigation.LocalPeekControls
 import com.gabriele.notionlocal.data.entity.isWorkspaceRoot
@@ -273,6 +277,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.material3.DividerDefaults
 import kotlin.math.roundToInt
+import kotlin.math.abs
 import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FitScreen
@@ -3759,7 +3764,22 @@ private fun TableHeaderRow(
         modifier = if (isPc && !viewLocked) {
             Modifier.ctrlDragColumns(stripes, SEPARATOR_WIDTH, frozenHeader?.let { { it.scroll.value } }, diagonalHeight != null) { key, delta ->
                 if (key == NAME_COLUMN_KEY) onMoveName(delta) else columns.find { it.id == key }?.let { onMoveProperty(it, delta) }
-            }
+            }.then(
+                if (resize != null && diagonalHeight != null) {
+                    Modifier.slantedEdgeDrag(
+                        resize = resize,
+                        columns = stripes,
+                        frozenScroll = frozenHeader?.let { { it.scroll.value } },
+                        snap = { key, width ->
+                            val type = columns.find { it.id == key }?.type
+                            snapColumnWidth(key, width, defaultColumnWidth(key, type), minColumnWidth(key, type))
+                        },
+                        onCommit = onSetColumnWidth
+                    )
+                } else {
+                    Modifier
+                }
+            )
         } else {
             Modifier
         }
@@ -3843,7 +3863,8 @@ private fun TableHeaderRow(
     // 13/11/2026, chiesto dall'utente, come su Notion): col mouse sopra diventa
     // blu e il puntatore la doppia freccia; trascinata, la colonna alla sua
     // sinistra si allarga o si stringe, e lasciandola la misura resta.
-    if (isPc && resize != null && !viewLocked) {
+    // Coi titoli inclinati il bordo si prende sulla linea inclinata ([slantedEdgeDrag]).
+    if (isPc && resize != null && !viewLocked && diagonalHeight == null) {
         val keys = columns.map { it.id }.toMutableList().apply { if (namePlace >= 0) add(namePlace, NAME_COLUMN_KEY) }
         val frozen = LocalFrozenColumn.current
         var edge = 0.dp
@@ -3927,6 +3948,93 @@ private fun ColumnEdgeDrag(
                 )
             }
     )
+}
+
+/**
+ * **Coi titoli inclinati il bordo di una colonna si prende sulla sua linea inclinata** (dal 10/12/2026,
+ * chiesto dall'utente: «vorrei che io possa draggare la linea della colonna sul tratto diagonale»): prima la
+ * striscia di [ColumnEdgeDrag] restava dritta in fondo alla riga, su una linea che non si vede. Il punto
+ * scende a 45° fino al fondo della riga, come i tocchi (`diagonalHeaderTaps`): lì le linee inclinate sono i
+ * bordi delle colonne ([columns] da sinistra, Name compresa). Sta sulla riga dei titoli e prende il clic
+ * prima dei figli: tirando un bordo non si apre il menu della colonna.
+ */
+@Composable
+private fun Modifier.slantedEdgeDrag(
+    resize: ColumnResize,
+    columns: List<Pair<String, Dp>>,
+    /** Di quanto è spostata la prima colonna ferma (null se non c'è). */
+    frozenScroll: (() -> Int)?,
+    snap: (key: String, widthDp: Int) -> Int,
+    onCommit: (key: String, widthDp: Int) -> Unit
+): Modifier {
+    val latestColumns by rememberUpdatedState(columns)
+    val latestFrozen by rememberUpdatedState(frozenScroll)
+    val latestSnap by rememberUpdatedState(snap)
+    val latestCommit by rememberUpdatedState(onCommit)
+    val scope = rememberCoroutineScope()
+    // La colonna il cui bordo inclinato passa sotto [position], o null.
+    fun PointerInputScope.edgeAt(position: Offset): String? {
+        val separator = SEPARATOR_WIDTH.toPx()
+        val stripes = ColumnStripes(latestColumns.map { it.second.toPx() }, separator, latestFrozen?.invoke()?.toFloat())
+        val x = position.x - (size.height - position.y)
+        // Il bordo di una colonna passata sotto quella ferma non si vede, e non si prende.
+        fun hidden(index: Int, edge: Float) = latestFrozen != null && index > 0 && edge < stripes.left(0) + stripes.width(0) + separator
+        return latestColumns.indices.firstOrNull { index ->
+            val edge = stripes.left(index) + stripes.width(index) + separator / 2
+            abs(x - edge) <= COLUMN_EDGE_GRAB.toPx() / 2 && !hidden(index, edge)
+        }?.let { latestColumns[it].first }
+    }
+    return pointerInput(resize) {
+        // Col mouse sopra una linea, lei diventa blu e il puntatore la doppia freccia.
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent()
+                if (event.buttons.areAnyPressed) continue
+                val edge = if (event.type == PointerEventType.Exit) null else event.changes.firstOrNull()?.let { edgeAt(it.position) }
+                if (resize.hovered != edge) resize.hovered = edge
+            }
+        }
+    }.pointerInput(resize) {
+        awaitEachGesture {
+            val down = awaitFirstDown(pass = PointerEventPass.Initial)
+            if (down.type != PointerType.Mouse || !currentEvent.buttons.isPrimaryPressed) return@awaitEachGesture
+            val key = edgeAt(down.position) ?: return@awaitEachGesture
+            val start = latestColumns.firstOrNull { it.first == key }?.second ?: return@awaitEachGesture
+            down.consume()
+            var dragged = false
+            var released = false
+            while (true) {
+                val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                change.consume()
+                if (!change.pressed) {
+                    released = true
+                    break
+                }
+                // Conta solo lo spostamento di lato, da dove si è preso il bordo.
+                val moved = change.position.x - down.position.x
+                if (!dragged && abs(moved) > 2.dp.toPx()) {
+                    dragged = true
+                    resize.start(key)
+                    resize.byMouse = true
+                }
+                if (dragged) {
+                    resize.raw = start + moved.toDp()
+                    resize.draft = latestSnap(key, resize.raw.value.roundToInt()).dp
+                }
+            }
+            if (!dragged) return@awaitEachGesture
+            if (!released) {
+                resize.stop()
+                return@awaitEachGesture
+            }
+            resize.draft?.let { latestCommit(key, it.value.roundToInt()) }
+            // La misura nuova arriva dalla vista fra un attimo: fino ad allora resta quella trascinata.
+            scope.launch {
+                delay(200)
+                if (resize.key == key && resize.byMouse) resize.stop()
+            }
+        }
+    }.then(if (resize.hovered != null || resize.byMouse) Modifier.horizontalResizeCursor() else Modifier)
 }
 
 /**
