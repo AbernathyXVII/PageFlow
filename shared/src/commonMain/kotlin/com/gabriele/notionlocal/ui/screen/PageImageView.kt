@@ -12,9 +12,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
+import com.gabriele.notionlocal.platform.isPc
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.withContext
+import kotlin.math.ceil
 import androidx.compose.ui.semantics.contentDescription
 import com.gabriele.notionlocal.data.PageImageStore
 import com.gabriele.notionlocal.data.entity.BlockType
@@ -39,21 +46,23 @@ fun PageImage(
     /** Il riquadro scuro finché l'immagine si carica. */
     placeholder: Boolean = true
 ) {
-    var widthPx by remember(fileName) { mutableStateOf(0) }
+    var box by remember(fileName) { mutableStateOf(IntSize.Zero) }
     var bitmap by remember(fileName) { mutableStateOf<ImageBitmap?>(null) }
 
-    LaunchedEffect(fileName, widthPx) {
-        if (widthPx <= 0) return@LaunchedEffect
-        bitmap = store.load(fileName, widthPx)?.toImageBitmap()
+    LaunchedEffect(fileName, box) {
+        if (box.width <= 0) return@LaunchedEffect
+        bitmap = store.load(fileName, readWidth(store, fileName, box, crop = contentScale == ContentScale.Crop))?.toImageBitmap()
     }
 
-    Box(modifier = modifier.onSizeChanged { widthPx = it.width }) {
+    Box(modifier = modifier.onSizeChanged { box = it }) {
         val image = bitmap
         if (image != null) {
             Image(
                 bitmap = image,
                 contentDescription = contentDescription,
                 contentScale = contentScale,
+                // Letta più grande e rimpicciolita: col filtro di serie il PC la sgranava (vedi `readWidth`).
+                filterQuality = FilterQuality.High,
                 modifier = Modifier.matchParentSize()
             )
         } else if (placeholder) {
@@ -62,6 +71,22 @@ fun PageImage(
             Box(modifier = Modifier.matchParentSize().background(DarkSurface))
         }
     }
+}
+
+/**
+ * **Quanto larga leggere un'immagine per un riquadro [box]** (dal 10/12/2026, chiesto dall'utente nel collaudo: sul PC
+ * copertine della Gallery e icone delle pagine «si vedono pixelate»). Ritagliata ([crop]), deve coprirlo anche in
+ * altezza: una foto più larga del riquadro, letta larga quanto lui, restava bassa e si allargava sgranata. Sul PC,
+ * che la legge proprio a quella misura, il doppio, rimpicciolito al disegno; il telefono la legge già più grande.
+ */
+suspend fun readWidth(store: PageImageStore, fileName: String, box: IntSize, crop: Boolean): Int {
+    // Sul PC le misure si leggono dal file intero: non sul thread dell'interfaccia.
+    val size = if (crop) withContext(Dispatchers.IO) { store.imageSize(fileName) } else null
+    val covering = size
+        ?.takeIf { (width, height) -> width > 0 && height > 0 }
+        ?.let { (width, height) -> maxOf(box.width, ceil(box.height.toFloat() * width / height).toInt()) }
+        ?: box.width
+    return if (isPc) covering * 2 else covering
 }
 
 /**

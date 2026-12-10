@@ -23,7 +23,8 @@ import kotlinx.coroutines.launch
  * arriva alla riapertura, se non è passata da più di 12 ore.
  *
  * Al posto della sveglia di Android c'è un'attesa dentro l'app fino al
- * prossimo promemoria: arriva finché PageFlow è aperta (vedi `DesktopNotifications`).
+ * prossimo promemoria: dal 10/12/2026 arriva anche a finestra chiusa, perché
+ * PageFlow resta accesa vicino all'orologio e parte con Windows (vedi `DesktopBackground`).
  */
 object DesktopReminders {
     private const val PREFS = "notifications"

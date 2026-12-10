@@ -12,7 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
@@ -50,7 +49,8 @@ import com.gabriele.notionlocal.viewmodel.DatabaseViewModel
 /*
  * **I template delle righe di un database** (dal 01/12/2026, chiesto dall'utente come su Notion): una riga già
  * scritta (nome, proprietà e, se il database ha le pagine, il contenuto) da cui nascono quelle nuove. "Set as
- * default" lo dà a ogni "New page"; gli altri si scelgono dalla freccia accanto. Un template è una pagina
+ * default" lo dà a ogni "New page", "Default in this view" a quelle nate in una vista; la freccia accanto a "New
+ * page" non c'è più dal 10/12/2026 (l'utente: «È ridondante»). Un template è una pagina
  * `isTemplate` con `PageParagraph.rowTemplateOf`; vedi `DatabaseViewModel.addRow`.
  */
 
@@ -67,8 +67,6 @@ internal fun RowTemplatesSheet(
     columns: List<DatabaseColumnEntity>,
     defaultTemplateId: String?,
     simple: Boolean,
-    /** Il template da aprire subito (uno appena creato), o null per l'elenco. */
-    initialTemplate: String?,
     /**
      * In una vista che non è quella del database, il template di sempre scelto lì (`PageParagraph.viewRowTemplate`:
      * un id, "" per la pagina vuota, null per quello del database) e come cambiarlo; null nel database stesso.
@@ -79,7 +77,7 @@ internal fun RowTemplatesSheet(
     onDismiss: () -> Unit
 ) {
     val templates by viewModel.rowTemplates.collectAsStateWithLifecycle()
-    var editing by remember { mutableStateOf(initialTemplate) }
+    var editing by remember { mutableStateOf<String?>(null) }
     NoteBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -223,57 +221,6 @@ private fun TemplateEditor(
         SheetAction(Icons.Filled.Delete, Strings.delete, isDestructive = true) {
             viewModel.deleteRowTemplate(template.id)
             onDeleted()
-        }
-    }
-}
-
-/**
- * La freccia accanto a "New page": i template (quello predefinito con la stella), la pagina vuota, "New template"
- * e "Templates" per cambiarli.
- */
-@Composable
-internal fun NewRowTemplateArrow(
-    templates: List<PageEntity>,
-    defaultTemplateId: String?,
-    simple: Boolean,
-    /** Una riga nuova col template scelto (null: vuota). */
-    onAdd: (String?) -> Unit,
-    onNewTemplate: () -> Unit,
-    onOpenTemplates: () -> Unit
-) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }) {
-            Icon(Icons.Filled.ArrowDropDown, contentDescription = DbStrings.chooseTemplate, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            templates.forEach { template ->
-                DropdownMenuItem(
-                    text = { Text(template.title.ifBlank { Strings.untitled }) },
-                    leadingIcon = {
-                        Icon(if (template.id == defaultTemplateId) Icons.Filled.Star else Icons.Outlined.Description, contentDescription = null, modifier = Modifier.size(18.dp))
-                    },
-                    onClick = { open = false; onAdd(template.id) }
-                )
-            }
-            DropdownMenuItem(
-                text = { Text(if (simple) DbStrings.emptyRow else DbStrings.emptyPage) },
-                leadingIcon = { Icon(Icons.Outlined.Description, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                onClick = { open = false; onAdd(null) }
-            )
-            HorizontalDivider()
-            DropdownMenuItem(
-                text = { Text(DbStrings.newTemplate) },
-                leadingIcon = { Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                onClick = { open = false; onNewTemplate() }
-            )
-            if (templates.isNotEmpty()) {
-                DropdownMenuItem(
-                    text = { Text(DbStrings.templates) },
-                    leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                    onClick = { open = false; onOpenTemplates() }
-                )
-            }
         }
     }
 }

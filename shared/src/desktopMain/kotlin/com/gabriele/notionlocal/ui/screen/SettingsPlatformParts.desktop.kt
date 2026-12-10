@@ -22,10 +22,10 @@ import com.gabriele.notionlocal.ui.i18n.NotifyStrings
 import com.gabriele.notionlocal.ui.i18n.Strings
 import com.gabriele.notionlocal.ui.theme.NotionGray400
 import com.gabriele.notionlocal.data.AppDatabase
+import com.gabriele.notionlocal.data.notify.DesktopBackground
 import com.gabriele.notionlocal.data.notify.DesktopNotifications
 import com.gabriele.notionlocal.data.patchnotes.PatchNotesAsset
 import com.gabriele.notionlocal.platform.PlatformContext
-import java.io.File
 import kotlin.system.exitProcess
 
 /**
@@ -59,6 +59,11 @@ actual fun NotificationSettingsSection() {
             null
         }
     )
+    // **«Start with Windows»** (dal 10/12/2026): PageFlow parte all'accesso, solo vicino all'orologio, per le notifiche
+    // (vedi `DesktopBackground`). Aperta da Gradle non c'è: Windows non avrebbe un programma da aprire.
+    if (remember { DesktopBackground.installedExe() != null }) {
+        SwitchItem(NotifyStrings.startWithWindows, checked = DesktopBackground.startWithWindows) { DesktopBackground.startWithWindows = it }
+    }
     Text(
         NotifyStrings.onPcNote,
         color = NotionGray400,
@@ -78,9 +83,9 @@ actual fun restartAppAfterReset(context: PlatformContext) = relaunchApp()
 internal fun relaunchApp() {
     AppDatabase.closeInstance()
     DesktopNotifications.close()
-    ProcessHandle.current().info().command().orElse(null)
-        ?.takeIf { File(it).name.equals("PageFlow.exe", ignoreCase = true) }
-        ?.let { runCatching { ProcessBuilder(it).start() } }
+    // Quella nuova deve trovare libera la porta di "una PageFlow sola", o si chiuderebbe subito.
+    DesktopBackground.release()
+    DesktopBackground.installedExe()?.let { runCatching { ProcessBuilder(it).start() } }
     exitProcess(0)
 }
 

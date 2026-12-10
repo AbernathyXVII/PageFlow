@@ -110,7 +110,7 @@ class DatabaseView(
      * un'altra con le stesse righe, che prende il suo posto.
      */
     val deletable: Boolean = true,
-    /** "Display as" della sua scheda sul PC: vedi `PageParagraph.viewTabDisplay`. */
+    /** "Display as" delle schede sul PC, uguale per tutte le viste: vedi `PageParagraph.viewTabDisplay`. */
     val display: String? = null
 )
 
@@ -134,14 +134,15 @@ fun PageEntity.viewDisplayName(): String =
 /** La vista di partenza (il database) e poi le altre, nell'ordine in cui sono nate. */
 fun databaseViews(host: PageEntity, extra: List<PageEntity>): List<DatabaseView> {
     val own = host.sourceDatabaseId ?: host.id
-    return (listOf(host.toView(removable = false, deletable = extra.any { it.sourceDatabaseId == own })) +
-        extra.map { it.toView(removable = true) }).inViewOrder(PageParagraph.parse(host.paragraphJson).viewOrder) { it.id }
+    val settings = PageParagraph.parse(host.paragraphJson)
+    return (listOf(host.toView(removable = false, settings.viewTabDisplay, deletable = extra.any { it.sourceDatabaseId == own })) +
+        extra.map { it.toView(removable = true, settings.viewTabDisplay) }).inViewOrder(settings.viewOrder) { it.id }
 }
 
-private fun PageEntity.toView(removable: Boolean, deletable: Boolean = true) =
+private fun PageEntity.toView(removable: Boolean, display: String?, deletable: Boolean = true) =
     DatabaseView(
         id, viewDisplayName(), databaseLayout ?: DatabaseLayout.TABLE, removable, named = viewName != null, deletable = deletable,
-        display = PageParagraph.parse(paragraphJson).viewTabDisplay
+        display = display
     )
 
 /**

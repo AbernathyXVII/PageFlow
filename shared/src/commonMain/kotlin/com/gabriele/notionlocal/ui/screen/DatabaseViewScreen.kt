@@ -1146,9 +1146,9 @@ fun DatabaseContent(
                     PcMenuItem(
                         DbStrings.displayAs, icon(Icons.Filled.Visibility),
                         submenu = listOf(
-                            PcMenuItem(DbStrings.textAndIcon, hint = check(view.display == null), onClick = { hostViewModel.setViewTabDisplay(view.id, null) }),
-                            PcMenuItem(DbStrings.textOnly, hint = check(view.display == VIEW_TAB_TEXT), onClick = { hostViewModel.setViewTabDisplay(view.id, VIEW_TAB_TEXT) }),
-                            PcMenuItem(DbStrings.iconOnly, hint = check(view.display == VIEW_TAB_ICON), onClick = { hostViewModel.setViewTabDisplay(view.id, VIEW_TAB_ICON) }),
+                            PcMenuItem(DbStrings.textAndIcon, hint = check(view.display == null), onClick = { hostViewModel.setViewTabDisplay(host.id, null) }),
+                            PcMenuItem(DbStrings.textOnly, hint = check(view.display == VIEW_TAB_TEXT), onClick = { hostViewModel.setViewTabDisplay(host.id, VIEW_TAB_TEXT) }),
+                            PcMenuItem(DbStrings.iconOnly, hint = check(view.display == VIEW_TAB_ICON), onClick = { hostViewModel.setViewTabDisplay(host.id, VIEW_TAB_ICON) }),
                             PcMenuSeparator,
                             PcMenuItem(DbStrings.onlyAppliesToYou, enabled = false)
                         )
@@ -1469,7 +1469,6 @@ private fun DatabaseViewBody(
     var showSettings by remember { mutableStateOf(false) }
     // I template delle righe (dal 01/12/2026, vedi `RowTemplates.kt`): la finestra, e il template da aprirci subito.
     var showTemplates by remember { mutableStateOf(false) }
-    var templateToOpen by remember { mutableStateOf<String?>(null) }
     val rowTemplates by viewModel.rowTemplates.collectAsStateWithLifecycle()
     var showSort by remember { mutableStateOf(false) }
     var showFilter by remember { mutableStateOf(false) }
@@ -2060,24 +2059,15 @@ private fun DatabaseViewBody(
                 }
                 newRowTick++
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(
-                    onClick = { addNewRow(DEFAULT_TEMPLATE) },
-                    modifier = Modifier.padding(start = 8.dp, top = 4.dp)
-                ) {
-                    Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.size(8.dp))
-                    Text(if (simple) DbStrings.newRow else DbStrings.newPage)
-                }
-                // **I template** (dal 01/12/2026, come la freccia accanto a "New" di Notion).
-                NewRowTemplateArrow(
-                    templates = rowTemplates,
-                    defaultTemplateId = defaultTemplateId,
-                    simple = simple,
-                    onAdd = addNewRow,
-                    onNewTemplate = { viewModel.createRowTemplate("") { templateToOpen = it; showTemplates = true } },
-                    onOpenTemplates = { templateToOpen = null; showTemplates = true }
-                )
+            // La freccia dei template qui accanto non c'è più (dal 10/12/2026, chiesto dall'utente nel collaudo: «È
+            // ridondante»): i template si scelgono per vista, in Templates (vedi `RowTemplatesSheet`).
+            TextButton(
+                onClick = { addNewRow(DEFAULT_TEMPLATE) },
+                modifier = Modifier.padding(start = 8.dp, top = 4.dp)
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.size(8.dp))
+                Text(if (simple) DbStrings.newRow else DbStrings.newPage)
             }
             }
         }
@@ -2347,7 +2337,6 @@ private fun DatabaseViewBody(
             columns = state.columns,
             defaultTemplateId = databaseTemplateId,
             simple = simple,
-            initialTemplate = templateToOpen,
             viewChoice = page?.takeIf { it.id != dataPage?.id }?.let { view ->
                 PageParagraph.parse(view.paragraphJson).viewRowTemplate to viewModel::setViewRowTemplate
             },
@@ -2419,7 +2408,6 @@ private fun DatabaseViewBody(
             onOpenTemplates = if (contentLocked) null else {
                 {
                     showSettings = false
-                    templateToOpen = null
                     showTemplates = true
                 }
             },
@@ -2437,6 +2425,10 @@ private fun DatabaseViewBody(
             onReorderShown = if (viewLocked) null else { shown -> viewModel.reorderShownColumns(shown) },
             filters = viewModel.activeFilters(),
             rowHeight = page?.rowHeight,
+            columnWidthsNow = parseColumnWidths(page?.columnWidths).let { manual ->
+                listOfNotNull(NAME_COLUMN_KEY.takeUnless { nameHidden }).map { manual[it] ?: defaultColumnWidth(it) } +
+                    state.visibleColumns.map { manual[it.id] ?: defaultColumnWidth(it.id, it.type) }
+            },
             onSetCellSizes = if (viewLocked) null else { width, height, whole -> sized { viewModel.setCellSizes(width, height, whole) } },
             onOpenFilter = {
                 showSettings = false
@@ -7819,21 +7811,27 @@ private fun NumberFilterEditor(
 /**
  * **"Column width & row height"** (dal 07/12/2026, chiesto dall'utente come in Excel): due misure in dp, e
  * due voci diverse per dove valgono, questa vista o tutte le viste Table del database. Un campo vuoto
- * lascia quella misura com'è; dentro c'è quella di adesso, in grigio.
+ * lascia quella misura com'è. Sotto ogni campo, in grigio, la misura di adesso (dal 10/12/2026, chiesto
+ * dall'utente nel collaudo: «il numero corrente della larghezza della colonna e dell'altezza della riga in
+ * grigio, così mi regolo»): per le colonne la più stretta e la più larga, se non sono tutte uguali.
  */
 @Composable
-private fun CellSizesEditor(rowHeight: Int?, onApply: (columnWidth: Int?, rowHeight: Int?, wholeDatabase: Boolean) -> Unit) {
+private fun CellSizesEditor(rowHeight: Int?, columnWidths: List<Int>, onApply: (columnWidth: Int?, rowHeight: Int?, wholeDatabase: Boolean) -> Unit) {
     var width by remember { mutableStateOf("") }
     var height by remember { mutableStateOf("") }
     val widthDp = width.toIntOrNull()?.takeIf { it > 0 }
     val heightDp = height.toIntOrNull()?.takeIf { it > 0 }
     val currentHeight = (rowHeight ?: ROW_HEIGHT.value.roundToInt()).toString()
+    val narrowest = columnWidths.minOrNull()
+    val widest = columnWidths.maxOrNull()
+    val currentWidth = if (narrowest == widest) narrowest?.toString() else "$narrowest–$widest"
     Row(verticalAlignment = Alignment.CenterVertically) {
         AutoCaps {
         OutlinedTextField(
             value = width,
             onValueChange = { width = it.filter(Char::isDigit).take(4) },
             label = { Text(DbStrings.columnWidth) },
+            supportingText = currentWidth?.let { { Text(DbStrings.sizeNow(it)) } },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.weight(1f)
@@ -7845,7 +7843,7 @@ private fun CellSizesEditor(rowHeight: Int?, onApply: (columnWidth: Int?, rowHei
             value = height,
             onValueChange = { height = it.filter(Char::isDigit).take(3) },
             label = { Text(DbStrings.rowHeight) },
-            placeholder = { Text(currentHeight) },
+            supportingText = { Text(DbStrings.sizeNow(currentHeight)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.weight(1f)
@@ -11946,6 +11944,8 @@ private fun SettingsSheet(
     onSetCellOverflow: ((CellOverflow) -> Unit)? = null,
     /** "Column width & row height" (dal 07/12/2026): l'altezza delle righe della vista, e chi applica le misure. */
     rowHeight: Int? = null,
+    /** Le larghezze in dp delle colonne che si vedono, quelle scritte o di partenza (per "Column width & row height"). */
+    columnWidthsNow: List<Int> = emptyList(),
     onSetCellSizes: ((columnWidth: Int?, rowHeight: Int?, wholeDatabase: Boolean) -> Unit)? = null,
     freezeFirstColumn: Boolean = false,
     onSetFreezeFirstColumn: ((Boolean) -> Unit)? = null,
@@ -12524,7 +12524,7 @@ private fun SettingsSheet(
                     }
                 }
 
-                SettingsPage.CELL_SIZES -> CellSizesEditor(rowHeight) { width, height, whole ->
+                SettingsPage.CELL_SIZES -> CellSizesEditor(rowHeight, columnWidthsNow) { width, height, whole ->
                     onSetCellSizes?.invoke(width, height, whole)
                     page = SettingsPage.ROOT
                 }

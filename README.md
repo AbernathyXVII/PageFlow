@@ -1126,8 +1126,79 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.47 — 10/12/2026 · 12:30 — Notifications on the PC with PageFlow closed, inline databases deleted with the chosen blocks, sharper images on the PC
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1520 tests passed)*
+
+- **[Change]** **[💻 PC]** **Notifications on the PC also with the window
+  closed.** Closing the last window no longer quits PageFlow: it stays
+  on next to the clock, in the Windows notification area, and reminders,
+  automations, backups and the Wi‑Fi sync go on. A click on its icon (or on
+  a notification) opens the window again as it was; a right click has "Open
+  PageFlow" and "Quit PageFlow", which closes it for real. The first time
+  the window is closed a notification says so. PageFlow also starts with
+  Windows, without a window, so notifications arrive after the PC is turned
+  on too: "Start with Windows" in Settings → Notifications turns it off.
+  PageFlow opened again from the Start menu while it is already on shows
+  the window it has, instead of a second copy
+- **[Change]** **[📱 Mobile · 💻 PC]** **"Display as" of the view tabs
+  is the same for all the views of a database.** "Icon only", "Text only"
+  or "Icon and text", chosen from the menu of any tab, now changes all the
+  tabs together, as in Notion; before, only the tab it was chosen on
+  changed
+- **[Bug fix]** **[📱 Mobile · 💻 PC]** **An inline database among the
+  chosen blocks is deleted with them.** Blocks chosen with the mouse (or
+  with the blue rectangle) and deleted with Delete or Backspace went away,
+  but an inline database among them stayed on the page. Now it goes too:
+  the database moves to the trash with its pages, where it can be put back
+  from, and Ctrl+Z puts back first the database and then the other blocks.
+  A linked view among them goes to the trash on its own: the database it
+  shows stays
+- **[Change]** **[📱 Mobile · 💻 PC]** **"=." no longer makes a numbered
+  list.** "1." does it already: "=." at the start of a line
+  stays as it is written
+- **[Change]** **[📱 Mobile · 💻 PC]** **"Row height" and "Column width"
+  show the sizes in use.** Under the two fields, in grey, "Now:"
+  with the height of the rows and the width of the columns of the view
+  (from the narrowest to the widest, when they are not all the same), so
+  it is clear what is being changed before writing a new number
+- **[Bug fix]** **[💻 PC]** **Sharp covers in the Gallery and sharp page
+  icons.** On the PC an image was read exactly as wide as its box:
+  a photo wider than the box, cut to fill it, stayed too low and was
+  enlarged, so the cards of the Gallery and the image icons of the pages
+  looked pixelated. Now an image is read large enough to cover the whole
+  box, twice that on the PC, and scaled down smoothly; the page covers too
+- **[Bug fix]** **[📱 Mobile · 💻 PC]** **The arrow of the Sports widget
+  stops.** With a slow or blocked connection the arrow that
+  refreshes the results kept turning for a long time, and touching it did
+  nothing. Now touching it while it turns stops the download (touched
+  again, it downloads again), and after 30 seconds without an answer it
+  stops by itself, with "No connection"
+- **[Change]** **[📱 Mobile · 💻 PC]** **No more template arrow next to
+  "New page", no more row templates in the buttons.** The arrow
+  next to "New page" of the databases, with the templates to choose, is
+  gone, and so is the choice of a database's row templates in the "Add
+  page" step of the buttons (the page templates stay). The row templates
+  are still in Templates, in the settings of the database: "Set as
+  default" and "Default in this view" give them to the new pages, and a
+  button that already uses one keeps using it
+- **[Project]** `DesktopBackground`: the window list of `Main.kt` can be
+  empty, a `LaunchedEffect` on `DesktopBackground.requests` reopens it and
+  keeps the application alive; the tray icon is created at start-up
+  (`DesktopNotifications.install`), with its menu. One instance only through
+  a localhost port (47393), the start with Windows through the `Run` key of
+  the user with `--tray`. `viewTabDisplay` is read from the paragraph of the
+  database (`setViewTabDisplay(hostId, …)`).
+  `deletePageContent(trashDatabases = true)` for the chosen blocks moves
+  inline databases to the trash in the same undo history. `readWidth` gives
+  the width to read an image at (`PageImage`, `CoverImage`), with
+  `FilterQuality.High`. The Sports downloads go through
+  `SportsUpdates.launchFor` (30 s at most, `stop`). `NewRowTemplateArrow`
+  removed. Tests in `DesktopBackgroundTest`, `DesktopViewTabMenuTest`,
+  `PageSelectAllTest`, `DesktopImageStoreTest`, `DesktopSportsStopTest` and
+  `DesktopRowTemplatesTest`
+
 ### 🔧 v0.156.46.2 — 10/12/2026 · 11:23 — The edges of diagonal headers are dragged on their slanted line
-*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1515 tests passed)*
+*(Claude Code on the PC; tested by the user on 10/12/2026; installed on the phone; 1515 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **With "Diagonal headers", a column is widened
   or narrowed by dragging its slanted line.** The strip that the mouse
