@@ -510,8 +510,8 @@ class DatabaseViewModel(
         viewModelScope.launch { pageRepository.setViewSource(viewId, sourceId) }
     }
 
-    fun setViewTabDisplay(viewId: String, display: String?) {
-        viewModelScope.launch { pageRepository.setViewTabDisplay(viewId, display) }
+    fun setViewTabDisplay(hostId: String, display: String?) {
+        viewModelScope.launch { pageRepository.setViewTabDisplay(hostId, display) }
     }
 
     /** [onDone]: vero se il collegamento è nato, falso se c'era già. */

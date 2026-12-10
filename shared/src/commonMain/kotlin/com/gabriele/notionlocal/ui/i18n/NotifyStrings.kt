@@ -123,16 +123,33 @@ object NotifyStrings {
         "端末の設定で PageFlow の通知がオフになっています"
     )
     val openPhoneSettings get() = t("Open the phone settings", "Apri le impostazioni del telefono", "Telefoneinstellungen öffnen", "Ouvrir les réglages du téléphone", "Abrir los ajustes del teléfono", "打开手机设置", "휴대폰 설정 열기", "端末の設定を開く")
-    /** Sul PC (dal 10/11/2026): quando arrivano, e da dove viene il suono. */
+    /** Sul PC (dal 10/11/2026): quando arrivano, e da dove viene il suono. Dal 10/12/2026 anche a finestra chiusa. */
     val onPcNote get() = t(
-        "On the computer they arrive while PageFlow is open, even minimized, as Windows notifications with Windows' own sound. Off, timers and pomodoro are silent too.",
-        "Sul computer arrivano mentre PageFlow è aperta, anche ridotta a icona, come notifiche di Windows, col suono di Windows. Spente, tacciono anche timer e pomodoro.",
-        "Auf dem Computer kommen sie, solange PageFlow geöffnet ist (auch minimiert), als Windows-Benachrichtigungen mit dem Windows-Ton. Ausgeschaltet schweigen auch Timer und Pomodoro.",
-        "Sur l'ordinateur, elles arrivent tant que PageFlow est ouverte, même réduite, comme notifications Windows avec le son de Windows. Désactivées, minuteurs et pomodoro se taisent aussi.",
-        "En el ordenador llegan mientras PageFlow está abierta, aunque esté minimizada, como notificaciones de Windows con su sonido. Desactivadas, también callan temporizadores y pomodoro.",
-        "在电脑上，PageFlow 打开时（即使最小化）通知会以 Windows 通知的形式到达，并使用 Windows 的声音。关闭后，计时器和番茄钟也会静音。",
-        "컴퓨터에서는 PageFlow가 열려 있는 동안(최소화해도) Windows 알림으로, Windows 소리와 함께 와요. 끄면 타이머와 뽀모도로도 조용해져요.",
-        "パソコンでは PageFlow が開いている間（最小化中も）、Windows の通知として Windows の音で届きます。オフにするとタイマーとポモドーロも鳴りません。"
+        "On the computer they arrive as Windows notifications, with Windows' own sound, even with the window closed: PageFlow stays on next to the clock and starts with Windows. To quit it: right-click its icon → Quit PageFlow. Off, timers and pomodoro are silent too.",
+        "Sul computer arrivano come notifiche di Windows, col suono di Windows, anche a finestra chiusa: PageFlow resta accesa vicino all'orologio e parte con Windows. Per chiuderla: tasto destro sulla sua icona → Esci da PageFlow. Spente, tacciono anche timer e pomodoro.",
+        "Auf dem Computer kommen sie als Windows-Benachrichtigungen mit dem Windows-Ton, auch bei geschlossenem Fenster: PageFlow läuft neben der Uhr weiter und startet mit Windows. Zum Beenden: Rechtsklick auf das Symbol → PageFlow beenden. Ausgeschaltet schweigen auch Timer und Pomodoro.",
+        "Sur l'ordinateur, elles arrivent comme notifications Windows, avec le son de Windows, même fenêtre fermée : PageFlow reste ouverte près de l'horloge et démarre avec Windows. Pour la quitter : clic droit sur son icône → Quitter PageFlow. Désactivées, minuteurs et pomodoro se taisent aussi.",
+        "En el ordenador llegan como notificaciones de Windows, con su sonido, también con la ventana cerrada: PageFlow sigue abierta junto al reloj y se inicia con Windows. Para salir: clic derecho en su icono → Salir de PageFlow. Desactivadas, también callan temporizadores y pomodoro.",
+        "在电脑上，通知会以 Windows 通知的形式到达，使用 Windows 的声音，关闭窗口后也一样：PageFlow 会留在时钟旁边运行，并随 Windows 启动。要退出：右键单击它的图标 → 退出 PageFlow。关闭后，计时器和番茄钟也会静音。",
+        "컴퓨터에서는 창을 닫아도 Windows 알림으로, Windows 소리와 함께 와요. PageFlow는 시계 옆에서 계속 켜져 있고 Windows와 함께 시작해요. 종료하려면 아이콘을 마우스 오른쪽 버튼으로 클릭 → PageFlow 종료. 끄면 타이머와 뽀모도로도 조용해져요.",
+        "パソコンでは、ウィンドウを閉じても Windows の通知として Windows の音で届きます。PageFlow は時計の横で動き続け、Windows と一緒に起動します。終了するには、アイコンを右クリック → PageFlow を終了。オフにするとタイマーとポモドーロも鳴りません。"
+    )
+
+    // --- PageFlow accesa vicino all'orologio, sul PC (dal 10/12/2026, vedi `DesktopBackground`) ---
+
+    val openPageFlow get() = t("Open PageFlow", "Apri PageFlow", "PageFlow öffnen", "Ouvrir PageFlow", "Abrir PageFlow", "打开 PageFlow", "PageFlow 열기", "PageFlow を開く")
+    val quitPageFlow get() = t("Quit PageFlow", "Esci da PageFlow", "PageFlow beenden", "Quitter PageFlow", "Salir de PageFlow", "退出 PageFlow", "PageFlow 종료", "PageFlow を終了")
+    val startWithWindows get() = t("Start with Windows", "Avvia con Windows", "Mit Windows starten", "Démarrer avec Windows", "Iniciar con Windows", "随 Windows 启动", "Windows와 함께 시작", "Windows と一緒に起動")
+    val stillRunningTitle get() = t("PageFlow is still on", "PageFlow resta accesa", "PageFlow läuft weiter", "PageFlow reste ouverte", "PageFlow sigue abierta", "PageFlow 仍在运行", "PageFlow가 계속 켜져 있어요", "PageFlow は動き続けています")
+    val stillRunningText get() = t(
+        "Notifications keep arriving. To quit it: right-click its icon next to the clock → Quit PageFlow.",
+        "Le notifiche continuano ad arrivare. Per chiuderla: tasto destro sulla sua icona vicino all'orologio → Esci da PageFlow.",
+        "Benachrichtigungen kommen weiterhin. Zum Beenden: Rechtsklick auf das Symbol neben der Uhr → PageFlow beenden.",
+        "Les notifications continuent d'arriver. Pour la quitter : clic droit sur son icône près de l'horloge → Quitter PageFlow.",
+        "Las notificaciones siguen llegando. Para salir: clic derecho en su icono junto al reloj → Salir de PageFlow.",
+        "通知会继续到达。要退出：右键单击时钟旁边的图标 → 退出 PageFlow。",
+        "알림이 계속 와요. 종료하려면 시계 옆 아이콘을 마우스 오른쪽 버튼으로 클릭 → PageFlow 종료.",
+        "通知は引き続き届きます。終了するには、時計の横のアイコンを右クリック → PageFlow を終了。"
     )
     val unavailableOnPc get() = t(
         "Windows isn't showing notifications for PageFlow right now",

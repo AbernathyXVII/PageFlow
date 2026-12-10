@@ -4,6 +4,7 @@ import com.gabriele.notionlocal.ui.i18n.EditorStrings
 import androidx.compose.foundation.Image
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
@@ -285,7 +286,8 @@ fun CoverImage(
 
     LaunchedEffect(fileName, box.width, detail) {
         if (box.width <= 0) return@LaunchedEffect
-        val loaded = store.load(fileName, box.width * detail)?.toImageBitmap() ?: return@LaunchedEffect
+        // Che copra anche in altezza, e sul PC al doppio (vedi `readWidth`).
+        val loaded = store.load(fileName, readWidth(store, fileName, box, crop = !whole) * detail)?.toImageBitmap() ?: return@LaunchedEffect
         bitmap = loaded
         onImageSize(IntSize(loaded.width, loaded.height))
     }
@@ -321,6 +323,7 @@ fun CoverImage(
                 bitmap = image,
                 contentDescription = EditorStrings.cover,
                 contentScale = ContentScale.FillBounds,
+                filterQuality = FilterQuality.High,
                 modifier = Modifier
                     .requiredSize(
                         with(density) { drawnWidth.toDp() },

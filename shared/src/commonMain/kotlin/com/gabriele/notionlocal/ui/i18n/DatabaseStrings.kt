@@ -882,6 +882,8 @@ object DbStrings {
     val cellSizes get() = t("Column width & row height", "Larghezza colonne e altezza righe", "Spaltenbreite und Zeilenhöhe", "Largeur des colonnes et hauteur des lignes", "Ancho de columnas y alto de filas", "列宽和行高", "열 너비와 행 높이", "列の幅と行の高さ")
     val columnWidth get() = t("Column width", "Larghezza delle colonne", "Spaltenbreite", "Largeur des colonnes", "Ancho de columnas", "列宽", "열 너비", "列の幅")
     val rowHeight get() = t("Row height", "Altezza delle righe", "Zeilenhöhe", "Hauteur des lignes", "Alto de filas", "行高", "행 높이", "行の高さ")
+    /** La misura di adesso, in grigio sotto i campi (dal 10/12/2026). */
+    fun sizeNow(value: String) = t("Now: $value", "Ora: $value", "Jetzt: $value", "Actuellement : $value", "Ahora: $value", "当前：$value", "현재: $value", "現在: $value")
     val applyToThisView get() = t("Apply to this view", "Applica a questa vista", "Auf diese Ansicht anwenden", "Appliquer à cette vue", "Aplicar a esta vista", "应用于此视图", "이 보기에 적용", "このビューに適用")
     val applyToAllTables get() = t("Apply to the whole database", "Applica a tutto il database", "Auf die ganze Datenbank anwenden", "Appliquer à toute la base", "Aplicar a toda la base de datos", "应用于整个数据库", "데이터베이스 전체에 적용", "データベース全体に適用")
     val cellSizesHint get() = t("An empty field stays as it is. The whole database means all its Table views. Columns and rows resized afterwards keep their own size.", "Un campo vuoto resta com'è. Tutto il database vuol dire tutte le sue viste Table. Colonne e righe cambiate dopo a mano tengono la loro misura.", "Ein leeres Feld bleibt, wie es ist. Die ganze Datenbank heißt alle ihre Tabellenansichten. Danach von Hand geänderte Spalten und Zeilen behalten ihre Größe.", "Un champ vide reste tel quel. Toute la base, ce sont toutes ses vues Tableau. Les colonnes et lignes redimensionnées ensuite gardent leur taille.", "Un campo vacío queda como está. Toda la base de datos son todas sus vistas de tabla. Las columnas y filas cambiadas después a mano conservan su tamaño.", "空着的栏保持不变。整个数据库指它的所有表格视图。之后手动调整的列和行保留各自的大小。", "빈 칸은 그대로 둡니다. 데이터베이스 전체는 모든 표 보기를 뜻합니다. 나중에 직접 바꾼 열과 행은 그 크기를 유지합니다.", "空欄はそのままです。データベース全体とは、そのすべてのテーブルビューのことです。あとで手動で変えた列と行はそのサイズを保ちます。")
@@ -953,7 +955,6 @@ object DbStrings {
     val hideEmptyProperties get() = t("Hide empty properties", "Nascondi le proprietà vuote", "Leere Eigenschaften ausblenden", "Masquer les propriétés vides", "Ocultar propiedades vacías", "隐藏空属性", "빈 속성 숨기기", "空のプロパティを非表示")
     val emptyPage get() = t("Empty page", "Pagina vuota", "Leere Seite", "Page vide", "Página vacía", "空白页面", "빈 페이지", "空白のページ")
     val emptyRow get() = t("Empty row", "Riga vuota", "Leere Zeile", "Ligne vide", "Fila vacía", "空白行", "빈 행", "空白の行")
-    val chooseTemplate get() = t("Choose a template", "Scegli un template", "Vorlage wählen", "Choisir un modèle", "Elegir una plantilla", "选择模板", "템플릿 선택", "テンプレートを選択")
     val templatesHint get() = t(
         "A new page can start from a template: its name, properties and content. The default one is used by every “New page”; the others are in the arrow next to it.",
         "Una pagina nuova può partire da un template: il suo nome, le proprietà e il contenuto. Quello predefinito lo prende ogni “New page”; gli altri sono nella freccia accanto.",

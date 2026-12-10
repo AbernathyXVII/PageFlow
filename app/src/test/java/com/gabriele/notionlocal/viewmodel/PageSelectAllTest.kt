@@ -14,6 +14,7 @@ import com.gabriele.notionlocal.data.repository.PageRepository
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
@@ -119,5 +120,20 @@ class PageSelectAllTest {
 
         viewModel.undo()
         waitFor("tutto tornato") { runBlocking { db.blockDao().getBlocksForPageOnce(page.id) }.size == 10 }
+    }
+
+    /** I blocchi scelti col mouse (dal 10/12/2026): un database inline fra loro va nel cestino, e Annulla lo rimette lì. */
+    @Test
+    fun chosenBlocksTakeTheirInlineDatabaseToTheTrash() {
+        viewModel.deletePageContent(setOf(divider.id, toggle.id, databaseLink.id), trashDatabases = true)
+        waitFor("righe e database tolti") { savedTypes() == setOf(BlockType.PARAGRAPH, BlockType.BULLET_LIST_ITEM, BlockType.CHECKBOX, BlockType.CALLOUT, BlockType.TABLE, BlockType.PAGE_LINK) }
+        assertNotNull(runBlocking { pages.getPage(database.id) }?.trashedAt)
+
+        viewModel.undo()
+        waitFor("il database tornato") { runBlocking { pages.getPage(database.id) }?.trashedAt == null && BlockType.DATABASE_LINK in savedTypes() }
+        viewModel.undo()
+        waitFor("tutto tornato") { runBlocking { db.blockDao().getBlocksForPageOnce(page.id) }.size == 10 }
+        val back = runBlocking { db.blockDao().getBlocksForPageOnce(page.id) }.first { it.id == databaseLink.id }
+        assertEquals(8, back.orderIndex)
     }
 }

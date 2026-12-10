@@ -1334,10 +1334,7 @@ private fun numberedListPrefixJustTyped(oldBody: String, newBody: String, caret:
 
     val lineStart = newBody.lastIndexOf('\n', caret - 2) + 1
     val digits = newBody.substring(lineStart, caret - 1)
-    // **"=." fa un elenco numerato che parte da 1** (dal 07/12/2026, chiesto dall'utente, accanto a "- " per il puntato).
-    if (digits == "=") {
-        return NumberedListPrefix(lineIndex = newBody.take(lineStart).count { it == '\n' }, startNumber = 1, lineStart = lineStart, rest = rest)
-    }
+    // "=." (dal 07/12/2026) non fa più l'elenco numerato dal 10/12/2026: l'utente l'ha trovato ridondante, c'è "1.".
     // Il tetto sulle cifre evita di sforare la capacità di un Int su un
     // incollaggio assurdo.
     //
@@ -3568,7 +3565,8 @@ private fun PageEditorContent(
                 if (chosenBlocks == null) {
                     confirmPageDelete = true
                 } else {
-                    viewModel.deletePageContent(chosenBlocks)
+                    // I database inline scelti vanno nel cestino con le altre righe (dal 10/12/2026).
+                    viewModel.deletePageContent(chosenBlocks, trashDatabases = true)
                     endSelection()
                 }
             }

@@ -1,7 +1,9 @@
 package com.gabriele.notionlocal.desktop
 
 import com.gabriele.notionlocal.data.PageImageStore
+import androidx.compose.ui.unit.IntSize
 import com.gabriele.notionlocal.platform.DesktopContext
+import com.gabriele.notionlocal.ui.screen.readWidth
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -71,6 +73,21 @@ class DesktopImageStoreTest {
         val seen = (0 until 20 step 2).map { y -> Integer.toHexString(bitmap.getColor(5, y)) }
         assertTrue("in alto dovrebbe esserci il rosso: $seen", isReddish(bitmap.getColor(5, 3)))
         assertTrue("in basso dovrebbe esserci il blu", isBluish(bitmap.getColor(5, 16)))
+    }
+
+    /**
+     * Icone e copertine (dal 10/12/2026, «pixelate» sul PC): una foto ritagliata in un riquadro si legge alta almeno
+     * quanto lui, e sul PC il doppio; intera (non ritagliata) basta la larghezza, sempre il doppio.
+     */
+    @Test
+    fun aCroppedPhotoIsReadTallEnoughAndTwiceOnThePc() = runBlocking {
+        // Si guarda larga 20 e alta 40: in un riquadro 30×30 deve essere larga 30 (alta 60), letta a 60.
+        val tall = store.saveImageBytes(turnedPhoto())!!
+        assertEquals(60, readWidth(store, tall, IntSize(30, 30), crop = true))
+        // Larga 40 e alta 20 (senza l'etichetta): in un riquadro 30×30 alta 30 vuol dire larga 60, letta a 120.
+        val wide = store.saveImageBytes(ByteArrayOutputStream().also { ImageIO.write(BufferedImage(40, 20, BufferedImage.TYPE_INT_RGB), "png", it) }.toByteArray())!!
+        assertEquals(120, readWidth(store, wide, IntSize(30, 30), crop = true))
+        assertEquals(60, readWidth(store, wide, IntSize(30, 30), crop = false))
     }
 
     @Test

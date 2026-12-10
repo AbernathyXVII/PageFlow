@@ -3447,10 +3447,10 @@ class PageRepository(private val db: AppDatabase) {
         )
     }
 
-    /** "Display as" della scheda di una vista (dal 30/11/2026): vedi `PageParagraph.viewTabDisplay`. */
-    suspend fun setViewTabDisplay(viewId: String, display: String?) {
-        val page = pageDao.getById(viewId) ?: return
-        pageDao.setParagraph(viewId, PageParagraph.encode(PageParagraph.parse(page.paragraphJson).copy(viewTabDisplay = display)))
+    /** "Display as" delle schede delle viste (dal 30/11/2026), nella vista di partenza [hostId]: vedi `PageParagraph.viewTabDisplay`. */
+    suspend fun setViewTabDisplay(hostId: String, display: String?) {
+        val page = pageDao.getById(hostId) ?: return
+        pageDao.setParagraph(hostId, PageParagraph.encode(PageParagraph.parse(page.paragraphJson).copy(viewTabDisplay = display)))
     }
 
     /**

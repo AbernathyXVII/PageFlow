@@ -37,7 +37,6 @@ import com.gabriele.notionlocal.ui.screen.DatabaseViewScreen
 import com.gabriele.notionlocal.ui.theme.NotionLocalTheme
 import com.gabriele.notionlocal.viewmodel.ViewModelFactory
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.EncodedImageFormat
@@ -51,8 +50,8 @@ import java.io.File
 import java.nio.file.Files
 
 /**
- * **I template delle righe** (01/12/2026, chiesto dall'utente come su Notion): la freccia accanto a "New page"
- * crea la riga dal template scelto, e "New template" apre la sua scheda.
+ * **I template delle righe** (01/12/2026, chiesto dall'utente come su Notion): "New page" crea la riga dal template
+ * di sempre. La freccia accanto, coi template da scegliere, non c'è più dal 10/12/2026 (l'utente: «È ridondante»).
  */
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
 class DesktopRowTemplatesTest {
@@ -82,6 +81,7 @@ class DesktopRowTemplatesTest {
         )
         val template = pages.createRowTemplate("db", "Weekly review")
         pages.setRowTemplateCell(template, "status", "To do")
+        pages.setDefaultRowTemplate("db", template)
     }
 
     @After
@@ -93,7 +93,7 @@ class DesktopRowTemplatesTest {
     private fun <T> onWindowThread(block: () -> T): T = runBlocking(Dispatchers.Main) { block() }
 
     @Test
-    fun theArrowNextToNewPageUsesATemplate() {
+    fun newPageUsesTheDefaultTemplateWithoutAnArrow() {
         val factory = ViewModelFactory(context)
         val owner = ScreenOwner()
         val scene = onWindowThread {
@@ -134,26 +134,16 @@ class DesktopRowTemplatesTest {
         fun rows() = runBlocking { db.databaseDao().getRowsForPageOnce("db") }
         try {
             frames(40)
-            click("Choose a template")
-            val menu = nodes().map { it.first }
-            assertTrue("il menu dei template: $menu", listOf("Weekly review", "Empty page", "New template").all { it in menu })
-            click("Weekly review")
+            assertTrue("la freccia dei template c'è ancora", nodes().none { it.first == "Choose a template" })
+            click("New page")
             frames(10)
             val row = rows().single()
             assertEquals("Weekly review", row.title)
             assertEquals("To do", runBlocking { db.databaseDao().getCell(row.id, "status")?.value })
-
-            // "New template": la sua scheda, col nome da scrivere.
-            click("Choose a template")
-            click("New template")
-            frames(10)
             File("build/desktop-screenshots").mkdirs()
             File("build/desktop-screenshots", "row_template.png").writeBytes(
                 Image.makeFromBitmap(onWindowThread { Bitmap.makeFromImage(scene.render(time)) }).encodeToData(EncodedImageFormat.PNG)!!.bytes
             )
-            val sheet = nodes().map { it.first }
-            assertTrue("la scheda del template: $sheet", listOf("Edit template", "Set as default", "Edit content", "Status").all { it in sheet })
-            assertEquals(2, runBlocking { factory.pageRepository.observeRowTemplates("db").first() }.size)
         } finally {
             onWindowThread { scene.close() }
         }

@@ -651,19 +651,19 @@ private fun AddPageFields(step: ButtonStep.AddPage, onChange: (ButtonStep) -> Un
     val env = LocalButtonEditorEnv.current
     val templates by remember(env) { env?.pages?.observeTemplates() ?: kotlinx.coroutines.flow.flowOf(emptyList()) }
         .collectAsState(initial = emptyList())
-    // E prima quelli delle righe del database scelto (dal 02/12/2026): nome, proprietà e contenuto.
+    // Quelli delle righe del database scelto non si scelgono più qui (dal 10/12/2026, l'utente nel collaudo: «È
+    // ridondante»); un bottone che ne ha già uno lo usa ancora e lo mostra (vedi `ButtonRunner.applyTemplate`).
     val realDatabaseId = chosen?.page?.id
     val rowTemplates by remember(env, realDatabaseId) {
         if (env == null || realDatabaseId == null) kotlinx.coroutines.flow.flowOf(emptyList()) else env.pages.observeRowTemplates(realDatabaseId)
     }.collectAsState(initial = emptyList())
-    val choices = rowTemplates + templates
-    val template = choices.find { it.id == step.templateId }
+    val template = (rowTemplates + templates).find { it.id == step.templateId }
     Row(modifier = Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(ButtonStrings.template, style = MaterialTheme.typography.bodyMedium, color = NotionWhite, modifier = Modifier.padding(end = 8.dp))
         MenuChip(
             text = template?.title?.ifBlank { Strings.untitled } ?: ButtonStrings.noTemplate,
             items = listOf(ButtonStrings.noTemplate to { onChange(step.copy(templateId = null)) }) +
-                choices.map { page -> page.title.ifBlank { Strings.untitled } to { onChange(step.copy(templateId = page.id)) } }
+                templates.map { page -> page.title.ifBlank { Strings.untitled } to { onChange(step.copy(templateId = page.id)) } }
         )
     }
     PropertyEdits(
