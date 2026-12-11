@@ -1126,6 +1126,30 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.48 — 11/12/2026 · 10:13 — "Show less" next to "Load more", Ctrl+A stays in the cell of a database
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1522 tests passed)*
+
+- **[New feature]** **[📱 Mobile · 💻 PC]** **"Show less" next to "Load
+  more".** In a database inside a page, which shows its first rows
+  (as many as its "Load limit") and "Load more" under them, "Show less"
+  now sits to the right of "Load more" as soon as more rows than the first
+  ones are shown: it hides as many rows as "Load more" adds, down to the
+  first ones. It stays also when all the rows are shown and "Load more" is
+  gone. In the table and the list (also inside each group), the gallery
+  and each column of the board
+- **[Bug fix]** **[💻 PC]** **Ctrl+A in a cell of a database chooses only
+  the cell.** With the text cursor in a cell of a database that stands
+  in a column or in a toggle of a page, Ctrl+A chose the whole page; now it
+  chooses all the text of the cell, as it already did with the database
+  straight on the page, and Ctrl+Z undoes the typing in the cell
+- **[Project]** `RowLimits.less` and `Limited.fewer`, drawn by
+  `MoreOrLessButtons` where the rows had `LoadMoreButton` (the groups, the
+  columns and the bands of the board keep only "Load more").
+  `BlockSelectAll.database`: the block of the database with the focus,
+  set by `onFocusChanged` around the database in the page; while it is set
+  the keys of the page (`pageKey`) are left to the cell. Tests in
+  `DatabaseRowLimitsTest` and `DesktopCellSelectAllTest`
+
 ### ✏️ v0.156.47 — 10/12/2026 · 12:30 — Notifications on the PC with PageFlow closed, inline databases deleted with the chosen blocks, sharper images on the PC
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1520 tests passed)*
 

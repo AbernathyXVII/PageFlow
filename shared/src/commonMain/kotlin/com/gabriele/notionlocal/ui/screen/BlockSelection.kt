@@ -554,6 +554,13 @@ fun isSelectAll(event: KeyEvent): Boolean = event.type == KeyEventType.KeyDown &
  */
 class BlockSelectAll {
     var inField: (() -> Boolean)? = null
+
+    /**
+     * Il blocco del database dentro la pagina col cursore in una sua cella, o null. Lì i tasti restano della cella
+     * (dal 11/12/2026, chiesto dall'utente: Ctrl+A in una cella sceglieva tutta la pagina col database in una
+     * colonna o in un toggle; fuori ci pensava già la voce della pagina).
+     */
+    var database: String? = null
 }
 
 val LocalBlockSelectAll = staticCompositionLocalOf<BlockSelectAll?> { null }

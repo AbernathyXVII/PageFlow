@@ -1,9 +1,11 @@
 package com.gabriele.notionlocal.ui.screen
 
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -13,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -53,22 +56,28 @@ class RowLimits(val step: Int = DATABASE_ROW_LIMIT) {
      */
     fun <T> take(key: String, items: List<T>, first: Int = step, id: (T) -> String): Limited<T> {
         val limit = shown[key] ?: first
-        if (items.size <= limit) return Limited(items, 0)
+        val fewer = limit > first && items.size > first
+        if (items.size <= limit) return Limited(items, 0, fewer)
         val tail = items.subList(limit, items.size)
         val made = created
         val kept = if (made.isEmpty()) emptyList() else tail.filter { id(it) in made }
         val head = items.subList(0, limit)
-        return Limited(if (kept.isEmpty()) head else head + kept, tail.size - kept.size)
+        return Limited(if (kept.isEmpty()) head else head + kept, tail.size - kept.size, fewer)
     }
 
     /** "Load more": altre [first] righe di quell'elenco (di suo [step]). */
     fun more(key: String, first: Int = step) {
         shown[key] = (shown[key] ?: first) + first
     }
+
+    /** "Show less": [first] righe in meno, quante ne aggiunge "Load more", ma mai meno delle prime. */
+    fun less(key: String, first: Int = step) {
+        shown[key]?.let { shown[key] = maxOf(first, it - first) }
+    }
 }
 
-/** Le righe da mostrare e quante ne restano fuori. */
-data class Limited<T>(val items: List<T>, val hidden: Int)
+/** Le righe da mostrare, quante ne restano fuori, e se ce n'è più delle prime ("Show less"). */
+data class Limited<T>(val items: List<T>, val hidden: Int, val fewer: Boolean = false)
 
 /** Le righe di un elenco col limite, se c'è (di suo quello della vista); tutte altrimenti. */
 fun <T> RowLimits?.limit(key: String, items: List<T>, first: Int? = null, id: (T) -> String): Limited<T> =
@@ -102,6 +111,26 @@ class LazyBody(val newRowTick: Int, val trailing: @Composable () -> Unit)
 
 /** Le viste che a pagina intera sono una lista (vedi [LazyBody]); le altre hanno [RowLimits] o non ne hanno bisogno. */
 val LAZY_FULL_PAGE_LAYOUTS = setOf(DatabaseLayout.TABLE, DatabaseLayout.LIST, DatabaseLayout.GALLERY)
+
+/**
+ * **"Load more" e, alla sua destra, "Show less"** (dal 11/12/2026, chiesto dall'utente: «a destra di Load more
+ * [...] metti Show less»): "Show less" toglie le righe che ha aggiunto l'ultimo "Load more", e c'è finché se ne
+ * vedono più delle prime, anche quando ormai si vedono tutte.
+ */
+@Composable
+fun MoreOrLessButtons(shown: Limited<*>, onMore: () -> Unit, onLess: () -> Unit) {
+    if (shown.hidden == 0 && !shown.fewer) return
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (shown.hidden > 0) LoadMoreButton(shown.hidden, onMore)
+        if (shown.fewer) {
+            TextButton(onClick = onLess, modifier = Modifier.padding(start = 8.dp).testTag("show-less")) {
+                Icon(Icons.Filled.ExpandLess, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.size(8.dp))
+                Text(DbStrings.showLess, style = MaterialTheme.typography.labelLarge)
+            }
+        }
+    }
+}
 
 /** "Load more", col numero delle righe che restano fuori. */
 @Composable
