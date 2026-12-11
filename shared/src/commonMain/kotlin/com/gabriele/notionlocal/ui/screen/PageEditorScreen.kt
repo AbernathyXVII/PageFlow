@@ -41,7 +41,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.draw.drawWithContent
 import com.gabriele.notionlocal.data.chosenEmoji
-import com.gabriele.notionlocal.data.hasChosenIcon
+import com.gabriele.notionlocal.data.showsIcon
 import androidx.compose.ui.text.style.TextOverflow
 import com.gabriele.notionlocal.data.settings.AppSettings
 import com.gabriele.notionlocal.data.settings.TitlePosition
@@ -3197,13 +3197,17 @@ private fun PageEditorContent(
                             keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                             textStyle = MaterialTheme.typography.titleLarge.copy(color = NotionWhite),
                             cursorBrush = SolidColor(NotionWhite),
-                            // Una pagina di un quaderno nasce senza titolo: al suo
-                            // posto, grigio, "Untitled page", come in OneNote.
+                            // Senza titolo, al suo posto, grigio, "Untitled" (dal 11/12/2026 in ogni pagina, chiesto
+                            // dall'utente: lo diceva solo il percorso in alto); "Untitled page" nei quaderni, come in OneNote.
                             decorationBox = { field ->
                                 Box {
-                                    if ((inNotebook || page?.isTemplate == true) && titleText.isEmpty()) {
+                                    if (titleText.isEmpty()) {
                                         Text(
-                                            if (inNotebook) NotebookStrings.untitledPage else TemplateStrings.untitledTemplate,
+                                            when {
+                                                inNotebook -> NotebookStrings.untitledPage
+                                                page?.isTemplate == true -> TemplateStrings.untitledTemplate
+                                                else -> Strings.untitled
+                                            },
                                             style = MaterialTheme.typography.titleLarge,
                                             color = NotionGray400
                                         )
@@ -3262,7 +3266,8 @@ private fun PageEditorContent(
                     // della riga, non resta niente. Un'emoji scelta (dal
                     // 07/10/2026) si vede. Le altre pagine tengono la loro
                     // emoji di sempre.
-                    val rowPageWithoutIcon = page?.isRowPage == true && page?.hasChosenIcon != true
+                    // Anche una pagina a cui è stata tolta l'icona con "Remove" (dal 11/12/2026).
+                    val rowPageWithoutIcon = page?.let { !it.showsIcon && !it.isDatabase } == true
                     if (rowPageWithoutIcon) {
                         if (!isTrashed) {
                             Text(
@@ -4474,7 +4479,7 @@ private fun PageEditorContent(
         // **Il selettore delle icone** (dal 07/10/2026): emoji, immagine o niente.
         IconPickerSheet(
             store = imageStore,
-            hasIcon = page?.hasChosenIcon == true,
+            hasIcon = page?.showsIcon == true,
             onPick = { choice -> viewModel.setIcon(choice) },
             onDismiss = { editingImage = null }
         )

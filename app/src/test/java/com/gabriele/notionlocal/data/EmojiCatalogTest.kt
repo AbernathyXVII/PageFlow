@@ -94,7 +94,8 @@ class EmojiCatalogTest {
         assertEquals("🐱", IconChoice.Emoji("🐱").iconField)
         assertEquals(DEFAULT_PAGE_ICON, IconChoice.Image("a.png").iconField)
         assertEquals("a.png", IconChoice.Image("a.png").imageField)
-        assertEquals(DEFAULT_PAGE_ICON, IconChoice.None.iconField)
+        // "Remove": niente icona, nemmeno il foglietto (dal 11/12/2026).
+        assertEquals("", IconChoice.None.iconField)
         // Il 📄 di riserva non è un'emoji scelta.
         assertEquals(null, chosenEmoji(DEFAULT_PAGE_ICON))
         assertEquals("🐱", chosenEmoji("🐱"))
