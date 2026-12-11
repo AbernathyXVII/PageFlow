@@ -51,7 +51,7 @@ class DesktopShiftClickTest {
         val scene = onWindowThread {
             ImageComposeScene(width = 100, height = 100, density = Density(1f)) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    SelectionCheckbox(checked = false, onClick = { clicks += "clic" }, description = "riga", onShiftClick = { clicks += "maiusc" })
+                    SelectionCheckbox(checked = false, onClick = { clicks += "clic" }, description = "riga", onRangeClick = { clicks += "maiusc" })
                 }
             }
         }

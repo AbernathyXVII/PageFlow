@@ -1126,22 +1126,22 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
-### 🆕 v0.157 — 11/12/2026 · 17:38 — Database cells chosen with Ctrl+click
-*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1535 tests passed)*
+### 🆕 v0.157 — 11/12/2026 · 18:57 — Ctrl+click on the checkboxes ticks the rows in between
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1536 tests passed)*
 
-- **[New feature]** **[💻 PC]** **Database cells chosen with Ctrl+click.** In a table, click a cell, then Ctrl+click another
-  one: all the cells between the two are chosen, a rectangle of rows and
-  columns, coloured in blue (also rows scrolled out of the screen in between).
-  Delete or Backspace empties them all, Ctrl+C copies them as Excel does (one
-  line per row, the cells separated by Tab), Esc, an arrow or a click
-  elsewhere leaves them
-- **[New feature]** **[💻 PC]** **Shift+click on the blocks of a page and
-  on the checkboxes of the rows, as in File Explorer.** Clicked a block, Shift+click on
-  another one chooses all the blocks from the first to the last (with Ctrl
-  they are added to those already chosen); in the same block Shift+click
-  still selects the text. In a table, ticked the checkbox of a row,
-  Shift+click on the checkbox of another one ticks all the rows in between.
-  Ctrl+click stays as before: one block at a time
+- **[New feature]** **[💻 PC]** **Ctrl+click on the checkboxes of the rows
+  ticks the rows in between, as in File Explorer.** In a table, after ticking the
+  checkbox of a row, Ctrl+click (or Shift+click) on the checkbox of another
+  one ticks all the rows in between, in the order of the view, added to
+  those already ticked. Also in a database inside a page, even in a column:
+  there the checkboxes sit in the margin, outside the database, and a
+  Ctrl+click on them chose the blocks of the page in blue; now a click on a
+  checkbox, also the one that ticks them all, is only of the checkbox
+- **[New feature]** **[💻 PC]** **Shift+click on the blocks of a page, as
+  in File Explorer.** After a click on a block, Shift+click on another one
+  chooses all the blocks from the first to the last (with Ctrl they are
+  added to those already chosen); in the same block Shift+click still
+  selects the text. Ctrl+click stays as before: one block at a time
 - **[Bug fix]** **[💻 PC]** **Drawing with the mouse no longer chooses the
   blocks.** In drawing mode a stroke of the mouse, or of the eraser,
   also chose the blocks under it, which turned blue; now the mouse only draws
@@ -1158,14 +1158,15 @@ say that **they still have to be verified on the phone**: when they are,
   rows made the export wait six seconds, the most it waits for a database:
   with four, 24 seconds. Now an empty database is ready at once, and the same
   page takes about two seconds
-- **[Project]** `CellChoice.range` (with `cellsBetween`, from `anchor` to the
-  Ctrl+clicked cell over `rowOrder`) and Ctrl+C through `copy`;
-  `mouseBlockSelection` has an anchor for Shift+click and is off in drawing
-  mode; `RowSelection.extendTo` and `SelectionCheckbox(onShiftClick)`;
-  `onRightClick(shows)` sends a press to the `MutableInteractionSource` of the
-  cell; `PageComments` shows its own list until the database has it;
-  `DatabaseTableState.loaded` tells `DatabaseReader` that an empty table is
-  read. Tests `DesktopCellRangeTest`, `DesktopShiftClickTest`,
+- **[Project]** `SelectionCheckbox(onRangeClick)`, with Ctrl or Shift, calls
+  `RowSelection.extendTo`, and puts its bounds among the drag areas of the
+  page (`BlockPicker.putDragArea`), so `mouseBlockSelection` leaves its
+  clicks alone; `mouseBlockSelection` has an anchor for Shift+click and is
+  off in drawing mode; `onRightClick(shows)` sends a press to the
+  `MutableInteractionSource` of the cell; `PageComments` shows its own list
+  until the database has it; `DatabaseTableState.loaded` tells
+  `DatabaseReader` that an empty table is read. Tests
+  `DesktopRowRangeInPageTest`, `DesktopShiftClickTest`,
   `DesktopCommentAtOnceTest`, `DesktopPdfEmptyDatabasesTest`, and new cases
   in `DesktopBlockSelectionTest`, `DesktopInkLineTest` and
   `DesktopPropertyRightClickTest`

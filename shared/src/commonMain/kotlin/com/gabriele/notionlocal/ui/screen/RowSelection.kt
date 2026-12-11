@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -39,9 +40,11 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -69,7 +72,7 @@ class RowSelection {
     var selected by mutableStateOf<Set<String>>(emptySet())
     var all by mutableStateOf<List<String>>(emptyList())
 
-    /** La riga spuntata o tolta per ultima: Maiusc + clic sceglie da lei (vedi [extendTo]). */
+    /** La riga spuntata o tolta per ultima: Ctrl o Maiusc + clic sceglie da lei (vedi [extendTo]). */
     private var anchor: String? = null
 
     fun toggle(rowId: String) {
@@ -78,7 +81,8 @@ class RowSelection {
     }
 
     /**
-     * **Maiusc + clic, come in Esplora file** (dal 11/12/2026, chiesto dall'utente): alle righe scelte si
+     * **Ctrl o Maiusc + clic sulla casella** (dal 11/12/2026, chiesto dall'utente: «se clicco su un file e poi in
+     * fondo ne clicco un altro tenendo premuto CTRL, seleziona dal primo [...] fino all'ultimo»): alle righe scelte si
      * aggiungono tutte quelle da [anchor] a [rowId], nell'ordine della vista. Senza [anchor], come un clic.
      */
     fun extendTo(rowId: String) {
@@ -133,26 +137,32 @@ fun SelectionCheckbox(
     description: String,
     modifier: Modifier = Modifier,
     partial: Boolean = false,
-    /** Il clic con Maiusc tenuto; null: come gli altri. */
-    onShiftClick: (() -> Unit)? = null
+    /** Il clic con Ctrl o Maiusc tenuto; null: come gli altri. */
+    onRangeClick: (() -> Unit)? = null
 ) {
     val filled = checked || partial
-    // Se c'era Maiusc quando il tasto del mouse è sceso: il clic arriva dopo, senza i tasti.
-    val shift = remember { booleanArrayOf(false) }
+    // Se c'era Ctrl o Maiusc quando il tasto del mouse è sceso: il clic arriva dopo, senza i tasti.
+    val range = remember { booleanArrayOf(false) }
+    // La casella sta nel margine, fuori dal database: in una pagina il clic è suo, non della scelta dei blocchi
+    // (11/12/2026, trovato dall'utente: Ctrl + clic qui sceglieva in blu i blocchi della pagina; vedi `ownsDragAt`).
+    val picker = LocalBlockPicker.current
+    val area = remember { "row-check-" + nextCheckArea++ }
+    DisposableEffect(picker) { onDispose { picker?.removeDragArea(area) } }
     Box(
         modifier = modifier
             .size(16.dp)
+            .onGloballyPositioned { picker?.putDragArea(area, it) }
             .clip(RoundedCornerShape(3.dp))
             .then(if (filled) Modifier.background(AccentBlue) else Modifier.border(1.5.dp, NotionGray400, RoundedCornerShape(3.dp)))
             .pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
-                        if (event.type == PointerEventType.Press) shift[0] = event.keyboardModifiers.isShiftPressed
+                        if (event.type == PointerEventType.Press) range[0] = event.keyboardModifiers.run { isShiftPressed || isCtrlPressed }
                     }
                 }
             }
-            .clickable(role = Role.Checkbox) { if (shift[0] && onShiftClick != null) onShiftClick() else onClick() }
+            .clickable(role = Role.Checkbox) { if (range[0] && onRangeClick != null) onRangeClick() else onClick() }
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center
     ) {
@@ -161,6 +171,9 @@ fun SelectionCheckbox(
         }
     }
 }
+
+/** Il nome della zona di ogni casella (vedi [SelectionCheckbox]). */
+private var nextCheckArea = 0
 
 /** L'azzurro sopra una riga scelta. */
 val SelectedRowTint = AccentBlue.copy(alpha = 0.14f)
