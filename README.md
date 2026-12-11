@@ -1126,10 +1126,27 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🔧 v0.156.48.1 — 11/12/2026 · 14:28 — Pages among the chosen blocks are deleted too
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1523 tests passed)*
+
+- **[Bug fix]** **[💻 PC]** **A page among the blocks chosen with the mouse
+  goes away with them.** Backspace or Delete on the chosen blocks left
+  the block of a page in the page, and the toggles or columns that held it.
+  Now the page goes to the trash with the other blocks, as with "Move to
+  trash" from its own menu and as the inline databases since v0.156.47;
+  Ctrl+Z brings back the page and then the other blocks. A "Link to page"
+  already went away like any other line, and the page it points to stays.
+  "Cut" and the delete of the whole page still leave pages and databases
+- **[Project]** `PageEditorViewModel.deletePageContent(only, trashLinked)`
+  (it was `trashDatabases`): with `trashLinked` no block is kept, and the
+  pages of the `PAGE_LINK` and `DATABASE_LINK` blocks go through
+  `moveToTrash` before the other blocks are deleted. Test in
+  `PageSelectAllTest`
+
 ### ✏️ v0.156.48 — 11/12/2026 · 10:13 — "Show less" next to "Load more", Ctrl+A stays in the cell of a database
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1522 tests passed)*
 
-- **[New feature]** **[📱 Mobile · 💻 PC]** **"Show less" next to "Load
+- **[Change]** **[📱 Mobile · 💻 PC]** **"Show less" next to "Load
   more".** In a database inside a page, which shows its first rows
   (as many as its "Load limit") and "Load more" under them, "Show less"
   now sits to the right of "Load more" as soon as more rows than the first

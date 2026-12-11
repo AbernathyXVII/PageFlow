@@ -3566,8 +3566,8 @@ private fun PageEditorContent(
                 if (chosenBlocks == null) {
                     confirmPageDelete = true
                 } else {
-                    // I database inline scelti vanno nel cestino con le altre righe (dal 10/12/2026).
-                    viewModel.deletePageContent(chosenBlocks, trashDatabases = true)
+                    // I database e le pagine scelti vanno nel cestino con le altre righe (dal 10–11/12/2026).
+                    viewModel.deletePageContent(chosenBlocks, trashLinked = true)
                     endSelection()
                 }
             }
