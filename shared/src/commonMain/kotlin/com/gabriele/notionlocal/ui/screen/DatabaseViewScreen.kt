@@ -34,6 +34,7 @@ import com.gabriele.notionlocal.platform.emojiTransformation
 import com.gabriele.notionlocal.platform.withEmojiFont
 import com.gabriele.notionlocal.platform.emojiFontFamily
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.hoverable
 import androidx.compose.runtime.produceState
@@ -398,6 +399,7 @@ import java.time.temporal.WeekFields
 import java.util.Locale
 import com.gabriele.notionlocal.platform.showMessage
 import com.gabriele.notionlocal.platform.LocalPlatformContext
+import com.gabriele.notionlocal.platform.copyPlainText
 import com.gabriele.notionlocal.data.export.exportToFile
 
 private val COLUMN_WIDTH = DEFAULT_COLUMN_WIDTH_DP.dp
@@ -1686,7 +1688,10 @@ private fun DatabaseViewBody(
     val cellGrid = remember { CellGrid() }
     // La cella scelta con Esc e il pallino per riempire (vedi `CellChoice`); bloccato il database, niente.
     val cellChoice = remember { CellChoice() }
+    val clipboardContext = LocalPlatformContext.current
     SideEffect {
+        cellChoice.rowOrder = { state.rows.map { it.id } }
+        cellChoice.copy = { text -> copyPlainText(clipboardContext, "PageFlow", text) }
         cellChoice.valueOf = { key -> state.cellValues[key.substringBefore(':') to key.substringAfter(':')].orEmpty() }
         cellChoice.apply = { keys, value ->
             for (key in keys) {
@@ -8110,8 +8115,10 @@ private fun NameHeaderCell(
         )
     }
     // Un tocco apre il menu, come sulle altre proprietà (dal 27/10/2026); tenere premuto non fa niente.
-    // Il clic destro apre lo stesso menu del sinistro, come su Notion (dal 11/12/2026, chiesto dall'utente).
-    val tap = Modifier.onRightClick { menuOpen = true }.combinedClickable(onClick = { menuOpen = true }, onLongClick = {})
+    // Il clic destro apre lo stesso menu del sinistro, come su Notion, e illumina la cella come lui (dal 11/12/2026, chiesto dall'utente).
+    val press = remember { MutableInteractionSource() }
+    val tap = Modifier.onRightClick(press) { menuOpen = true }
+        .combinedClickable(interactionSource = press, indication = LocalIndication.current, onClick = { menuOpen = true }, onLongClick = {})
     if (diagonalHeight != null) {
         DiagonalMenuRequest(NAME_COLUMN_KEY) { menuOpen = true }
         DiagonalHeaderCell(LocalTableWidths.current.name, diagonalHeight, content = content)
@@ -8386,8 +8393,10 @@ private fun PropertyHeaderCell(
     }
     // Il tocco apre il menu; tenere premuto non fa niente (dal 27/10/2026),
     // e non conta nemmeno come un tocco quando si alza il dito.
-    // Il clic destro apre lo stesso menu del sinistro, come su Notion (dal 11/12/2026, chiesto dall'utente).
-    val tap = Modifier.onRightClick { menuOpen = true }.combinedClickable(onClick = { menuOpen = true }, onLongClick = {})
+    // Il clic destro apre lo stesso menu del sinistro, come su Notion, e illumina la cella come lui (dal 11/12/2026, chiesto dall'utente).
+    val press = remember { MutableInteractionSource() }
+    val tap = Modifier.onRightClick(press) { menuOpen = true }
+        .combinedClickable(interactionSource = press, indication = LocalIndication.current, onClick = { menuOpen = true }, onLongClick = {})
     if (diagonalHeight != null) {
         DiagonalMenuRequest(column.id) { menuOpen = true }
         DiagonalHeaderCell(LocalTableWidths.current.of(column), diagonalHeight, content = content)

@@ -37,7 +37,9 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
@@ -67,8 +69,23 @@ class RowSelection {
     var selected by mutableStateOf<Set<String>>(emptySet())
     var all by mutableStateOf<List<String>>(emptyList())
 
+    /** La riga spuntata o tolta per ultima: Maiusc + clic sceglie da lei (vedi [extendTo]). */
+    private var anchor: String? = null
+
     fun toggle(rowId: String) {
         selected = if (rowId in selected) selected - rowId else selected + rowId
+        anchor = rowId
+    }
+
+    /**
+     * **Maiusc + clic, come in Esplora file** (dal 11/12/2026, chiesto dall'utente): alle righe scelte si
+     * aggiungono tutte quelle da [anchor] a [rowId], nell'ordine della vista. Senza [anchor], come un clic.
+     */
+    fun extendTo(rowId: String) {
+        val from = anchor?.let { all.indexOf(it) } ?: -1
+        val to = all.indexOf(rowId)
+        if (from < 0 || to < 0) return toggle(rowId)
+        selected = selected + all.subList(minOf(from, to), maxOf(from, to) + 1)
     }
 
     /** La casella dei titoli, come in Esplora file: le sceglie tutte, e se lo erano già le toglie. */
@@ -110,14 +127,32 @@ fun Modifier.bleedStart(width: Dp): Modifier = layout { measurable, constraints 
 
 /** La casella di Notion: vuota col bordo, azzurra con la spunta, o col trattino ([partial]). */
 @Composable
-fun SelectionCheckbox(checked: Boolean, onClick: () -> Unit, description: String, modifier: Modifier = Modifier, partial: Boolean = false) {
+fun SelectionCheckbox(
+    checked: Boolean,
+    onClick: () -> Unit,
+    description: String,
+    modifier: Modifier = Modifier,
+    partial: Boolean = false,
+    /** Il clic con Maiusc tenuto; null: come gli altri. */
+    onShiftClick: (() -> Unit)? = null
+) {
     val filled = checked || partial
+    // Se c'era Maiusc quando il tasto del mouse è sceso: il clic arriva dopo, senza i tasti.
+    val shift = remember { booleanArrayOf(false) }
     Box(
         modifier = modifier
             .size(16.dp)
             .clip(RoundedCornerShape(3.dp))
             .then(if (filled) Modifier.background(AccentBlue) else Modifier.border(1.5.dp, NotionGray400, RoundedCornerShape(3.dp)))
-            .clickable(role = Role.Checkbox, onClick = onClick)
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        if (event.type == PointerEventType.Press) shift[0] = event.keyboardModifiers.isShiftPressed
+                    }
+                }
+            }
+            .clickable(role = Role.Checkbox) { if (shift[0] && onShiftClick != null) onShiftClick() else onClick() }
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center
     ) {

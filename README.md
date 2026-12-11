@@ -1126,6 +1126,50 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🆕 v0.157 — 11/12/2026 · 17:38 — Database cells chosen with Ctrl+click
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1535 tests passed)*
+
+- **[New feature]** **[💻 PC]** **Database cells chosen with Ctrl+click.** In a table, click a cell, then Ctrl+click another
+  one: all the cells between the two are chosen, a rectangle of rows and
+  columns, coloured in blue (also rows scrolled out of the screen in between).
+  Delete or Backspace empties them all, Ctrl+C copies them as Excel does (one
+  line per row, the cells separated by Tab), Esc, an arrow or a click
+  elsewhere leaves them
+- **[New feature]** **[💻 PC]** **Shift+click on the blocks of a page and
+  on the checkboxes of the rows, as in File Explorer.** Clicked a block, Shift+click on
+  another one chooses all the blocks from the first to the last (with Ctrl
+  they are added to those already chosen); in the same block Shift+click
+  still selects the text. In a table, ticked the checkbox of a row,
+  Shift+click on the checkbox of another one ticks all the rows in between.
+  Ctrl+click stays as before: one block at a time
+- **[Bug fix]** **[💻 PC]** **Drawing with the mouse no longer chooses the
+  blocks.** In drawing mode a stroke of the mouse, or of the eraser,
+  also chose the blocks under it, which turned blue; now the mouse only draws
+- **[Bug fix]** **[💻 PC]** **The right click on the name of a property
+  lights it up.** Since v0.156.50 the right click on the name of a
+  column opens its menu, but without the light that the left click gives to
+  the cell; now both light it up
+- **[Bug fix]** **[📱 Mobile · 💻 PC]** **A comment shows as soon as it is
+  sent.** Sending a comment, the field went away and the comment
+  appeared a moment later, when the database answered: the page jumped up and
+  down. Now the comment takes the place of the field at once
+- **[Bug fix]** **[📱 Mobile · 💻 PC]** **The PDF of a page with empty
+  databases no longer takes ages.** Every database without properties and
+  rows made the export wait six seconds, the most it waits for a database:
+  with four, 24 seconds. Now an empty database is ready at once, and the same
+  page takes about two seconds
+- **[Project]** `CellChoice.range` (with `cellsBetween`, from `anchor` to the
+  Ctrl+clicked cell over `rowOrder`) and Ctrl+C through `copy`;
+  `mouseBlockSelection` has an anchor for Shift+click and is off in drawing
+  mode; `RowSelection.extendTo` and `SelectionCheckbox(onShiftClick)`;
+  `onRightClick(shows)` sends a press to the `MutableInteractionSource` of the
+  cell; `PageComments` shows its own list until the database has it;
+  `DatabaseTableState.loaded` tells `DatabaseReader` that an empty table is
+  read. Tests `DesktopCellRangeTest`, `DesktopShiftClickTest`,
+  `DesktopCommentAtOnceTest`, `DesktopPdfEmptyDatabasesTest`, and new cases
+  in `DesktopBlockSelectionTest`, `DesktopInkLineTest` and
+  `DesktopPropertyRightClickTest`
+
 ### ✏️ v0.156.50 — 11/12/2026 · 15:54 — Search among the databases of a Relation, right-click on the name of a property
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1527 tests passed)*
 

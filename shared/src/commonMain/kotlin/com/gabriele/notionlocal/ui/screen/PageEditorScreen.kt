@@ -3598,7 +3598,9 @@ private fun PageEditorContent(
                         // Col mouse: più blocchi trascinando, un divisore con un clic (vedi `BlockSelection.kt`).
                         .onGloballyPositioned { pageListCoordinates.set(it) }
                         .drawMarquee(marquee, AccentBlue)
-                        .mouseBlockSelection(
+                        // Mentre si disegna il mouse è della penna (dal 11/12/2026, trovato dall'utente nel collaudo:
+                        // disegnando, e con la gomma, si sceglievano anche i blocchi sotto il tratto).
+                        .then(if (drawingMode) Modifier else Modifier.mouseBlockSelection(
                             picker = blockPicker,
                             coordinates = { pageListCoordinates.get() },
                             order = { latestRenderItems.value.flatMap { renderItemBlockIds(it) } },
@@ -3617,7 +3619,7 @@ private fun PageEditorContent(
                                 blockEnds = null
                                 selectedBlocks.value = ids.orEmpty()
                             }
-                        )
+                        ))
                         // Sul PC i file portati da Esplora risorse: la linea blu dei blocchi, e lì diventano blocchi (vedi `OutsideFileDrop.kt`).
                         // Con un peek aperto sopra, i file vanno lì e non qui.
                         .then(
