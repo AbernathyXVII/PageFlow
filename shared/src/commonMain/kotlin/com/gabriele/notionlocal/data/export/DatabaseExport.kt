@@ -68,9 +68,11 @@ class DatabaseReader(private val factory: ViewModelFactory, private val pages: P
                 viewModel.load(viewId, light = true)
                 withTimeoutOrNull(LOAD_TIMEOUT_MS) { viewModel.page.first { it != null } }
                 // Il calcolo della tabella arriva a pezzi (prima le righe, poi la
-                // vista col suo ordine): si prende quando è fermo da un po'.
+                // vista col suo ordine): si prende quando è fermo da un po'. Anche
+                // vuoto (dal 11/12/2026, trovato dall'utente nel collaudo: prima un
+                // database senza colonne né righe aspettava tutti i 6 secondi).
                 val state = withTimeoutOrNull(LOAD_TIMEOUT_MS) {
-                    viewModel.tableState.debounce(SETTLE_MS).first { it.columns.isNotEmpty() || it.rows.isNotEmpty() }
+                    viewModel.tableState.debounce(SETTLE_MS).first { it.loaded }
                 } ?: viewModel.tableState.value
                 val relatedIds = state.columns.mapNotNullTo(HashSet()) { it.relationConfig()?.database }
                 val related = if (relatedIds.isEmpty()) emptyMap() else {

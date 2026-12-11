@@ -255,7 +255,9 @@ data class DatabaseTableState(
      * valore: il numero, la data, la casella. In `cellValues` c'è il loro
      * testo; qui quello che serve per la cella e per i calcoli in fondo.
      */
-    val formulas: Map<Pair<String, String>, FormulaValue> = emptyMap()
+    val formulas: Map<Pair<String, String>, FormulaValue> = emptyMap(),
+    /** Calcolata dal database (dal 11/12/2026): uno vuoto, appena letto, è uguale a quello di partenza (vedi `DatabaseReader`). */
+    val loaded: Boolean = false
 ) {
     /**
      * Le colonne da disegnare. `columns` resta l'elenco completo, perché
@@ -977,7 +979,8 @@ class DatabaseViewModel(
                     cellValues = cellValues,
                     linkLabels = linkLabels,
                     search = search,
-                    formulas = formulas
+                    formulas = formulas,
+                    loaded = true
                 )
             }
                 // **In background** (dal 18/10/2026): con un dizionario di

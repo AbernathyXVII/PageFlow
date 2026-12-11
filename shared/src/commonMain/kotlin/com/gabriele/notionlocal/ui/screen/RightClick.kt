@@ -1,6 +1,8 @@
 package com.gabriele.notionlocal.ui.screen
 
 import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -28,12 +30,18 @@ import androidx.compose.ui.platform.ViewConfiguration
 fun Modifier.onRightClick(action: (() -> Unit)?): Modifier = rightClick(action, innerFirst = false)
 
 /**
+ * Come [onRightClick], e chi lo porta si illumina come col clic sinistro (dal 11/12/2026, trovato dall'utente nel
+ * collaudo sul nome di una proprietà): il clic passa da [shows], la stessa del suo `clickable`.
+ */
+fun Modifier.onRightClick(shows: MutableInteractionSource, action: (() -> Unit)?): Modifier = rightClick(action, innerFirst = false, shows)
+
+/**
  * Come [onRightClick], ma il clic va prima a quello che sta dentro e ha un menu suo (una barra di Life progress in un
  * widget), e qui solo se nessuno l'ha preso, come la pressione lunga col dito (dal 03/12/2026).
  */
 fun Modifier.onRightClickInnerFirst(action: (() -> Unit)?): Modifier = rightClick(action, innerFirst = true)
 
-private fun Modifier.rightClick(action: (() -> Unit)?, innerFirst: Boolean): Modifier =
+private fun Modifier.rightClick(action: (() -> Unit)?, innerFirst: Boolean, shows: MutableInteractionSource? = null): Modifier =
     if (action == null) {
         this
     } else {
@@ -46,6 +54,11 @@ private fun Modifier.rightClick(action: (() -> Unit)?, innerFirst: Boolean): Mod
                         // Uno dentro l'altro (una cella in una riga) se l'è già preso quello fuori: un menu solo.
                         if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed && event.changes.none { it.isConsumed }) {
                             event.changes.forEach { it.consume() }
+                            shows?.let { source ->
+                                val press = PressInteraction.Press(event.changes.first().position)
+                                source.tryEmit(press)
+                                source.tryEmit(PressInteraction.Release(press))
+                            }
                             current()
                         }
                     }
