@@ -125,7 +125,7 @@ class PageSelectAllTest {
     /** I blocchi scelti col mouse (dal 10/12/2026): un database inline fra loro va nel cestino, e Annulla lo rimette lì. */
     @Test
     fun chosenBlocksTakeTheirInlineDatabaseToTheTrash() {
-        viewModel.deletePageContent(setOf(divider.id, toggle.id, databaseLink.id), trashDatabases = true)
+        viewModel.deletePageContent(setOf(divider.id, toggle.id, databaseLink.id), trashLinked = true)
         waitFor("righe e database tolti") { savedTypes() == setOf(BlockType.PARAGRAPH, BlockType.BULLET_LIST_ITEM, BlockType.CHECKBOX, BlockType.CALLOUT, BlockType.TABLE, BlockType.PAGE_LINK) }
         assertNotNull(runBlocking { pages.getPage(database.id) }?.trashedAt)
 
@@ -135,5 +135,21 @@ class PageSelectAllTest {
         waitFor("tutto tornato") { runBlocking { db.blockDao().getBlocksForPageOnce(page.id) }.size == 10 }
         val back = runBlocking { db.blockDao().getBlocksForPageOnce(page.id) }.first { it.id == databaseLink.id }
         assertEquals(8, back.orderIndex)
+    }
+
+    /**
+     * Una pagina fra i blocchi scelti (dal 11/12/2026, chiesto dall'utente: «non cancella il blocco dove si trova la
+     * pagina»): va nel cestino col suo blocco, come con "Delete" dal suo menu, e Annulla la rimette.
+     */
+    @Test
+    fun chosenBlocksTakeTheirPageToTheTrash() {
+        viewModel.deletePageContent(setOf(title.id, pageLink.id), trashLinked = true)
+        waitFor("riga e pagina tolte") { runBlocking { db.blockDao().getBlocksForPageOnce(page.id) }.size == 8 && BlockType.PAGE_LINK !in savedTypes() }
+        assertNotNull(runBlocking { pages.getPage(subpage.id) }?.trashedAt)
+
+        viewModel.undo()
+        waitFor("la pagina tornata") { runBlocking { pages.getPage(subpage.id) }?.trashedAt == null && BlockType.PAGE_LINK in savedTypes() }
+        viewModel.undo()
+        waitFor("tutto tornato") { runBlocking { db.blockDao().getBlocksForPageOnce(page.id) }.size == 10 }
     }
 }
