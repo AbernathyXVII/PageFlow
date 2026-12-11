@@ -28,7 +28,6 @@ import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.input.pointer.isCtrlPressed
-import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
@@ -309,8 +308,6 @@ fun Modifier.mouseBlockSelection(
     marquee: MutableState<Rect?>? = null,
     onSelect: (Set<String>?) -> Unit
 ): Modifier = pointerInput(picker) {
-    // Il blocco cliccato per ultimo (e la riga, se è in un gruppo di colonne): Maiusc + clic sceglie da lui.
-    var anchor: Pair<String, String?>? = null
     coroutineScope {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -337,32 +334,6 @@ fun Modifier.mouseBlockSelection(
             // l'uno con l'altro"): i blocchi scelti restano, e quelli nuovi si aggiungono.
             val ctrl = currentEvent.keyboardModifiers.isCtrlPressed
             fun choose(ids: Set<String>) = onSelect(if (ctrl) base + ids else ids)
-            // **Maiusc + clic, come in Esplora file** (dal 11/12/2026, chiesto dall'utente: un file cliccato, poi
-            // un altro più giù, e sono scelti tutti quelli in mezzo): i blocchi dall'ultimo cliccato a questo. Con
-            // Ctrl si aggiungono a quelli già scelti. Nello stesso blocco resta la selezione del testo.
-            val from = anchor
-            val clicked = start?.let { startLine ?: it.second }
-            if (currentEvent.keyboardModifiers.isShiftPressed && start != null && from != null && clicked != (from.second ?: from.first) &&
-                runCatching { !picker.ownsDragAt(page.localToWindow(down.position)) }.getOrDefault(true)
-            ) {
-                val (fromBlock, fromLine) = from
-                val range = if (fromLine != null && startLine != null && fromBlock == start.second) {
-                    blockRange(innerOrder(fromBlock), fromLine, startLine)
-                } else {
-                    blockRange(order(), fromBlock, start.second)
-                }
-                if (range.isNotEmpty()) {
-                    down.consume()
-                    choose(range)
-                    while (true) {
-                        val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
-                        change.consume()
-                        if (!change.pressed) break
-                    }
-                    return@awaitEachGesture
-                }
-            }
-            if (start != null) anchor = start.second to startLine
             if (ctrl && start != null && runCatching { !picker.ownsDragAt(page.localToWindow(down.position)) }.getOrDefault(true)) {
                 // Ctrl + clic su un blocco lo aggiunge (o, se c'era già, lo toglie); Ctrl + trascinamento
                 // aggiunge i blocchi da lui a quello sotto il puntatore. Il testo non prende il cursore.
