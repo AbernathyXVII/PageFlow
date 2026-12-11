@@ -35,10 +35,6 @@ import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerType
-import androidx.compose.ui.input.pointer.isCtrlPressed
-import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
@@ -79,50 +75,6 @@ class CellChoice {
     /** Si comincia a scrivere nella cella: lo sa `CellGrid`. Falso se lì non si scrive. */
     var edit: (String) -> Boolean = { false }
 
-    /**
-     * **Le celle scelte con Ctrl + clic, come in Esplora file** (dal 11/12/2026, chiesto dall'utente: cliccata una
-     * cella, Ctrl + clic su un'altra sceglie tutte quelle in mezzo): il rettangolo fra le due, colorato. Canc le
-     * svuota, Ctrl+C le copia (righe a capo, celle separate da Tab, come da Excel), Esc o un clic altrove le lascia.
-     */
-    var range by mutableStateOf<Set<String>>(emptySet())
-
-    /** L'ultima cella cliccata senza Ctrl (o raggiunta con le frecce): il rettangolo parte da lei. */
-    internal var anchor: String? = null
-
-    /** Le righe nell'ordine della vista, e chi copia il testo: li dà la tabella (vedi `DatabaseContent`). */
-    var rowOrder: () -> List<String> = { emptyList() }
-    var copy: (String) -> Unit = {}
-
-    /**
-     * Il rettangolo fra le celle [from] e [to]: le righe fra le loro nell'ordine della vista (anche quelle scorse
-     * fuori dallo schermo), le colonne fra le loro come stanno da sinistra a destra.
-     * shortcut: con le righe in gruppi conta l'ordine della vista senza gruppi; se serve, l'ordine dei gruppi.
-     */
-    fun cellsBetween(from: String, to: String): Set<String> {
-        val rows = rowOrder()
-        val r1 = rows.indexOf(from.substringBefore(':'))
-        val r2 = rows.indexOf(to.substringBefore(':'))
-        // La x di una colonna da una sua cella che si vede: quella di partenza può essere scorsa via.
-        fun xOf(column: String) = bounds.entries.firstOrNull { it.key.substringAfter(':') == column }?.value
-        val a = xOf(from.substringAfter(':'))
-        val b = xOf(to.substringAfter(':'))
-        if (r1 < 0 || r2 < 0 || a == null || b == null) return emptySet()
-        val left = minOf(a.left, b.left)
-        val right = maxOf(a.right, b.right)
-        val columns = bounds.entries.filter { it.value.center.x in left..right }
-            .sortedBy { it.value.left }.map { it.key.substringAfter(':') }.distinct()
-        return rows.subList(minOf(r1, r2), maxOf(r1, r2) + 1).flatMap { row -> columns.map { "$row:$it" } }.toCollection(LinkedHashSet())
-    }
-
-    /** Il testo delle celle scelte, come lo copia Excel: una riga per riga, le celle separate da Tab. */
-    fun rangeText(): String = range.groupBy { it.substringBefore(':') }.values.joinToString("\n") { cells -> cells.joinToString("\t") { valueOf(it) } }
-
-    /** Lascia la cella e le celle scelte. */
-    fun clear() {
-        chosen = null
-        range = emptySet()
-    }
-
     /** Le celle della colonna della cella scelta fra lei e l'altezza [y] della finestra, dall'alto. */
     fun cellsTowards(y: Float): List<String> {
         val from = chosen ?: return emptyList()
@@ -153,28 +105,18 @@ class CellChoice {
     /** I tasti con la cella scelta; vero se il tasto era suo. */
     fun onKey(event: KeyEvent): Boolean {
         val key = chosen ?: return false
-        if (event.type == KeyEventType.KeyDown && event.isCtrlPressed && event.key == Key.C && range.isNotEmpty()) {
-            copy(rangeText())
-            return true
-        }
         if (event.type != KeyEventType.KeyDown || event.isCtrlPressed || event.isAltPressed) return false
-        fun moveTo(cell: String?) {
-            if (cell == null) return
-            chosen = cell
-            anchor = cell
-            range = emptySet()
-        }
         when (event.key) {
-            Key.Escape -> clear()
-            Key.DirectionUp -> moveTo(next(0, -1))
-            Key.DirectionDown -> moveTo(next(0, 1))
-            Key.DirectionLeft -> moveTo(next(-1, 0))
-            Key.DirectionRight -> moveTo(next(1, 0))
+            Key.Escape -> chosen = null
+            Key.DirectionUp -> next(0, -1)?.let { chosen = it }
+            Key.DirectionDown -> next(0, 1)?.let { chosen = it }
+            Key.DirectionLeft -> next(-1, 0)?.let { chosen = it }
+            Key.DirectionRight -> next(1, 0)?.let { chosen = it }
             Key.Enter, Key.NumPadEnter, Key.F2 -> {
                 chosen = null
                 edit(key)
             }
-            Key.Delete, Key.Backspace -> apply(range.ifEmpty { setOf(key) }.toList(), "")
+            Key.Delete, Key.Backspace -> apply(listOf(key), "")
             else -> return false
         }
         return true
@@ -195,7 +137,7 @@ fun CellChoiceKeys(choice: CellChoice) {
         Modifier
             .size(1.dp)
             .focusRequester(focus)
-            .onFocusChanged { if (!it.isFocused) choice.clear() }
+            .onFocusChanged { if (!it.isFocused) choice.chosen = null }
             .focusable()
             .onKeyEvent { choice.onKey(it) }
     )
@@ -217,29 +159,7 @@ fun ChoosableCell(key: String, modifier: Modifier, content: @Composable BoxScope
             // Scelta, sta sopra le celle accanto: il pallino sporge sul suo angolo (anche la sua riga sta sopra le altre).
             .then(if (chosen) Modifier.zIndex(1f) else Modifier)
             .onGloballyPositioned { choice.bounds[key] = it.boundsInWindow() }
-            // Ctrl + clic dopo un clic su un'altra cella: le celle fra le due (vedi `CellChoice.range`). Il clic non arriva
-            // alla cella, che non si apre; un clic senza Ctrl dice da dove partire.
-            .pointerInput(choice, key) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    if (down.type != PointerType.Mouse || !currentEvent.buttons.isPrimaryPressed) return@awaitEachGesture
-                    val from = choice.anchor
-                    if (!currentEvent.keyboardModifiers.isCtrlPressed || from == null || from == key) {
-                        choice.anchor = key
-                        choice.range = emptySet()
-                        return@awaitEachGesture
-                    }
-                    down.consume()
-                    choice.range = choice.cellsBetween(from, key)
-                    choice.chosen = from
-                    while (true) {
-                        val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
-                        change.consume()
-                        if (!change.pressed) break
-                    }
-                }
-            }
-            .then(if (key in choice.filling || key in choice.range) Modifier.background(blue.copy(alpha = 0.14f)) else Modifier)
+            .then(if (key in choice.filling) Modifier.background(blue.copy(alpha = 0.14f)) else Modifier)
             .then(if (chosen) Modifier.border(2.dp, blue) else Modifier)
     ) {
         content()
