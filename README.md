@@ -1126,6 +1126,27 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.50 — 11/12/2026 · 15:54 — Search among the databases of a Relation, right-click on the name of a property
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1527 tests passed)*
+
+- **[Change]** **[📱 Mobile · 💻 PC]** **More room between the choices of a
+  Rollup.** In the settings of a Rollup the rows of "Relation",
+  "Property" and "Calculate" touched each other when they wrapped; now there
+  is a little space between one row and the next
+- **[Change]** **[📱 Mobile · 💻 PC]** **Search among the databases in
+  "Related to".** Making a Relation, above the list of all the
+  databases there is now a search field: typing keeps only the databases whose
+  name, or the page where they are, contains what you wrote
+- **[Change]** **[💻 PC]** **Right-click on the name of a property opens its
+  menu.** At the top of a table, the right click on the name
+  of a column, Name included, now opens the same menu as the left click, as in
+  Notion; before it did nothing
+- **[Project]** `RelationSettingsSection` filters `databases` with its own
+  `SheetTextField`; the `FlowRow`s of `RollupSettingsSection` have a
+  `verticalArrangement` of 6 dp; `PropertyHeaderCell` and `NameHeaderCell`
+  add `onRightClick` to their tap. Tests `RelationSearchTest` and
+  `DesktopPropertyRightClickTest`
+
 ### ✏️ v0.156.49 — 11/12/2026 · 14:58 — "Untitled" in the empty title, "Remove" takes the page icon away
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1524 tests passed)*
 
