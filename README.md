@@ -1126,6 +1126,28 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.156.49 — 11/12/2026 · 14:58 — "Untitled" in the empty title, "Remove" takes the page icon away
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1524 tests passed)*
+
+- **[Bug fix]** **[📱 Mobile · 💻 PC]** **"Untitled" in the title of a
+  page without a name.** A new page opened with an empty title next to its
+  icon, while the path at the top said "Untitled". Now the empty title
+  shows "Untitled" in grey, which goes away as soon as you type; the name
+  of the page stays empty until you write one
+- **[Change]** **[📱 Mobile · 💻 PC]** **"Remove" in red next to "Upload",
+  also for the 📄 icon.** In the icon picker "Remove" now sits right after the
+  "Upload" tab, in red, instead of grey at the far right. On a page it is
+  there also when the page only has the 📄 it gets by default: removed, the
+  page has no icon at all, at the top and in the sidebar, the path and the
+  links, and "Add icon" takes its place at the top, as on the pages of
+  database rows
+- **[Project]** `IconChoice.None.iconField` is now `""` (it was the 📄
+  of `DEFAULT_PAGE_ICON`), as on the pages of the notebooks;
+  `PageEntity.showsIcon` gives "Remove" to the pages with the 📄 (not to
+  databases and row pages). The title field shows `Strings.untitled` when
+  empty. Test `UntitledAndNoIconTest`; `PageIconTest` and `EmojiCatalogTest`
+  updated
+
 ### 🔧 v0.156.48.1 — 11/12/2026 · 14:28 — Pages among the chosen blocks are deleted too
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1523 tests passed)*
 

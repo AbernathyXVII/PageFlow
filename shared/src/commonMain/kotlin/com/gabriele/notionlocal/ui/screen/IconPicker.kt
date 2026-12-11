@@ -184,12 +184,12 @@ fun IconPickerSheet(
                 PickerTab(EmojiStrings.emojiTab, selected = tab == PickerTabKind.EMOJI) { tab = PickerTabKind.EMOJI }
                 PickerTab(EmojiStrings.iconsTab, selected = tab == PickerTabKind.ICONS) { tab = PickerTabKind.ICONS }
                 PickerTab(EmojiStrings.uploadTab, selected = tab == PickerTabKind.UPLOAD) { tab = PickerTabKind.UPLOAD }
-                Spacer(modifier = Modifier.weight(1f))
+                // "Remove" in rosso subito dopo "Upload" (dal 11/12/2026, chiesto dall'utente).
                 if (hasIcon) {
                     Text(
                         EditorStrings.remove,
                         style = MaterialTheme.typography.labelLarge,
-                        color = NotionGray400,
+                        color = MaterialTheme.colorScheme.error,
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
                             .clickable(enabled = !busy) { choose(IconChoice.None) }

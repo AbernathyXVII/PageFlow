@@ -89,7 +89,8 @@ class PageIconTest {
 
         assertEquals("nuova.png", viewModel.setIcon(IconChoice.None))
         waitFor("niente") { stored(page.id).iconImage == null }
-        assertEquals(DEFAULT_PAGE_ICON, stored(page.id).icon)
+        // Dal 11/12/2026 "Remove" toglie anche il foglietto di riserva.
+        assertEquals("", stored(page.id).icon)
     }
 
     @Test
@@ -111,7 +112,7 @@ class PageIconTest {
         waitFor("l'icona nel database") { viewModel.rowIcons.value[zelda.id] == RowIconRef(emoji = "🗡️", image = null) }
 
         viewModel.setRowIcon(zelda, IconChoice.None)
-        waitFor("tolta") { viewModel.rowIcons.value[zelda.id] == null && stored(rowPage).icon == DEFAULT_PAGE_ICON }
+        waitFor("tolta") { viewModel.rowIcons.value[zelda.id] == null && stored(rowPage).icon == "" }
     }
 
     @Test
