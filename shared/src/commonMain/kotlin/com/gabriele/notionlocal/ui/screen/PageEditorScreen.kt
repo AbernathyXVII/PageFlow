@@ -3382,11 +3382,12 @@ private fun PageEditorContent(
                 { event ->
                     val undo = undoKeyOf(event)
                     when {
+                        blockSelectAll.database != null -> Unit
                         undo == true -> viewModel.undo()
                         undo == false -> viewModel.redo()
                         isSelectAll(event) -> if (blockSelectAll.inField?.invoke() != true) selectWholePage()
                     }
-                    undo != null || isSelectAll(event)
+                    blockSelectAll.database == null && (undo != null || isSelectAll(event))
                 }
             }
             val listContent: LazyListScope.() -> Unit = remember(
@@ -8158,6 +8159,8 @@ private fun BlockRow(
         // Dove sta il database: lì il rettangolo azzurro della pagina non parte (vedi `BlockPicker.ownsDragAt`).
         val dragPicker = LocalBlockPicker.current
         DisposableEffect(dragPicker, block.id) { onDispose { dragPicker?.removeDragArea(block.id) } }
+        val blockSelectAll = LocalBlockSelectAll.current
+        DisposableEffect(blockSelectAll, block.id) { onDispose { if (blockSelectAll?.database == block.id) blockSelectAll.database = null } }
         LockGate(databasePageId, factory.pageRepository, fullScreen = false, isDatabase = true) {
         PlainTextToolbar {
         DatabaseContent(
@@ -8185,6 +8188,11 @@ private fun BlockRow(
             modifier = Modifier
                 .padding(start = (depth * 20).dp, top = 8.dp, bottom = 8.dp)
                 .onGloballyPositioned { dragPicker?.putDragArea(block.id, it) }
+                // Col cursore in una cella, Ctrl+A e Ctrl+Z restano della cella (vedi `BlockSelectAll.database`).
+                .onFocusChanged { focus ->
+                    if (focus.hasFocus) blockSelectAll?.database = block.id
+                    else if (blockSelectAll?.database == block.id) blockSelectAll.database = null
+                }
         )
         }
         }

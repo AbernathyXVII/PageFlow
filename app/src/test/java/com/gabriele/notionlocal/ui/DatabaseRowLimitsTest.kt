@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -98,6 +99,12 @@ class DatabaseRowLimitsTest {
         compose.waitUntil(5_000) { shows("Parola ${2 * DATABASE_ROW_LIMIT - 1}") }
         assertTrue(!shows("Parola ${2 * DATABASE_ROW_LIMIT}"))
         compose.onNodeWithText("${words - 2 * DATABASE_ROW_LIMIT}").assertExists()
+        // "Show less" (dal 11/12/2026): toglie le righe dell'ultimo "Load more", e alle prime sparisce.
+        compose.onNodeWithTag("show-less").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntil(5_000) { !shows("Parola $DATABASE_ROW_LIMIT") }
+        assertTrue(shows("Parola ${DATABASE_ROW_LIMIT - 1}"))
+        compose.onNodeWithText("${words - DATABASE_ROW_LIMIT}").assertExists()
+        assertTrue(compose.onAllNodesWithTag("show-less").fetchSemanticsNodes().isEmpty())
     }
 
     @Test
@@ -150,6 +157,16 @@ class DatabaseRowLimitsTest {
         assertEquals(listOf(0, 1, 2, 9), limits.take("altro", rows) { "$it" }.items)
         // Meno righe del limite: tutte, e niente "Load more".
         assertEquals(0, limits.take("t", listOf(1, 2)) { "$it" }.hidden)
+        // "Show less" c'è anche quando si vedono ormai tutte, e torna alle prime tre.
+        limits.created = emptySet()
+        limits.more("t")
+        limits.more("t")
+        assertEquals(10 to true, limits.take("t", rows) { "$it" }.let { it.items.size to it.fewer })
+        limits.less("t")
+        limits.less("t")
+        limits.less("t")
+        limits.less("t")
+        assertEquals(listOf(0, 1, 2) to false, limits.take("t", rows) { "$it" }.let { it.items to it.fewer })
     }
 
     @Test

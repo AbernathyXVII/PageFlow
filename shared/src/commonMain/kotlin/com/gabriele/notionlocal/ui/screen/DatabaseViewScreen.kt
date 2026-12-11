@@ -3269,7 +3269,7 @@ private fun TableLayout(
                 HorizontalDivider(modifier = Modifier.width(tableWidth))
                 }
             }
-            if (shown.hidden > 0) LoadMoreButton(shown.hidden, onClick = { limits?.more("table") })
+            MoreOrLessButtons(shown, onMore = { limits?.more("table") }, onLess = { limits?.less("table") })
             CalculationFooter(state.rows, state, shownColumns, calculations, onCalculate, calculationAlignments, onCalculationAlign, calculationSubRows, namePlace = namePlace)
             }
             return@Column
@@ -3333,7 +3333,7 @@ private fun TableLayout(
                 HorizontalDivider(modifier = Modifier.width(tableWidth))
                 }
             }
-            if (shown.hidden > 0) LoadMoreButton(shown.hidden, onClick = { limits?.more(limitKey) })
+            MoreOrLessButtons(shown, onMore = { limits?.more(limitKey) }, onLess = { limits?.less(limitKey) })
             // I calcoli di questo gruppo, sotto le sue righe.
             CalculationFooter(rows, state, shownColumns, calculations, onCalculate, calculationAlignments, onCalculationAlign, calculationSubRows, namePlace = namePlace)
             // Una pagina creata da dentro un gruppo nasce già con
@@ -4792,7 +4792,7 @@ private fun BoardColumnCards(
         )
         Spacer(modifier = Modifier.size(8.dp))
     }
-    if (shown.hidden > 0) LoadMoreButton(shown.hidden, onClick = { limits?.more(limitKey) })
+    MoreOrLessButtons(shown, onMore = { limits?.more(limitKey) }, onLess = { limits?.less(limitKey) })
 
     if (onAdd == null) {
         // "Hide New": niente. Una colonna senza schede resta larga com'è
@@ -6179,7 +6179,7 @@ private fun ListLayout(
                     val rowsKey = "list-group:$key"
                     val shown = limits.limit(rowsKey, group.rows) { it.id }
                     shown.items.forEach { row -> ListRow(row, state, onOpenRow, onRowLongPress, keys, tight) }
-                    if (shown.hidden > 0) LoadMoreButton(shown.hidden, onClick = { limits?.more(rowsKey) })
+                    MoreOrLessButtons(shown, onMore = { limits?.more(rowsKey) }, onLess = { limits?.less(rowsKey) })
                     GroupNewRowButton { onAddRowInGroups(keys) }
                 } else {
                     GroupsAt(depth + 1, group.rows, keys)
@@ -6200,7 +6200,7 @@ private fun ListLayout(
         }
         val shown = limits.limit("list", state.rows) { it.id }
         shown.items.forEach { row -> ListRow(row, state, onOpenRow, onRowLongPress, tight = tight) }
-        if (shown.hidden > 0) LoadMoreButton(shown.hidden, onClick = { limits?.more("list") })
+        MoreOrLessButtons(shown, onMore = { limits?.more("list") }, onLess = { limits?.less("list") })
     }
 }
 
@@ -6368,7 +6368,7 @@ private fun GalleryLayout(
             shown.items.chunked(columns).forEach { cardsInRow -> CardRow(cardsInRow, columns) }
         }
     }
-    if (shown.hidden > 0) LoadMoreButton(shown.hidden, onClick = { limits?.more("gallery") })
+    MoreOrLessButtons(shown, onMore = { limits?.more("gallery") }, onLess = { limits?.less("gallery") })
 }
 
 /** Una riga di schede della galleria, alte uguali. */
