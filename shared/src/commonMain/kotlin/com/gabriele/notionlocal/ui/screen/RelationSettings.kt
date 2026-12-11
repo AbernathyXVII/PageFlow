@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Notes
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SyncAlt
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material3.FilterChip
@@ -21,6 +22,10 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -99,7 +104,13 @@ fun RelationSettingsSection(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 4.dp)
             )
-            databases?.forEach { item ->
+            // **La ricerca fra i database** (dal 11/12/2026, chiesto dall'utente): per nome o per la pagina in cui stanno.
+            var query by remember { mutableStateOf("") }
+            SheetTextField(value = query, onValueChange = { query = it }, placeholder = Strings.search, leading = Icons.Filled.Search)
+            databases?.filter { item ->
+                query.isBlank() || databaseTitle(item.page.title).contains(query.trim(), ignoreCase = true) ||
+                    item.place?.contains(query.trim(), ignoreCase = true) == true
+            }?.forEach { item ->
                 DatabaseChoiceRow(
                     title = databaseTitle(item.page.title),
                     place = item.place,
@@ -181,7 +192,8 @@ fun RollupSettingsSection(
             return@Column
         }
         SectionLabel(RelationStrings.relation)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Le righe di scelte un po' staccate fra loro (dal 11/12/2026, chiesto dall'utente: «troppo attaccate»).
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             relations.forEach { relation ->
                 FilterChip(
                     selected = relation.id == config.relation,
@@ -197,7 +209,8 @@ fun RollupSettingsSection(
         // Si legge ogni proprietà di là, tranne gli altri Rollup: non hanno niente di salvato.
         val properties = target?.columns.orEmpty().filter { it.type != ColumnType.ROLLUP }
         SectionLabel(RelationStrings.property)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Le righe di scelte un po' staccate fra loro (dal 11/12/2026, chiesto dall'utente: «troppo attaccate»).
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             FilterChip(
                 selected = config.property == SORT_BY_NAME,
                 onClick = { onChange(config.copy(property = SORT_BY_NAME, calc = keepCalc(config, null))) },
@@ -222,7 +235,8 @@ fun RollupSettingsSection(
         }
         val propertyType = properties.find { it.id == config.property }?.type
         SectionLabel(RelationStrings.calculate)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Le righe di scelte un po' staccate fra loro (dal 11/12/2026, chiesto dall'utente: «troppo attaccate»).
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             rollupCalcsFor(propertyType).forEach { calc ->
                 FilterChip(
                     selected = calc == config.calc,

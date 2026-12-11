@@ -8110,7 +8110,8 @@ private fun NameHeaderCell(
         )
     }
     // Un tocco apre il menu, come sulle altre proprietà (dal 27/10/2026); tenere premuto non fa niente.
-    val tap = Modifier.combinedClickable(onClick = { menuOpen = true }, onLongClick = {})
+    // Il clic destro apre lo stesso menu del sinistro, come su Notion (dal 11/12/2026, chiesto dall'utente).
+    val tap = Modifier.onRightClick { menuOpen = true }.combinedClickable(onClick = { menuOpen = true }, onLongClick = {})
     if (diagonalHeight != null) {
         DiagonalMenuRequest(NAME_COLUMN_KEY) { menuOpen = true }
         DiagonalHeaderCell(LocalTableWidths.current.name, diagonalHeight, content = content)
@@ -8385,7 +8386,8 @@ private fun PropertyHeaderCell(
     }
     // Il tocco apre il menu; tenere premuto non fa niente (dal 27/10/2026),
     // e non conta nemmeno come un tocco quando si alza il dito.
-    val tap = Modifier.combinedClickable(onClick = { menuOpen = true }, onLongClick = {})
+    // Il clic destro apre lo stesso menu del sinistro, come su Notion (dal 11/12/2026, chiesto dall'utente).
+    val tap = Modifier.onRightClick { menuOpen = true }.combinedClickable(onClick = { menuOpen = true }, onLongClick = {})
     if (diagonalHeight != null) {
         DiagonalMenuRequest(column.id) { menuOpen = true }
         DiagonalHeaderCell(LocalTableWidths.current.of(column), diagonalHeight, content = content)
