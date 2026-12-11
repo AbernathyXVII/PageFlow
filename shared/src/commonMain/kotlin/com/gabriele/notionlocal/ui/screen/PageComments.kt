@@ -89,9 +89,14 @@ fun canComment(page: PageEntity): Boolean = !page.isLocked && page.trashedAt == 
  */
 @Composable
 fun PageComments(page: PageEntity, editable: Boolean, repository: PageRepository, modifier: Modifier = Modifier, addRequest: Int = 0) {
-    val comments = remember(page.commentsJson) { parseComments(page.commentsJson) }
+    val saved = remember(page.commentsJson) { parseComments(page.commentsJson) }
+    // **Quello appena mandato si vede subito** (dal 11/12/2026, trovato dall'utente nel collaudo: il campo spariva e
+    // il commento arrivava un attimo dopo, col database): finché il database non ha la lista nuova, si mostra questa.
+    var local by remember(page.id, page.commentsJson) { mutableStateOf<List<PageComment>?>(null) }
+    val comments = local ?: saved
     val scope = rememberCoroutineScope()
     fun save(next: List<PageComment>) {
+        local = next
         scope.launch { repository.setPageComments(page.id, encodeComments(next)) }
     }
     // Il campo di un commento nuovo, aperto dai tre puntini: anche quando di commenti ce n'erano già.

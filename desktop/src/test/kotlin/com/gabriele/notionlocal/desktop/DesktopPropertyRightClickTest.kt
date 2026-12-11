@@ -2,7 +2,9 @@ package com.gabriele.notionlocal.desktop
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.InternalComposeUiApi
@@ -35,11 +37,13 @@ import com.gabriele.notionlocal.data.settings.AppSettings
 import com.gabriele.notionlocal.platform.DesktopContext
 import com.gabriele.notionlocal.platform.LocalPlatformContext
 import com.gabriele.notionlocal.ui.screen.DatabaseViewScreen
+import com.gabriele.notionlocal.ui.screen.onRightClick
 import com.gabriele.notionlocal.ui.theme.NotionLocalTheme
 import com.gabriele.notionlocal.viewmodel.ViewModelFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -136,4 +140,37 @@ class DesktopPropertyRightClickTest {
 
     @Test
     fun onName() = rightClickOpensTheMenu("Name")
+
+    /**
+     * **La luce del clic destro** (11/12/2026, trovato dall'utente nel collaudo: col sinistro la cella "si illumina",
+     * col destro no): il clic destro passa dalla stessa fonte dei tocchi del `clickable`, premuto e lasciato.
+     */
+    @Test
+    fun theRightClickLightsUpLikeTheLeftOne() {
+        val source = MutableInteractionSource()
+        val seen = mutableListOf<String>()
+        var opened = 0
+        val scene = onWindowThread {
+            ImageComposeScene(width = 100, height = 100, density = Density(1f)) {
+                LaunchedEffect(source) { source.interactions.collect { seen += it::class.simpleName.orEmpty() } }
+                Box(Modifier.fillMaxSize().onRightClick(source) { opened++ })
+            }
+        }
+        try {
+            onWindowThread { scene.render() }
+            onWindowThread {
+                val at = Offset(50f, 50f)
+                scene.sendPointerEvent(PointerEventType.Move, at, type = PointerType.Mouse)
+                scene.sendPointerEvent(PointerEventType.Press, at, type = PointerType.Mouse, buttons = PointerButtons(isSecondaryPressed = true), button = PointerButton.Secondary)
+                scene.sendPointerEvent(PointerEventType.Release, at, type = PointerType.Mouse, buttons = PointerButtons(), button = PointerButton.Secondary)
+                scene.render()
+            }
+            Thread.sleep(100)
+            onWindowThread { scene.render() }
+            assertEquals(1, opened)
+            assertEquals(listOf("Press", "Release"), seen)
+        } finally {
+            onWindowThread { scene.close() }
+        }
+    }
 }

@@ -182,4 +182,100 @@ class DesktopInkLineTest {
             onWindowThread { scene.close() }
         }
     }
+
+    /**
+     * **Col mouse si disegna e basta** (11/12/2026, trovato dall'utente nel collaudo: "disegnando viene fuori il
+     * rettangolino [...] che seleziona blocchi", anche con la gomma): un tratto del mouse da "Due" a "Cinque" non
+     * sceglie le righe in mezzo, e la riga di "Tre", lontano dal tratto, resta del colore di prima.
+     */
+    @Test
+    fun theMouseDrawsWithoutChoosingBlocks() {
+        runBlocking {
+            val repo = PageRepository(db)
+            repo.createPage(PageEntity(id = "p", title = "Schizzi"))
+            listOf("Uno", "Due", "Tre", "Quattro", "Cinque", "Sei").forEachIndexed { i, word ->
+                repo.saveBlock(BlockEntity(id = "p$i", pageId = "p", textJson = """[{"text":"$word"}]""", orderIndex = i))
+            }
+        }
+        val factory = ViewModelFactory(context)
+        val viewModel = factory.create(PageEditorViewModel::class, CreationExtras.Empty)
+        val owner = ScreenOwner()
+        val scene = runBlocking(Dispatchers.Main) {
+            ImageComposeScene(width = 900, height = 800, density = Density(1f)) {
+                CompositionLocalProvider(LocalPlatformContext provides context, LocalLifecycleOwner provides owner, LocalViewModelStoreOwner provides owner) {
+                    NotionLocalTheme {
+                        Box(Modifier.fillMaxSize()) {
+                            PageEditorScreen(
+                                pageId = "p", factory = factory, onBack = {}, onOpenSearch = {}, onOpenUpdates = {},
+                                onNavigateToPage = {}, onNavigateToDatabase = {}, viewModel = viewModel
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        var time = 0L
+        fun <T> onWindowThread(block: () -> T): T = runBlocking(Dispatchers.Main) { block() }
+        fun frames(count: Int) = repeat(count) {
+            onWindowThread { scene.render(time) }
+            time += 100_000_000L
+            Thread.sleep(30)
+        }
+        fun picture(): Bitmap = onWindowThread { Bitmap.makeFromImage(scene.render(time)) }
+        fun nodes() = scene.semanticsOwners.flatMap { it.getAllSemanticsNodes(mergingEnabled = false) }
+        fun mouse(type: PointerEventType, at: Offset, pressed: Boolean) = onWindowThread {
+            scene.sendPointerEvent(
+                type, at, type = PointerType.Mouse, timeMillis = time / 1_000_000L,
+                buttons = if (pressed) PointerButtons(isPrimaryPressed = true) else PointerButtons(),
+                button = if (type == PointerEventType.Move) null else PointerButton.Primary
+            )
+        }
+        fun click(at: Offset) {
+            mouse(PointerEventType.Move, at, false)
+            mouse(PointerEventType.Press, at, true)
+            mouse(PointerEventType.Release, at, false)
+            frames(8)
+        }
+        // Le righe stanno in un campo solo: la riga di [word], larga quanto il campo.
+        fun rowOf(word: String) = onWindowThread {
+            val node = nodes().first { it.config.getOrNull(SemanticsProperties.EditableText)?.text?.contains(word) == true }
+            val layouts = mutableListOf<TextLayoutResult>()
+            node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+            val layout = layouts.single()
+            val line = layout.getLineForOffset(layout.layoutInput.text.text.indexOf(word))
+            val field = node.boundsInRoot
+            androidx.compose.ui.geometry.Rect(field.left, field.top + layout.getLineTop(line), field.right, field.top + layout.getLineBottom(line))
+        }
+        try {
+            frames(40)
+            click(onWindowThread { nodes().first { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("Page options") == true }.boundsInRoot.center })
+            click(onWindowThread { nodes().last { it.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { t -> t.text } == "Draw" }.boundsInRoot.center })
+            frames(10)
+            val from = rowOf("Due")
+            val to = rowOf("Cinque")
+            val tre = rowOf("Tre")
+            val probe = Offset(tre.left + 400f, tre.center.y)
+            val before = picture().getColor(probe.x.toInt(), probe.y.toInt())
+            val x = from.left + 40f
+            mouse(PointerEventType.Move, Offset(x, from.center.y), false)
+            mouse(PointerEventType.Press, Offset(x, from.center.y), true)
+            for (step in 1..12) {
+                time += 16_000_000L
+                mouse(PointerEventType.Move, Offset(x, from.center.y + (to.center.y - from.center.y) * step / 12f), true)
+            }
+            mouse(PointerEventType.Release, Offset(x, to.center.y), false)
+            frames(10)
+            val after = picture().getColor(probe.x.toInt(), probe.y.toInt())
+            assertEquals("la riga di Tre si è colorata: blocchi scelti col tratto", Integer.toHexString(before), Integer.toHexString(after))
+            var strokes = emptyList<InkStrokeEntity>()
+            val end = System.currentTimeMillis() + 5_000
+            while (System.currentTimeMillis() < end && strokes.isEmpty()) {
+                strokes = runBlocking { db.inkDao().getForPageOnce("p") }
+                Thread.sleep(50)
+            }
+            assertEquals("il tratto del mouse", 1, strokes.size)
+        } finally {
+            onWindowThread { scene.close() }
+        }
+    }
 }

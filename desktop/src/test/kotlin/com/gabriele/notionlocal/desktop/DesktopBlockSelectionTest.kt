@@ -219,6 +219,35 @@ class DesktopBlockSelectionTest {
     }
 
     /**
+     * **Maiusc + clic, come in Esplora file** (chiesto dall'utente l'11/12/2026: un file cliccato, poi un altro più
+     * giù, e sono scelti tutti quelli in mezzo): clic sulla prima riga, Maiusc + clic sulla seconda, e Canc elimina
+     * tutte e tre (il titolo in mezzo compreso).
+     */
+    @Test
+    fun shiftClickChoosesEveryBlockInBetween() = withPage { scene, frames, picture ->
+        val rows = textRows(picture())
+        assertEquals("righe trovate: $rows", 7, rows.size)
+        fun click(y: Float, shift: Boolean) {
+            val at = Offset(100f, y)
+            val keys = PointerKeyboardModifiers(isShiftPressed = shift)
+            onWindowThread {
+                scene.sendPointerEvent(PointerEventType.Move, at, type = PointerType.Mouse, keyboardModifiers = keys)
+                scene.sendPointerEvent(PointerEventType.Press, at, type = PointerType.Mouse, buttons = PointerButtons(isPrimaryPressed = true),
+                    keyboardModifiers = keys, button = PointerButton.Primary)
+                scene.sendPointerEvent(PointerEventType.Release, at, type = PointerType.Mouse, buttons = PointerButtons(),
+                    keyboardModifiers = keys, button = PointerButton.Primary)
+            }
+            frames(4)
+        }
+        click(rows[3].center(), shift = false)
+        click(rows[5].center(), shift = true)
+        File("build/desktop-screenshots", "blocks_shift.png").writeBytes(org.jetbrains.skia.Image.makeFromBitmap(picture()).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+        onWindowThread { key(scene, Key.Delete) }
+        frames(5)
+        waitForBlocks(listOf("divisore", "tre"))
+    }
+
+    /**
      * **Il menu dei blocchi scelti** (chiesto dall'utente il 23/11/2026: "servono Copy, Outdent e
      * Indent, Turn into, Text formatting e Text and background color"): Ctrl + clic sulla prima e
      * sulla seconda riga, clic destro su una delle due, "Indent": rientrano solo loro.
