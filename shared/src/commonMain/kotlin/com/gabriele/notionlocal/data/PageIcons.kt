@@ -19,6 +19,12 @@ val PageEntity.chosenEmoji: String? get() = chosenEmoji(icon)
 val PageEntity.hasChosenIcon: Boolean get() = iconImage != null || iconSymbol != null || chosenEmoji != null
 
 /**
+ * Se la pagina mostra un'icona in cima, anche il foglietto di riserva, che "Remove" toglie (dal 11/12/2026,
+ * chiesto dall'utente: «concedimi di poter rimuovere l'icona»); le pagine delle righe e i database no.
+ */
+val PageEntity.showsIcon: Boolean get() = hasChosenIcon || (!isDatabase && !isRowPage && icon.isNotBlank())
+
+/**
  * **Un'icona di Material** con il suo colore (dal 08/10/2026, la scheda
  * "Icons"): `name` è quello della libreria ("Home"), `color` "#RRGGBB" o
  * null per il colore del testo (bianco sul tema scuro). Nel database sta in
@@ -49,8 +55,15 @@ sealed interface IconChoice {
     data object None : IconChoice
 }
 
-/** I tre campi della pagina per una scelta: l'emoji (o quella di riserva), l'immagine e l'icona di Material. */
-val IconChoice.iconField: String get() = (this as? IconChoice.Emoji)?.emoji ?: DEFAULT_PAGE_ICON
+/**
+ * I tre campi della pagina per una scelta: l'emoji (o quella di riserva), l'immagine e l'icona di Material.
+ * "Remove" lascia l'emoji vuota: niente icona, nemmeno il foglietto (come le pagine dei quaderni).
+ */
+val IconChoice.iconField: String get() = when (this) {
+    is IconChoice.Emoji -> emoji
+    IconChoice.None -> ""
+    else -> DEFAULT_PAGE_ICON
+}
 val IconChoice.imageField: String? get() = (this as? IconChoice.Image)?.fileName
 val IconChoice.symbolField: String? get() = (this as? IconChoice.Symbol)?.symbol?.encoded
 

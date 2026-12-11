@@ -18,7 +18,7 @@ import com.gabriele.notionlocal.data.settings.OpenMode
 import com.gabriele.notionlocal.platform.isPc
 import com.gabriele.notionlocal.ui.theme.pcOr
 import com.gabriele.notionlocal.data.replacedImage
-import com.gabriele.notionlocal.data.hasChosenIcon
+import com.gabriele.notionlocal.data.showsIcon
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -811,7 +811,7 @@ fun BlockActionsHost(
             // L'icona che la vista mostra è quella del database di origine.
             IconPickerSheet(
                 store = imageStore,
-                hasIcon = dataPage.hasChosenIcon,
+                hasIcon = dataPage.showsIcon,
                 onPick = { choice ->
                     viewModel.setIconFor(dataPage.id, choice)
                     replacedImage(dataPage.iconImage, choice)
