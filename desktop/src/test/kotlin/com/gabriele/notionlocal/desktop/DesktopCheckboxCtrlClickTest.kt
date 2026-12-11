@@ -22,14 +22,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * **Maiusc + clic sulle caselle delle righe, come in Esplora file** (11/12/2026, chiesto dall'utente): spuntata
- * una riga, Maiusc + clic su un'altra sceglie anche tutte quelle in mezzo, nell'ordine della vista.
+ * **Ctrl + clic sulle caselle delle righe** (11/12/2026, chiesto dall'utente): spuntata una riga, Ctrl + clic su
+ * un'altra sceglie anche tutte quelle in mezzo, nell'ordine della vista. Maiusc + clic no: è un clic come gli altri.
  */
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
-class DesktopShiftClickTest {
+class DesktopCheckboxCtrlClickTest {
 
     @Test
-    fun shiftExtendsFromTheLastCheckedRow() {
+    fun ctrlExtendsFromTheLastCheckedRow() {
         val selection = RowSelection().apply { all = listOf("a", "b", "c", "d", "e") }
         selection.toggle("b")
         selection.extendTo("d")
@@ -45,19 +45,18 @@ class DesktopShiftClickTest {
     }
 
     @Test
-    fun theCheckboxKnowsWhenShiftIsHeld() {
+    fun onlyCtrlMakesTheCheckboxTickARange() {
         val clicks = mutableListOf<String>()
         fun <T> onWindowThread(block: () -> T): T = runBlocking(Dispatchers.Main) { block() }
         val scene = onWindowThread {
             ImageComposeScene(width = 100, height = 100, density = Density(1f)) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    SelectionCheckbox(checked = false, onClick = { clicks += "clic" }, description = "riga", onRangeClick = { clicks += "maiusc" })
+                    SelectionCheckbox(checked = false, onClick = { clicks += "clic" }, description = "riga", onRangeClick = { clicks += "ctrl" })
                 }
             }
         }
-        fun click(shift: Boolean) = onWindowThread {
+        fun click(keys: PointerKeyboardModifiers) = onWindowThread {
             val at = Offset(50f, 50f)
-            val keys = PointerKeyboardModifiers(isShiftPressed = shift)
             scene.sendPointerEvent(PointerEventType.Move, at, type = PointerType.Mouse, keyboardModifiers = keys)
             scene.sendPointerEvent(PointerEventType.Press, at, type = PointerType.Mouse, buttons = PointerButtons(isPrimaryPressed = true), keyboardModifiers = keys, button = PointerButton.Primary)
             scene.sendPointerEvent(PointerEventType.Release, at, type = PointerType.Mouse, buttons = PointerButtons(), keyboardModifiers = keys, button = PointerButton.Primary)
@@ -65,10 +64,10 @@ class DesktopShiftClickTest {
         }
         try {
             onWindowThread { scene.render() }
-            click(shift = false)
-            click(shift = true)
-            click(shift = false)
-            assertEquals(listOf("clic", "maiusc", "clic"), clicks)
+            click(PointerKeyboardModifiers())
+            click(PointerKeyboardModifiers(isCtrlPressed = true))
+            click(PointerKeyboardModifiers(isShiftPressed = true))
+            assertEquals(listOf("clic", "ctrl", "clic"), clicks)
         } finally {
             onWindowThread { scene.close() }
         }
