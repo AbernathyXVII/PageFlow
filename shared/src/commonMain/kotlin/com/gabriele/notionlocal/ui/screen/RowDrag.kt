@@ -190,7 +190,7 @@ fun RowDragBox(
             SelectionCheckbox(
                 checked = checked,
                 onClick = { selection.toggle(row.id) },
-                onShiftClick = { selection.extendTo(row.id) },
+                onRangeClick = { selection.extendTo(row.id) },
                 description = DbStrings.selectRow,
                 modifier = Modifier.align(Alignment.CenterStart).padding(start = SELECT_BOX_START)
             )

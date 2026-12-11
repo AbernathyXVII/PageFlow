@@ -399,7 +399,6 @@ import java.time.temporal.WeekFields
 import java.util.Locale
 import com.gabriele.notionlocal.platform.showMessage
 import com.gabriele.notionlocal.platform.LocalPlatformContext
-import com.gabriele.notionlocal.platform.copyPlainText
 import com.gabriele.notionlocal.data.export.exportToFile
 
 private val COLUMN_WIDTH = DEFAULT_COLUMN_WIDTH_DP.dp
@@ -1688,10 +1687,7 @@ private fun DatabaseViewBody(
     val cellGrid = remember { CellGrid() }
     // La cella scelta con Esc e il pallino per riempire (vedi `CellChoice`); bloccato il database, niente.
     val cellChoice = remember { CellChoice() }
-    val clipboardContext = LocalPlatformContext.current
     SideEffect {
-        cellChoice.rowOrder = { state.rows.map { it.id } }
-        cellChoice.copy = { text -> copyPlainText(clipboardContext, "PageFlow", text) }
         cellChoice.valueOf = { key -> state.cellValues[key.substringBefore(':') to key.substringAfter(':')].orEmpty() }
         cellChoice.apply = { keys, value ->
             for (key in keys) {
