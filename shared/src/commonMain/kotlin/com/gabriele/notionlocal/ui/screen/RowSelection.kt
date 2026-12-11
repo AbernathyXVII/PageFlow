@@ -41,7 +41,6 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isCtrlPressed
-import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -72,7 +71,7 @@ class RowSelection {
     var selected by mutableStateOf<Set<String>>(emptySet())
     var all by mutableStateOf<List<String>>(emptyList())
 
-    /** La riga spuntata o tolta per ultima: Ctrl o Maiusc + clic sceglie da lei (vedi [extendTo]). */
+    /** La riga spuntata o tolta per ultima: Ctrl + clic sceglie da lei (vedi [extendTo]). */
     private var anchor: String? = null
 
     fun toggle(rowId: String) {
@@ -81,7 +80,7 @@ class RowSelection {
     }
 
     /**
-     * **Ctrl o Maiusc + clic sulla casella** (dal 11/12/2026, chiesto dall'utente: «se clicco su un file e poi in
+     * **Ctrl + clic sulla casella** (dal 11/12/2026, chiesto dall'utente: «se clicco su un file e poi in
      * fondo ne clicco un altro tenendo premuto CTRL, seleziona dal primo [...] fino all'ultimo»): alle righe scelte si
      * aggiungono tutte quelle da [anchor] a [rowId], nell'ordine della vista. Senza [anchor], come un clic.
      */
@@ -137,11 +136,11 @@ fun SelectionCheckbox(
     description: String,
     modifier: Modifier = Modifier,
     partial: Boolean = false,
-    /** Il clic con Ctrl o Maiusc tenuto; null: come gli altri. */
+    /** Il clic con Ctrl tenuto (solo Ctrl: Maiusc l'utente non lo vuole, 11/12/2026); null: come gli altri. */
     onRangeClick: (() -> Unit)? = null
 ) {
     val filled = checked || partial
-    // Se c'era Ctrl o Maiusc quando il tasto del mouse è sceso: il clic arriva dopo, senza i tasti.
+    // Se c'era Ctrl quando il tasto del mouse è sceso: il clic arriva dopo, senza i tasti.
     val range = remember { booleanArrayOf(false) }
     // La casella sta nel margine, fuori dal database: in una pagina il clic è suo, non della scelta dei blocchi
     // (11/12/2026, trovato dall'utente: Ctrl + clic qui sceglieva in blu i blocchi della pagina; vedi `ownsDragAt`).
@@ -158,7 +157,7 @@ fun SelectionCheckbox(
                 awaitPointerEventScope {
                     while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
-                        if (event.type == PointerEventType.Press) range[0] = event.keyboardModifiers.run { isShiftPressed || isCtrlPressed }
+                        if (event.type == PointerEventType.Press) range[0] = event.keyboardModifiers.isCtrlPressed
                     }
                 }
             }
