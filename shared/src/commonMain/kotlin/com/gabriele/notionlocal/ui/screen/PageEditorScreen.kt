@@ -4958,7 +4958,9 @@ private fun PageEditorContent(
                 hasSubpages = blocks.any { it.type == BlockType.PAGE_LINK && it.linkedPageId != null },
                 hasDrawings = inkStrokes.isNotEmpty(),
                 export = { options -> viewModel.export(context, factory, options) },
-                onDismiss = { showExport = false }
+                onDismiss = { showExport = false },
+                // Come per i disegni (vedi `inkLineOf`): dal margine sinistro al destro.
+                pageWidthDp = (pageAreaWidth - pageLeftInset - pageRightInset).value.takeIf { it > 0f }
             )
         }
         if (confirmTrash) {

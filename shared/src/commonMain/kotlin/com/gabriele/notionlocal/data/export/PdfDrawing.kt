@@ -148,6 +148,9 @@ interface PdfBackend {
     /** [text] a capo in [width] punti, con le righe alte [spacing] volte il carattere. */
     fun layout(text: List<PdfSpan>, paint: PdfPaint, width: Int, spacing: Float = 1f): PdfTextLayout
 
+    /** Quanto è largo [text] su una riga sola, in punti. */
+    fun textWidth(text: String, paint: PdfPaint): Float
+
     /** Larghezza e altezza dell'immagine, o null se non si legge. */
     fun imageSize(file: File): Pair<Int, Int>?
 

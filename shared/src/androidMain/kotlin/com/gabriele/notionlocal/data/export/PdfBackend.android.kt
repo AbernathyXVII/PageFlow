@@ -77,6 +77,8 @@ object AndroidPdfBackend : PdfBackend {
 
     override fun fontSpacing(paint: PdfPaint): Float = textPaintOf(paint).fontSpacing
 
+    override fun textWidth(text: String, paint: PdfPaint): Float = textPaintOf(paint).measureText(text)
+
     override fun layout(text: List<PdfSpan>, paint: PdfPaint, width: Int, spacing: Float): PdfTextLayout {
         val chars = spannable(text)
         val layout = StaticLayout.Builder.obtain(chars, 0, chars.length, textPaintOf(paint), width)

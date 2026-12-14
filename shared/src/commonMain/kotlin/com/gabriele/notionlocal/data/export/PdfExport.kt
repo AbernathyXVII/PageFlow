@@ -86,15 +86,44 @@ data class PdfLayout(
         )
 
         /** Come sul telefono il cui schermo è largo [screenWidthDp]: tutto lo schermo è la larghezza del foglio. */
-        fun phone(screenWidthDp: Float): PdfLayout {
-            val s = A5_WIDTH / screenWidthDp
+        fun phone(screenWidthDp: Float): PdfLayout = scaled(screenWidthDp, A5_WIDTH, A5_HEIGHT)
+
+        /**
+         * **Come la pagina sul PC, larga [widthDp]** (dal 14/12/2026, chiesto dall'utente: senza disegni i database
+         * affiancati venivano stretti e col testo grande, coi disegni tutto minuscolo): le proporzioni dello schermo,
+         * col disegno e senza, sul foglio (A4 verticale, A4 orizzontale, A3 orizzontale) dove il testo viene più vicino
+         * agli 11 punti di un documento, mai sotto [MIN_BODY_PT] finché c'è un foglio più grande. Stretta come un
+         * telefono, come il telefono ([phone]).
+         */
+        fun screen(widthDp: Float): PdfLayout {
+            if (widthDp < PdfExport.SIDE_BY_SIDE_MIN_DP) return phone(widthDp)
+            fun body(sheet: Pair<Float, Int>) = BODY_DP * sheet.first / widthDp
+            val (width, height) = PC_SHEETS.filter { body(it) >= MIN_BODY_PT }.minByOrNull { abs(body(it) - DOCUMENT_BODY_PT) } ?: PC_SHEETS.last()
+            return scaled(widthDp, width, height)
+        }
+
+        /** Tutta la pagina larga [widthDp] sulla larghezza del foglio, e ogni misura dell'editor in proporzione. */
+        private fun scaled(widthDp: Float, sheetWidth: Float, sheetHeight: Int): PdfLayout {
+            val s = sheetWidth / widthDp
             return PdfLayout(
-                pageWidth = A5_WIDTH.toInt(), pageHeight = A5_HEIGHT,
+                pageWidth = sheetWidth.toInt(), pageHeight = sheetHeight,
                 margin = SIDE_PADDING_DP * s, marginTop = 24f * s, marginBottom = 28f * s,
                 titleTop = HEADER_TITLE_TOP_DP * s,
-                bodySize = 16f * s, titleSize = 30f * s, dpScale = s
+                bodySize = BODY_DP * s, titleSize = 30f * s, dpScale = s
             )
         }
+
+        /** Il testo dell'editor, in dp. */
+        private const val BODY_DP = 16f
+
+        /** Il testo del PDF della pagina del PC non scende sotto questo, in punti, finché c'è un foglio più grande. */
+        private const val MIN_BODY_PT = 8.5f
+
+        /** Il testo di un documento ([DOCUMENT]), in punti: il foglio della pagina del PC ci si avvicina di più. */
+        private const val DOCUMENT_BODY_PT = 11f
+
+        /** A4 verticale, A4 orizzontale, A3 orizzontale: larghezza e altezza in punti. */
+        private val PC_SHEETS = listOf(595f to 842, 842f to 595, 1191f to 842)
 
         private const val A5_WIDTH = 420f
         private const val A5_HEIGHT = 595
@@ -605,14 +634,33 @@ class PdfExport(
             longest.coerceIn(4, 28).toFloat()
         }
         val total = weights.sum()
-        val widths = weights.map { width * it / total }
+        // **Mai una parola spezzata a metà** (dal 14/12/2026, chiesto dall'utente: «Na-me», «Num-ber», «Checkb-ox»):
+        // ogni colonna è larga almeno quanto la sua parola più lunga; se non ci stanno tutte, il testo della tabella si
+        // rimpicciolisce fino a [MIN_TABLE_SHRINK]. Lo spazio che avanza va alle colonne secondo quanto c'è scritto.
+        val words = (0 until cols).map { col ->
+            rows.withIndex().maxOf { (index, row) ->
+                val paint = if (header && index == 0) headerCellPaint else cellPaint
+                row.getOrNull(col).orEmpty().split(' ', '\n', '\t').maxOfOrNull { backend.textWidth(it, paint) } ?: 0f
+            }
+        }
+        val padding = cellPadding * 2 + 1f
+        val shrink = ((width - padding * cols) / words.sum()).takeIf { it.isFinite() }?.coerceIn(MIN_TABLE_SHRINK, 1f) ?: 1f
+        val minWidths = words.map { it * shrink + padding }
+        val spare = width - minWidths.sum()
+        val widths = if (spare >= 0f) {
+            minWidths.mapIndexed { col, least -> least + spare * weights[col] / total }
+        } else {
+            minWidths.map { width * it / minWidths.sum() }
+        }
+        val plain = if (shrink < 1f) textPaint(cellPaint.textSize * shrink) else cellPaint
+        val bolder = if (shrink < 1f) textPaint(headerCellPaint.textSize * shrink, bold = true) else headerCellPaint
         rows.forEachIndexed { index, row ->
             val bold = header && index == 0
             val layouts = (0 until cols).map { col ->
                 val text = row.getOrNull(col).orEmpty()
-                backend.layout(plainText(text), if (bold) headerCellPaint else cellPaint, max(1, (widths[col] - cellPadding * 2).toInt()))
+                backend.layout(plainText(text), if (bold) bolder else plain, max(1, (widths[col] - cellPadding * 2).toInt()))
             }
-            val height = min(contentHeight, (layouts.maxOf { it.height } + cellPadding * 2).coerceAtLeast(backend.fontSpacing(cellPaint) + cellPadding * 2))
+            val height = min(contentHeight, (layouts.maxOf { it.height } + cellPadding * 2).coerceAtLeast(backend.fontSpacing(plain) + cellPadding * 2))
             sheets.ensure(height)
             val top = sheets.y
             sheets.draw { canvas ->
@@ -889,6 +937,9 @@ class PdfExport(
 
         /** Oltre questo i blocchi uno dentro l'altro sono un giro (un database rovinato): ci si ferma. */
         const val MAX_NESTING = 64
+
+        /** Quanto si può rimpicciolire il testo di una tabella perché le parole non si spezzino. */
+        const val MIN_TABLE_SHRINK = 0.7f
 
         /** Oltre queste colonne un database diventa una scheda per riga. */
         const val MAX_TABLE_COLUMNS = 5
