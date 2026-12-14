@@ -1,16 +1,22 @@
 package com.gabriele.notionlocal.ui.screen
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -19,6 +25,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -45,18 +52,6 @@ val LocalDiagonalHeaderHeight = compositionLocalOf<Dp?> { null }
 
 /** La colonna il cui titolo inclinato è stato toccato: la sua cella apre il menu (vedi [diagonalHeaderTaps]). */
 val LocalHeaderMenuRequest = compositionLocalOf<MutableState<String?>?> { null }
-
-/** Nella cella della colonna [key]: apre il suo menu ([open]) quando il suo titolo inclinato è stato toccato. */
-@Composable
-fun DiagonalMenuRequest(key: String, open: () -> Unit) {
-    val request = LocalHeaderMenuRequest.current ?: return
-    LaunchedEffect(request.value) {
-        if (request.value == key) {
-            request.value = null
-            open()
-        }
-    }
-}
 
 /**
  * **Un tocco sulla riga dei titoli inclinati va alla colonna della sua striscia** (dal 01/12/2026): un nome
@@ -114,13 +109,38 @@ fun diagonalHeaderHeight(labels: List<Pair<String, Boolean>>, min: Dp): Dp {
 }
 
 /**
- * Il titolo di una colonna larga [width], inclinato: parte dal fondo della riga, a metà della striscia fra la
- * linea a sinistra e quella a destra, e sale verso destra oltre la colonna. [modifier] è il riquadro che si tocca.
+ * Il titolo della colonna [key], larga [width], inclinato: parte dal fondo della riga, a metà della striscia fra la
+ * linea a sinistra e quella a destra, e sale verso destra oltre la colonna. Toccato (vedi [diagonalHeaderTaps]) apre
+ * il suo menu ([open]), e la sua striscia si illumina come le celle dei titoli dritti (dal 14/12/2026, chiesto
+ * dall'utente: «lo stesso colore di focus come quando si trovano orizzontali»).
  */
 @Composable
-fun DiagonalHeaderCell(width: Dp, height: Dp, modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+fun DiagonalHeaderCell(key: String, width: Dp, height: Dp, open: () -> Unit, content: @Composable RowScope.() -> Unit) {
     val maxLength = ((height - BOTTOM_PAD * 2) / SIN45 - LABEL_HEIGHT).coerceAtLeast(24.dp)
-    Box(modifier.width(width).height(height)) {
+    val shows = remember { MutableInteractionSource() }
+    val density = LocalDensity.current
+    LocalHeaderMenuRequest.current?.let { request ->
+        LaunchedEffect(request.value) {
+            if (request.value == key) {
+                request.value = null
+                // Premuto e lasciato a metà della striscia, come fa il clic destro sui titoli dritti.
+                val press = PressInteraction.Press(with(density) { Offset((width + height).toPx() / 2, height.toPx() / 2) })
+                shows.emit(press)
+                shows.emit(PressInteraction.Release(press))
+                open()
+            }
+        }
+    }
+    Box(Modifier.width(width).height(height)) {
+        Box(
+            Modifier
+                .align(Alignment.BottomStart)
+                .wrapContentWidth(align = Alignment.Start, unbounded = true)
+                .width(width + height)
+                .fillMaxHeight()
+                .clip(SlantedStripe)
+                .indication(shows, LocalIndication.current)
+        )
         Row(
             modifier = Modifier
                 .align(Alignment.BottomStart)
@@ -137,6 +157,15 @@ fun DiagonalHeaderCell(width: Dp, height: Dp, modifier: Modifier = Modifier, con
             content = content
         )
     }
+}
+
+/** La striscia di una colonna fra le sue due linee inclinate: in fondo larga quanto lei, sale a 45° verso destra. */
+private val SlantedStripe = GenericShape { size, _ ->
+    moveTo(0f, size.height)
+    lineTo(size.width - size.height, size.height)
+    lineTo(size.width, 0f)
+    lineTo(size.height, 0f)
+    close()
 }
 
 /** La linea fra due titoli inclinati: dal fondo della riga sale verso destra, a 45°. */

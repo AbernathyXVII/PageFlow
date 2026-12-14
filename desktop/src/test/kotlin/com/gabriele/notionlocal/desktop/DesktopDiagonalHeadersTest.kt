@@ -181,7 +181,9 @@ class DesktopDiagonalHeadersTest {
             scene.sendPointerEvent(PointerEventType.Press, tapAt, type = PointerType.Mouse, buttons = PointerButtons(isPrimaryPressed = true), button = PointerButton.Primary)
             scene.sendPointerEvent(PointerEventType.Release, tapAt, type = PointerType.Mouse, buttons = PointerButtons(), button = PointerButton.Primary)
         }
-        frames(20)
+        frames(2)
+        shot("diagonal_headers_light")
+        frames(18)
         shot("diagonal_headers_tap")
         val labels = nodes().map { it.first }
         assertTrue("il menu della colonna (tocco a $tapAt, nome $math): $labels", labels.any { it == "Change type" })
