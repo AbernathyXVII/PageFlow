@@ -145,6 +145,49 @@ class DesktopPdfScreenTest {
         }
     }
 
+    /**
+     * **Un database con tante colonne** (14/12/2026, scelto dall'utente): non più una scheda per riga, ma la tabella
+     * a strisce, ognuna con Name davanti e il testo grande come quello delle altre tabelle. Sulla pagina larga ci
+     * sta tutta e resta una tabella sola.
+     */
+    @Test
+    fun aWideDatabaseGoesInBands() = runBlocking<Unit> {
+        assumeTrue("servono i caratteri di Windows", defaultPdfBackend() != null)
+        AppSettings.init(context)
+        val factory = ViewModelFactory(context)
+        val repo = factory.pageRepository
+        val rows = DatabaseRepository(AppDatabase.getInstance(context))
+        repo.createPage(PageEntity(id = "prova", title = "Largo"))
+        repo.createPage(PageEntity(id = "db", title = "Progetti", isDatabase = true, parentId = "prova", databaseLayout = DatabaseLayout.TABLE))
+        repo.saveBlock(block(BlockType.DATABASE_LINK, "b", linked = "db"))
+        val names = listOf("Priority", "Status", "Category", "Deadline", "Assignee", "Progress", "Location", "Comments", "Estimate", "Reference", "Department")
+        names.forEachIndexed { i, name ->
+            rows.addColumn(DatabaseColumnEntity(id = "c$i", pageId = "db", name = name, type = ColumnType.TEXT, orderIndex = i))
+        }
+        for (r in 0..2) {
+            rows.addRow(DatabaseRowEntity(id = "r$r", pageId = "db", title = "Riga$r", orderIndex = r))
+            names.indices.forEach { i -> rows.setCellValue("r$r", "c$i", "Lunghissimo$i") }
+        }
+
+        fun textOf(file: File) = Loader.loadPDF(file).use { PDFTextStripper().apply { sortByPosition = true }.getText(it) }
+        fun count(text: String, word: String) = Regex("\\b$word\\b").findAll(text).count()
+
+        // A4: tre strisce o giù di lì, ognuna con Name e le righe; nessuna intestazione spezzata, testo a 10 punti.
+        val document = exportToFile(context, factory, "prova", ExportOptions(ExportFormat.PDF), "Untitled")!!
+        shoot(document.file, "bands")
+        val text = textOf(document.file)
+        val bands = count(text, "Name")
+        assertTrue("più strisce: $text", bands >= 2)
+        assertEquals("Riga0 in ogni striscia", bands, count(text, "Riga0"))
+        for (name in names) assertEquals("«$name» una volta e intero", 1, count(text, name))
+        assertEquals(10f, wordsOf(document.file).entries.first { "Priority" in it.key }.value, 0.1f)
+
+        // La pagina larga a tutto schermo: una tabella sola.
+        val wide = exportToFile(context, factory, "prova", ExportOptions(ExportFormat.PDF, pageWidthDp = 1700f), "Untitled")!!
+        shoot(wide.file, "bands_wide")
+        assertEquals(1, count(textOf(wide.file), "Name"))
+    }
+
     /** Il foglio: quello dove il testo viene più vicino agli 11 punti, mai sotto 8,5 finché ce n'è uno più grande. */
     @Test
     fun theSheetFollowsTheWidth() {
