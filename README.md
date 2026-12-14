@@ -1126,6 +1126,20 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.157.1 — 14/12/2026 · 19:57 — The diagonal name of a property lights up when clicked
+*(Claude Code on the PC; not yet tested by the user; 1536 tests passed)*
+
+- **[Change]** **[📱 Mobile · 💻 PC]** **The diagonal name of a property
+  lights up like the straight ones.** With "Diagonal headers" a click on the
+  name of a property opened its menu, but its cell did not light up as it
+  does when the names are straight; now the slanted stripe of the column,
+  between its two diagonal lines, lights up with the same color, Name too
+- **[Project]** `DiagonalHeaderCell` takes the key of its column and the
+  action that opens its menu (`DiagonalMenuRequest` is gone): when its title
+  is tapped it sends a press to its own `MutableInteractionSource`, drawn by
+  `LocalIndication` on a box clipped to the slanted stripe. Test
+  `DesktopDiagonalLightTest`
+
 ### 🆕 v0.157 — 11/12/2026 · 18:57 — Ctrl+click on the checkboxes ticks the rows in between
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1535 tests passed)*
 

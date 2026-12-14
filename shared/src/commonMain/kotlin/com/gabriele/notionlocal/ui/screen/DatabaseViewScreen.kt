@@ -8116,8 +8116,7 @@ private fun NameHeaderCell(
     val tap = Modifier.onRightClick(press) { menuOpen = true }
         .combinedClickable(interactionSource = press, indication = LocalIndication.current, onClick = { menuOpen = true }, onLongClick = {})
     if (diagonalHeight != null) {
-        DiagonalMenuRequest(NAME_COLUMN_KEY) { menuOpen = true }
-        DiagonalHeaderCell(LocalTableWidths.current.name, diagonalHeight, content = content)
+        DiagonalHeaderCell(NAME_COLUMN_KEY, LocalTableWidths.current.name, diagonalHeight, open = { menuOpen = true }, content = content)
     } else {
     Box(modifier = if (wrap) Modifier.fillMaxHeight() else Modifier) {
     Row(
@@ -8394,8 +8393,7 @@ private fun PropertyHeaderCell(
     val tap = Modifier.onRightClick(press) { menuOpen = true }
         .combinedClickable(interactionSource = press, indication = LocalIndication.current, onClick = { menuOpen = true }, onLongClick = {})
     if (diagonalHeight != null) {
-        DiagonalMenuRequest(column.id) { menuOpen = true }
-        DiagonalHeaderCell(LocalTableWidths.current.of(column), diagonalHeight, content = content)
+        DiagonalHeaderCell(column.id, LocalTableWidths.current.of(column), diagonalHeight, open = { menuOpen = true }, content = content)
     } else {
     Box(modifier = if (wrap) Modifier.fillMaxHeight() else Modifier) {
         Row(
