@@ -1126,6 +1126,29 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.157.2 — 14/12/2026 · 21:10 — The PDF of a page looks like the page on the PC
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1538 tests passed)*
+
+- **[Change]** **[💻 PC]** **The PDF of a page keeps the proportions of the
+  page on the screen.** Without drawings, the PDF of the PC was always an
+  A4 with the text at 11 points, so databases side by side became narrow
+  columns with big text; with drawings, it was an A5 as wide as the page,
+  so on a wide page the text came out at 4 points. Now both take the
+  proportions of the page as it is on the screen, on the sheet where the
+  text comes closest to 11 points, never under 8.5 while a bigger sheet
+  exists: A4 portrait, A4 landscape or A3 landscape. On the phone the PDF
+  without drawings is still an A4 document; with drawings, a page drawn on
+  the PC goes on the bigger sheet too
+- **[Change]** **[📱 Mobile · 💻 PC]** **No more words split in the tables
+  of the PDF.** Every column is at least as wide as its longest word (before,
+  "Na-me", "Num-ber", "Checkb-ox"); if they do not all fit, the text of that
+  table gets smaller, down to 70%
+- **[Project]** `PdfLayout.screen(widthDp)`; `ExportOptions.pageWidthDp`,
+  filled by the page editor with the width of the page between its margins
+  (like `pageWidth` of the strokes); `PdfBackend.textWidth`; `grid()` gives
+  each column its longest word first. Test `DesktopPdfScreenTest` (a page
+  with four databases in two groups of columns, with and without a drawing)
+
 ### ✏️ v0.157.1 — 14/12/2026 · 19:57 — The diagonal name of a property lights up when clicked
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1536 tests passed)*
 

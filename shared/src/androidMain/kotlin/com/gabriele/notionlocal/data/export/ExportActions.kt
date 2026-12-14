@@ -22,10 +22,11 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 
-actual fun pdfWriter(context: PlatformContext, fileOf: (String) -> File?, untitled: String, drawings: Boolean): PdfWriter? {
-    // Coi disegni, larga quanto la pagina su cui si è disegnato (dal 08/12/2026); se non si sa, quanto lo schermo.
+actual fun pdfWriter(context: PlatformContext, fileOf: (String) -> File?, untitled: String, drawings: Boolean, pageWidthDp: Float?): PdfWriter? {
+    // Coi disegni, larga quanto la pagina su cui si è disegnato (dal 08/12/2026; disegnata sul PC, su un foglio più
+    // grande: `PdfLayout.screen`); se non si sa, quanto lo schermo. Senza, un documento A4: [pageWidthDp] conta solo sul PC.
     return PdfWriter { pages, out ->
-        val layout = if (!drawings) PdfLayout.DOCUMENT else drawingWidthOf(pages)?.let { PdfLayout.phone(it) } ?: PdfLayout.phone(context)
+        val layout = if (!drawings) PdfLayout.DOCUMENT else drawingWidthOf(pages)?.let { PdfLayout.screen(it) } ?: PdfLayout.phone(context)
         PdfExport(fileOf, untitled, layout).write(pages, out)
     }
 }

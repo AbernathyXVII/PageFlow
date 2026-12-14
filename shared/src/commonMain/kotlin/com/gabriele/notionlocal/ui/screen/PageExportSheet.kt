@@ -67,7 +67,9 @@ fun PageExportSheet(
     export: suspend (ExportOptions) -> ExportedFile?,
     onDismiss: () -> Unit,
     /** Manda il file a un'altra app; di suo con la scelta di sistema (`shareExport`). */
-    share: ((ExportedFile) -> Unit)? = null
+    share: ((ExportedFile) -> Unit)? = null,
+    /** Quanto è larga la pagina sullo schermo, in dp: sul PC il PDF ne prende le proporzioni (vedi `PdfLayout.screen`). */
+    pageWidthDp: Float? = null
 ) {
     val context = LocalPlatformContext.current
     val scope = rememberCoroutineScope()
@@ -91,7 +93,8 @@ fun PageExportSheet(
             format = format,
             subpages = withSubpages && hasSubpages,
             drawings = withDrawings && hasDrawings && format == ExportFormat.PDF,
-            singleFile = single
+            singleFile = single,
+            pageWidthDp = pageWidthDp
         )
         scope.launch(Dispatchers.Main.immediate) {
             val file = runCatching { export(options) }.getOrNull()

@@ -125,6 +125,8 @@ class DesktopPdfBackend(private val dir: File) : PdfBackend {
         return (face.ascent + face.descent + face.lineGap) * paint.textSize
     }
 
+    override fun textWidth(text: String, paint: PdfPaint): Float = runs(listOf(PdfSpan(text)), paint).sumOf { it.width.toDouble() }.toFloat()
+
     override fun layout(text: List<PdfSpan>, paint: PdfPaint, width: Int, spacing: Float): PdfTextLayout {
         val base = main(paint.bold, false, paint.mono)
         val lines = ArrayList<Line>()

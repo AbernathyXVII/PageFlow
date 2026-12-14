@@ -60,7 +60,7 @@ class PageExporter(
             val name = exportFileName(root.page.title, untitled)
             when (options.format) {
                 ExportFormat.PDF -> {
-                    val pdf = pdfWriter(appContext, ::fileOf, untitled, options.drawings) ?: return@withContext null
+                    val pdf = pdfWriter(appContext, ::fileOf, untitled, options.drawings, options.pageWidthDp) ?: return@withContext null
                     val pages = flatten(root)
                     if (options.singleFile || pages.none { page -> page.databases.values.any { db -> db.rows.any { it.page != null } } }) {
                         val file = File(directory, "$name.pdf")
@@ -265,4 +265,4 @@ fun interface PdfWriter {
 }
 
 /** Il PDF di questo sistema, coi disegni a mano se [drawings]; null dove non c'è ancora (il PC). */
-expect fun pdfWriter(context: PlatformContext, fileOf: (String) -> File?, untitled: String, drawings: Boolean): PdfWriter?
+expect fun pdfWriter(context: PlatformContext, fileOf: (String) -> File?, untitled: String, drawings: Boolean, pageWidthDp: Float? = null): PdfWriter?
