@@ -1127,7 +1127,7 @@ say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
 ### ✏️ v0.157.1 — 14/12/2026 · 19:57 — The diagonal name of a property lights up when clicked
-*(Claude Code on the PC; not yet tested by the user; 1536 tests passed)*
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1536 tests passed)*
 
 - **[Change]** **[📱 Mobile · 💻 PC]** **The diagonal name of a property
   lights up like the straight ones.** With "Diagonal headers" a click on the
