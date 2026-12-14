@@ -38,8 +38,8 @@ import kotlin.math.sin
 // sa quanti sono, per "2 / 5"), poi si disegna. Le immagini si leggono dal
 // file solo al momento di disegnarle, una alla volta.
 //
-// **Dal 03/11/2026** ci sono anche i database (la tabella della loro vista, o
-// una scheda per riga se le colonne sono tante), i bottoni con le loro azioni
+// **Dal 03/11/2026** ci sono anche i database (la tabella della loro vista, a
+// strisce se le colonne sono tante), i bottoni con le loro azioni
 // e, a richiesta, i disegni a mano: allora il PDF ha le proporzioni del
 // telefono (`PdfLayout.phone`), perché i tratti sono salvati in dp rispetto a
 // quello su cui sono fatti, e cadano al loro posto.
@@ -205,7 +205,6 @@ class PdfExport(
     private val titlePaint = textPaint(layout.titleSize, bold = true)
     private val mutedPaint = textPaint(layout.bodySize).copy(color = MUTED_COLOR)
     private val smallPaint = textPaint(layout.bodySize * 0.9f)
-    private val smallMutedPaint = textPaint(layout.bodySize * 0.9f).copy(color = MUTED_COLOR)
     private val monoPaint = textPaint(9.5f * k, mono = true)
     private val cellPaint = textPaint(10f * k)
     private val headerCellPaint = textPaint(10f * k, bold = true)
@@ -586,48 +585,29 @@ class PdfExport(
     }
 
     /**
-     * **Un database**: il suo nome, poi la tabella della vista; con più di
-     * [MAX_TABLE_COLUMNS] colonne non ci starebbe, e ogni riga diventa una
-     * scheda col nome e sotto le proprietà. Una riga la cui pagina ha un PDF
-     * suo ha il 📄 davanti al nome.
+     * **Un database**: il suo nome, poi la tabella della vista, a strisce se è
+     * troppo larga (vedi [grid]). Una riga la cui pagina ha un PDF suo ha il 📄
+     * davanti al nome.
      */
     private fun database(sheets: Sheets, database: ExportDatabase, left: Float, width: Float, withTitle: Boolean) {
-        val right = this.right
         if (withTitle) {
             paragraph(sheets, "▦ " + database.title.ifBlank { untitled }, boldPaint, left, width)
             sheets.y += 4f * k
         }
         fun name(row: ExportDatabaseRow) = (if (row.page != null) "📄 " else "") + row.title.ifBlank { untitled }
-        if (database.headers.size <= MAX_TABLE_COLUMNS) {
-            val rows = database.rows.map { row -> row.cells.mapIndexed { i, value -> if (i == database.nameIndex) name(row) else value } }
-            grid(sheets, listOf(database.headers) + rows, header = true, left = left, width = width)
-        } else {
-            for (row in database.rows) {
-                sheets.ensure(backend.fontSpacing(boldPaint) * 2)
-                paragraph(sheets, name(row), boldPaint, left, width)
-                row.cells.forEachIndexed { i, value ->
-                    if (i == database.nameIndex || value.isBlank()) return@forEachIndexed
-                    val text = listOf(PdfSpan(database.headers[i] + ": ", color = MUTED_COLOR), PdfSpan(value))
-                    paragraph(sheets, text, smallPaint, left + indent / 2, width - indent / 2)
-                }
-                sheets.y += 3f * k
-                val y = sheets.y
-                sheets.draw { it.drawLine(left, y, right, y, rulePaint) }
-                sheets.y += 5f * k
-            }
-        }
-        if (database.rows.isEmpty() && database.headers.size > MAX_TABLE_COLUMNS) {
-            paragraph(sheets, "—", smallMutedPaint, left, width)
-        }
+        val rows = database.rows.map { row -> row.cells.mapIndexed { i, value -> if (i == database.nameIndex) name(row) else value } }
+        val repeat = database.nameIndex.takeIf { it in database.headers.indices } ?: 0
+        grid(sheets, listOf(database.headers) + rows, header = true, left = left, width = width, repeat = repeat)
     }
 
     /**
      * **Una griglia di celle**: il testo va a capo nella cella, le righe
      * passano al foglio dopo intere. Le colonne sono larghe secondo quanto c'è
      * scritto, ma ognuna almeno un po'. Con [header] la prima riga è in
-     * grassetto su grigio.
+     * grassetto su grigio. Con [repeat] può andare a strisce, ognuna con
+     * davanti quella colonna.
      */
-    private fun grid(sheets: Sheets, rows: List<List<String>>, header: Boolean, left: Float, width: Float) {
+    private fun grid(sheets: Sheets, rows: List<List<String>>, header: Boolean, left: Float, width: Float, repeat: Int? = null) {
         val cols = rows.maxOfOrNull { it.size }?.coerceAtLeast(1) ?: return
         val weights = (0 until cols).map { col ->
             val longest = rows.maxOfOrNull { row -> row.getOrNull(col)?.lines()?.maxOfOrNull { it.length } ?: 0 } ?: 0
@@ -644,6 +624,22 @@ class PdfExport(
             }
         }
         val padding = cellPadding * 2 + 1f
+        // **A strisce** (dal 14/12/2026, scelto dall'utente al posto di una scheda per riga): se le colonne non ci
+        // stanno neanche col testo più piccolo, quelle che avanzano vanno in strisce sotto, ognuna con [repeat] (Name)
+        // davanti e il testo grande come il resto, come un foglio di Excel stampato.
+        if (repeat != null && cols > 1 && words.sum() * MIN_TABLE_SHRINK + padding * cols > width) {
+            val bands = ArrayList<MutableList<Int>>()
+            for (col in (0 until cols) - repeat) {
+                val band = bands.lastOrNull()
+                if (band != null && (band + repeat + col).map { words[it] + padding }.sum() <= width) band += col else bands += mutableListOf(col)
+            }
+            bands.forEachIndexed { index, band ->
+                if (index > 0) sheets.y += 8f * k
+                val picked = listOf(repeat) + band
+                grid(sheets, rows.map { row -> picked.map { row.getOrNull(it).orEmpty() } }, header, left, width)
+            }
+            return
+        }
         val shrink = ((width - padding * cols) / words.sum()).takeIf { it.isFinite() }?.coerceIn(MIN_TABLE_SHRINK, 1f) ?: 1f
         val minWidths = words.map { it * shrink + padding }
         val spare = width - minWidths.sum()
@@ -940,9 +936,6 @@ class PdfExport(
 
         /** Quanto si può rimpicciolire il testo di una tabella perché le parole non si spezzino. */
         const val MIN_TABLE_SHRINK = 0.7f
-
-        /** Oltre queste colonne un database diventa una scheda per riga. */
-        const val MAX_TABLE_COLUMNS = 5
 
         /** Le immagini a circa 150 punti per pollice: nitide stampate, senza far pesare il file. */
         const val IMAGE_PIXELS_PER_POINT = 2f

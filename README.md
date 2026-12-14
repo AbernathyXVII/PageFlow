@@ -1126,6 +1126,19 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.157.3 — 14/12/2026 · 21:50 — Wide databases in the PDF go in bands
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1539 tests passed)*
+
+- **[Change]** **[📱 Mobile · 💻 PC]** **A database with many columns stays
+  a table in the PDF.** With more than 5 columns every row became a card,
+  with its name and a line for each property; now it is a table at any
+  number of columns. If the columns do not fit even with the smaller text
+  (70%), the ones left over go in bands below, each with Name in front and
+  the text as big as in the other tables, like a sheet of Excel printed
+- **[Project]** `grid(repeat = nameIndex)` splits the columns in bands;
+  `MAX_TABLE_COLUMNS` and the cards are gone. Test
+  `DesktopPdfScreenTest.aWideDatabaseGoesInBands`
+
 ### ✏️ v0.157.2 — 14/12/2026 · 21:10 — The PDF of a page looks like the page on the PC
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1538 tests passed)*
 
