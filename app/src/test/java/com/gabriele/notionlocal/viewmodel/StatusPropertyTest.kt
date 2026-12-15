@@ -73,6 +73,15 @@ class StatusPropertyTest {
         fail("Non è successo: $what")
     }
 
+    /**
+     * **Finché la pagina della vista non è salvata** (15/12/2026: nella suite completa la prova si fermava su "la riga
+     * nuova"). Ordine, filtro e gruppi cambiano subito la pagina in memoria e la salvano dopo; intanto il database
+     * può ridare la pagina di prima, e per un attimo il filtro spariva: la riga nuova nasceva senza il suo valore e
+     * restava fuori dal filtro. Salvata, la pagina che torna dal database è uguale a quella in memoria (anche
+     * `updatedAt`), e dopo di lei non ne arrivano di più vecchie.
+     */
+    private fun waitSaved(what: String) = waitFor(what) { runBlocking { db.pageDao().getById(tasks.id) } == viewModel.page.value }
+
     private fun status() = viewModel.tableState.value.columns.single { it.type == ColumnType.STATUS }
     private fun options() = Json.decodeFromString<List<SelectOption>>(status().optionsJson)
     private fun shownTitles() = viewModel.tableState.value.rows.map { it.title }
@@ -104,10 +113,12 @@ class StatusPropertyTest {
         // Ordinata per Status: per gruppo, e nel gruppo nell'ordine delle etichette.
         viewModel.sortFirstBy(status().id, descending = false)
         waitFor("l'ordine per gruppo") { shownTitles() == listOf("B", "D", "A", "C") }
+        waitSaved("l'ordine salvato")
 
         // Il filtro "Complete" fa passare anche l'etichetta aggiunta dopo.
         viewModel.setFilter(status().id, StatusGroup.COMPLETE.key)
         waitFor("il filtro sul gruppo") { shownTitles().toSet() == setOf("A", "C") }
+        waitSaved("il filtro salvato")
         // Una pagina nuova nella vista filtrata nasce nel gruppo, con la sua prima etichetta.
         viewModel.addRow(templateId = null)
         waitFor("la riga nuova") { viewModel.tableState.value.rows.size == 3 }
@@ -119,6 +130,7 @@ class StatusPropertyTest {
         viewModel.addGroupRule(board = false, status().id)
         viewModel.setGroupRuleStatusGroups(board = false, status().id, byGroup = true)
         waitFor("la regola") { viewModel.tableGroupLevels().singleOrNull()?.statusGroups == true }
+        waitSaved("la regola salvata")
         viewModel.addRowInGroups(listOf(status().id to StatusGroup.IN_PROGRESS.key), templateId = null)
         waitFor("la riga nel gruppo, con la prima etichetta di In progress") {
             val state = viewModel.tableState.value
