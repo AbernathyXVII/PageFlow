@@ -1126,6 +1126,17 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🆕 v0.158 — 15/12/2026 · 17:32 — Arrows while typing
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1545 tests passed)*
+
+- **[New feature]** **[📱 Mobile · 💻 PC]** **"->" and "<-" become
+  arrows, as in Notion.** In the text of a page, typing "-" and then ">"
+  turns the two characters into "→", and "<" and then "-" into "←", with
+  the cursor right after. Only when typed one after the other: pasted
+  text, and code blocks, stay as they are
+- **[Project]** `TextFieldValue.withTypedArrow` in both text fields of
+  the page editor. Test `ArrowShortcutTest`
+
 ### 🔧 v0.157.9.1 — 15/12/2026 · 16:19 — Row names no longer emptied while the name property is deleted
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1543 tests passed)*
 

@@ -651,6 +651,22 @@ fun TextFieldValue.leadOutOfSelection(lead: String = RUN_LEAD): TextFieldValue {
 }
 
 /**
+ * **"->" e "<-" diventano una freccia** (dal 15/12/2026, chiesto dall'utente, come su Notion): scritto ">" subito dopo
+ * "-", o "-" subito dopo "<", i due caratteri diventano "→" o "←", col cursore dopo. [old] è il testo di prima.
+ */
+fun TextFieldValue.withTypedArrow(old: String): TextFieldValue {
+    val caret = selection.end
+    if (!selection.collapsed || text.length != old.length + 1 || caret < 2) return this
+    if (text.removeRange(caret - 1, caret) != old) return this
+    val arrow = when (text.substring(caret - 2, caret)) {
+        "->" -> "→"
+        "<-" -> "←"
+        else -> return this
+    }
+    return TextFieldValue(text.replaceRange(caret - 2, caret, arrow), TextRange(caret - 1))
+}
+
+/**
  * Quante voci della lista vengono prima dei blocchi: l'intestazione
  * (copertina, icona, titolo), che è una sola.
  *
@@ -7288,7 +7304,7 @@ private fun MergedTextRunField(
                 // I link di un incolla (vedi `PasteLinks.kt`): si tengono da
                 // parte, e il campo resta col testo e basta.
                 val pasted = pastedValue.pastedFormat(RUN_LEAD.length)
-                val newValue = pastedValue.withoutPastedLinks().leadOutOfSelection()
+                val newValue = pastedValue.withoutPastedLinks().leadOutOfSelection().withTypedArrow(fieldValue.text)
                 val oldText = fieldValue.text
                 val oldBody = bodyOf(oldText)
                 proofTyping = if (newValue.text != oldText) newValue.selection.end - RUN_LEAD.length else null
@@ -8868,7 +8884,7 @@ private fun BlockRow(
                     val pastedFieldValue = linkClipboard?.formatPaste(editState.fieldValue, typedFieldValue) ?: typedFieldValue
                     // I link di un incolla, come nel campo unito.
                     val pasted = pastedFieldValue.pastedFormat(RUN_LEAD.length)
-                    val newFieldValue = pastedFieldValue.withoutPastedLinks().leadOutOfSelection()
+                    val newFieldValue = pastedFieldValue.withoutPastedLinks().leadOutOfSelection().withTypedArrow(editState.fieldValue.text)
                     val oldText = bodyOf(editState.fieldValue.text)
                     proofTyping = if (bodyOf(newFieldValue.text) != oldText) newFieldValue.selection.end - RUN_LEAD.length else null
                     noteLog(
