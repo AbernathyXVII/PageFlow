@@ -51,10 +51,10 @@ import kotlin.math.abs
 /** C'è solo mentre si vede il pallino: per i test. */
 const val CELL_FILL_HANDLE_TAG = "cellFillHandle"
 
-/** Le celle col pallino: i tipi della lista dell'utente (15/12/2026). */
+/** Le celle col pallino: i tipi della lista dell'utente (15/12/2026), e le caselle (v0.157.9). */
 val FILLABLE_TYPES = setOf(
     ColumnType.TEXT, ColumnType.NUMBER, ColumnType.SELECT, ColumnType.MULTI_SELECT, ColumnType.STATUS,
-    ColumnType.DATE, ColumnType.PEOPLE, ColumnType.URL, ColumnType.COLOR
+    ColumnType.DATE, ColumnType.PEOPLE, ColumnType.URL, ColumnType.COLOR, ColumnType.CHECKBOX
 )
 
 @Stable
