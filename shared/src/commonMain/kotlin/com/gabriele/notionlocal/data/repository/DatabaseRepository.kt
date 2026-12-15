@@ -494,10 +494,11 @@ class DatabaseRepository(private val db: AppDatabase) {
      * `TitleColumn.kt`): scritta una cella di quella colonna, il nome della
      * riga (e della sua pagina) diventa il valore come si legge nella tabella.
      */
-    private suspend fun syncTitle(rowId: String, columnId: String) {
-        val row = dao.getRowById(rowId) ?: return
-        if (db.pageDao().getById(row.pageId)?.titleColumnId() != columnId) return
-        val column = dao.getColumnById(columnId) ?: return
+    // In una transazione: eliminata la colonna a metà, le celle lette dopo sarebbero vuote e i nomi pure.
+    private suspend fun syncTitle(rowId: String, columnId: String) = db.withTransaction {
+        val row = dao.getRowById(rowId) ?: return@withTransaction
+        if (db.pageDao().getById(row.pageId)?.titleColumnId() != columnId) return@withTransaction
+        val column = dao.getColumnById(columnId) ?: return@withTransaction
         val title = titleText(column, row, dao.getCell(rowId, columnId)?.value.orEmpty())
         if (title != row.title) setRowTitle(rowId, title)
     }
@@ -515,9 +516,9 @@ class DatabaseRepository(private val db: AppDatabase) {
     }
 
     /** Tutte le righe di [databaseId] col nome dalla loro colonna dei nomi, se ce n'è una (dopo "Change type" su Name o sulla colonna). */
-    suspend fun syncTitles(databaseId: String) {
-        val columnId = db.pageDao().getById(databaseId)?.titleColumnId() ?: return
-        val column = dao.getColumnById(columnId) ?: return
+    suspend fun syncTitles(databaseId: String) = db.withTransaction {
+        val columnId = db.pageDao().getById(databaseId)?.titleColumnId() ?: return@withTransaction
+        val column = dao.getColumnById(columnId) ?: return@withTransaction
         dao.getRowsForPageOnce(databaseId).forEach { row ->
             val title = titleText(column, row, dao.getCell(row.id, columnId)?.value.orEmpty())
             if (title != row.title) setRowTitle(row.id, title)
