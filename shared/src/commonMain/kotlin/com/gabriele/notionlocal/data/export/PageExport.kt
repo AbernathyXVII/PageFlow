@@ -62,7 +62,9 @@ data class ExportDatabaseRow(
     /** I valori delle colonne di `csvHeaders`. */
     val csvCells: List<String> = cells,
     /** La pagina della riga, se ha qualcosa di scritto: diventa un file suo. */
-    val page: ExportPage? = null
+    val page: ExportPage? = null,
+    /** Il colore di ogni cella di [cells] ("#RRGGBB" delle "Color cell", null le altre): il PDF lo stende sulla cella. */
+    val fills: List<String?> = emptyList()
 )
 
 /** **Un bottone**: il suo nome e, una per riga, le azioni che fa toccandolo. */

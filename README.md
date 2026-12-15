@@ -1126,6 +1126,19 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.157.4 — 15/12/2026 · 10:05 — Color cells keep their color in the PDF
+*(Claude Code on the PC; not yet tested by the user; not yet on the phone; 1539 tests passed)*
+
+- **[Change]** **[📱 Mobile · 💻 PC]** **The "Color cell" properties are
+  colored in the PDF.** The PDF wrote only the text of these cells, so a
+  cell with a color and no text came out empty; now the color fills the
+  whole cell, as in the table, and the text on it is black or white,
+  whichever reads better
+- **[Project]** `ExportDatabaseRow.fills` (the "#RRGGBB" of each cell, only
+  for the PDF; CSV and Markdown do not change); `grid()` fills the cell and
+  picks the text color with `darkTextOn`. `DesktopPdfScreenTest` checks a
+  dark cell with white text and a light one
+
 ### ✏️ v0.157.3 — 14/12/2026 · 21:50 — Wide databases in the PDF go in bands
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1539 tests passed)*
 

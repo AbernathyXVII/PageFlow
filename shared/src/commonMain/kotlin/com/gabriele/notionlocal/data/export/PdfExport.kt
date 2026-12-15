@@ -11,6 +11,7 @@ import com.gabriele.notionlocal.data.entity.InkTool
 import com.gabriele.notionlocal.data.entity.ParagraphLook
 import com.gabriele.notionlocal.data.entity.RichTextSpan
 import com.gabriele.notionlocal.data.entity.attrs
+import com.gabriele.notionlocal.data.entity.darkTextOn
 import com.gabriele.notionlocal.data.entity.paragraph
 import com.gabriele.notionlocal.data.ink.anchorIds
 import com.gabriele.notionlocal.data.ink.decodeInkPoints
@@ -597,7 +598,8 @@ class PdfExport(
         fun name(row: ExportDatabaseRow) = (if (row.page != null) "📄 " else "") + row.title.ifBlank { untitled }
         val rows = database.rows.map { row -> row.cells.mapIndexed { i, value -> if (i == database.nameIndex) name(row) else value } }
         val repeat = database.nameIndex.takeIf { it in database.headers.indices } ?: 0
-        grid(sheets, listOf(database.headers) + rows, header = true, left = left, width = width, repeat = repeat)
+        val fills = listOf(emptyList<String?>()) + database.rows.map { it.fills }
+        grid(sheets, listOf(database.headers) + rows, header = true, left = left, width = width, repeat = repeat, fills = fills)
     }
 
     /**
@@ -605,9 +607,18 @@ class PdfExport(
      * passano al foglio dopo intere. Le colonne sono larghe secondo quanto c'è
      * scritto, ma ognuna almeno un po'. Con [header] la prima riga è in
      * grassetto su grigio. Con [repeat] può andare a strisce, ognuna con
-     * davanti quella colonna.
+     * davanti quella colonna. [fills] sono i colori delle celle, riga per riga
+     * come [rows] (vedi `ExportDatabaseRow.fills`).
      */
-    private fun grid(sheets: Sheets, rows: List<List<String>>, header: Boolean, left: Float, width: Float, repeat: Int? = null) {
+    private fun grid(
+        sheets: Sheets,
+        rows: List<List<String>>,
+        header: Boolean,
+        left: Float,
+        width: Float,
+        repeat: Int? = null,
+        fills: List<List<String?>> = emptyList()
+    ) {
         val cols = rows.maxOfOrNull { it.size }?.coerceAtLeast(1) ?: return
         val weights = (0 until cols).map { col ->
             val longest = rows.maxOfOrNull { row -> row.getOrNull(col)?.lines()?.maxOfOrNull { it.length } ?: 0 } ?: 0
@@ -636,7 +647,10 @@ class PdfExport(
             bands.forEachIndexed { index, band ->
                 if (index > 0) sheets.y += 8f * k
                 val picked = listOf(repeat) + band
-                grid(sheets, rows.map { row -> picked.map { row.getOrNull(it).orEmpty() } }, header, left, width)
+                grid(
+                    sheets, rows.map { row -> picked.map { row.getOrNull(it).orEmpty() } }, header, left, width,
+                    fills = fills.map { row -> picked.map { row.getOrNull(it) } }
+                )
             }
             return
         }
@@ -652,9 +666,14 @@ class PdfExport(
         val bolder = if (shrink < 1f) textPaint(headerCellPaint.textSize * shrink, bold = true) else headerCellPaint
         rows.forEachIndexed { index, row ->
             val bold = header && index == 0
+            // **Le "Color cell" col loro colore** (dal 15/12/2026, chiesto dall'utente): stende la cella intera, e il
+            // testo sopra è nero o bianco, quello che si legge meglio, come nella tabella (`ColorCell`).
+            val colors = (0 until cols).map { col -> fills.getOrNull(index)?.getOrNull(col) }
             val layouts = (0 until cols).map { col ->
                 val text = row.getOrNull(col).orEmpty()
-                backend.layout(plainText(text), if (bold) bolder else plain, max(1, (widths[col] - cellPadding * 2).toInt()))
+                val paint = if (bold) bolder else plain
+                val onColor = colors[col]?.let { if (darkTextOn(it)) paint else paint.copy(color = PdfColors.WHITE) } ?: paint
+                backend.layout(plainText(text), onColor, max(1, (widths[col] - cellPadding * 2).toInt()))
             }
             val height = min(contentHeight, (layouts.maxOf { it.height } + cellPadding * 2).coerceAtLeast(backend.fontSpacing(plain) + cellPadding * 2))
             sheets.ensure(height)
@@ -664,6 +683,7 @@ class PdfExport(
                 layouts.forEachIndexed { col, cell ->
                     val w = widths[col]
                     if (bold) canvas.drawRect(x, top, x + w, top + height, fill(HEADER_CELL_COLOR))
+                    colors[col]?.let(PdfColors::parse)?.let { canvas.drawRect(x, top, x + w, top + height, fill(it)) }
                     canvas.drawRect(x, top, x + w, top + height, rulePaint)
                     canvas.save()
                     canvas.clipRect(x, top, x + w, top + height)

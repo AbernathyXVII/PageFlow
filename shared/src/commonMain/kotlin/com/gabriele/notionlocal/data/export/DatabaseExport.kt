@@ -14,6 +14,7 @@ import com.gabriele.notionlocal.data.entity.RollupFormatting
 import com.gabriele.notionlocal.data.entity.durationFormatOf
 import com.gabriele.notionlocal.data.entity.durationOfCell
 import com.gabriele.notionlocal.data.entity.durationUnits
+import com.gabriele.notionlocal.data.entity.parseColorCell
 import com.gabriele.notionlocal.data.entity.parseDateRange
 import com.gabriele.notionlocal.data.entity.relationConfig
 import com.gabriele.notionlocal.data.entity.relationTitles
@@ -125,7 +126,10 @@ fun databaseRead(
         ExportDatabaseRow(
             title = row.title,
             cells = shown.map { value(row, it) },
-            csvCells = order.map { value(row, it) }
+            csvCells = order.map { value(row, it) },
+            fills = shown.map { key ->
+                byId[key]?.takeIf { it.type == ColumnType.COLOR }?.let { parseColorCell(state.cellValues[row.id to key].orEmpty()).color }
+            }
         )
     }
     val pageIds = state.rows.map { row -> row.linkedPageId.takeIf { !data.isSimpleDatabase } }

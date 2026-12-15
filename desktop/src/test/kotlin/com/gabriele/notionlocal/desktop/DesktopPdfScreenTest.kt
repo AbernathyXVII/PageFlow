@@ -31,7 +31,9 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
+import java.awt.image.BufferedImage
 import javax.imageio.ImageIO
+import kotlin.math.abs
 
 /**
  * **Il PDF come la pagina sul PC** (14/12/2026, chiesto dall'utente: senza disegni i database affiancati venivano
@@ -68,9 +70,18 @@ class DesktopPdfScreenTest {
         document.getPage(0).mediaBox.let { it.width to it.height }
     }
 
-    private fun shoot(file: File, name: String) = Loader.loadPDF(file).use { document ->
-        File("build/desktop-screenshots/pdf_screen_$name.png").apply { parentFile.mkdirs() }
-            .let { ImageIO.write(PDFRenderer(document).renderImageWithDPI(0, 90f), "png", it) }
+    private fun shoot(file: File, name: String): BufferedImage = Loader.loadPDF(file).use { document ->
+        PDFRenderer(document).renderImageWithDPI(0, 90f).also { image ->
+            ImageIO.write(image, "png", File("build/desktop-screenshots/pdf_screen_$name.png").apply { parentFile.mkdirs() })
+        }
+    }
+
+    /** I punti della foto di questo colore, quasi esatto. */
+    private fun spotsOf(image: BufferedImage, rgb: Int) = buildList {
+        for (y in 0 until image.height) for (x in 0 until image.width) {
+            val c = image.getRGB(x, y)
+            if ((16 downTo 0 step 8).all { abs(((c shr it) and 0xFF) - ((rgb shr it) and 0xFF)) <= 6 }) add(x to y)
+        }
     }
 
     @Test
@@ -92,7 +103,7 @@ class DesktopPdfScreenTest {
                 rows.addColumn(DatabaseColumnEntity(id = "num$n", pageId = "db$n", name = "Number", type = ColumnType.NUMBER, orderIndex = 0))
                 if (n == 1) {
                     rows.addColumn(DatabaseColumnEntity(id = "data", pageId = "db1", name = "Date", type = ColumnType.TEXT, orderIndex = 1))
-                    rows.addColumn(DatabaseColumnEntity(id = "colore", pageId = "db1", name = "Color cell", type = ColumnType.TEXT, orderIndex = 2))
+                    rows.addColumn(DatabaseColumnEntity(id = "colore", pageId = "db1", name = "Color cell", type = ColumnType.COLOR, orderIndex = 2))
                     rows.addColumn(DatabaseColumnEntity(id = "spunta", pageId = "db1", name = "Checkbox", type = ColumnType.CHECKBOX, orderIndex = 3))
                 }
                 for (r in 0..2) {
@@ -100,14 +111,23 @@ class DesktopPdfScreenTest {
                     rows.addRow(DatabaseRowEntity(id = id, pageId = "db$n", title = "abcdefghijkl"[(n - 1) * 3 + r].toString(), orderIndex = r))
                     rows.setCellValue(id, "num$n", "${(n - 1) * 3 + r + 1}")
                     if (n == 1) rows.setCellValue(id, "data", "1${r + 1}.12.2026")
+                    // Un colore scuro con la scritta, uno chiaro senza (dal 15/12/2026).
+                    if (n == 1 && r < 2) rows.setCellValue(id, "colore", listOf("#1F3A93|Blu", "#FFEB3B")[r])
                 }
             }
         }
 
         // Senza la larghezza (come sul telefono): A4, e le intestazioni intere anche nella colonna stretta.
         val document = exportToFile(context, factory, "prova", ExportOptions(ExportFormat.PDF), "Untitled")!!
-        shoot(document.file, "document")
+        val page = shoot(document.file, "document")
         assertWhole(document.file)
+        // Le "Color cell" col loro colore, e sul blu scuro la scritta bianca.
+        val blue = spotsOf(page, 0x1F3A93)
+        assertTrue("la cella blu: ${blue.size}", blue.size > 200)
+        assertTrue("la cella gialla", spotsOf(page, 0xFFEB3B).size > 200)
+        val (xs, ys) = blue.map { it.first } to blue.map { it.second }
+        val white = (ys.min()..ys.max()).sumOf { y -> (xs.min()..xs.max()).count { x -> (page.getRGB(x, y) and 0xFF) > 200 } }
+        assertTrue("la scritta bianca sul blu: $white", white > 5)
         assertEquals(595f to 842f, sheetOf(document.file))
 
         // La pagina centrata del PC (larga 677): A4 verticale, come lo schermo.
