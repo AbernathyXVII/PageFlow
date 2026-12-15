@@ -184,6 +184,21 @@ class DesktopCellFillTest {
             mouse(PointerEventType.Release, Offset(start.x, bottom), false)
             frames(10)
         }
+        /**
+         * Il mouse sull'angolo in basso a destra della cella di [text], nella prima riga: lo cerca andando a destra
+         * lungo il bordo fra la prima riga e la seconda, finché non compare il pallino.
+         */
+        fun cornerOf(text: String): Rect {
+            val y = (at("Riga A").center.y + at("Riga B").center.y) / 2f
+            var x = at(text).center.x
+            while (x < 990f) {
+                mouse(PointerEventType.Move, Offset(x, y), false)
+                frames(1)
+                handle()?.let { return it }
+                x += 3f
+            }
+            error("sull'angolo della cella di \"$text\" il pallino non c'è")
+        }
         fun ctrl(k: Key): Boolean = onWindowThread { window.windowKey(KeyEvent(k, KeyEventType.KeyDown, isCtrlPressed = true)) }.also { frames(10) }
         fun waitValues(what: String, column: String, wanted: List<String?>) {
             val end = System.currentTimeMillis() + 5_000
@@ -200,11 +215,15 @@ class DesktopCellFillTest {
             frames(3)
             assertEquals("niente pallino sul nome", null, handle())
 
-            // Col mouse sopra la cella del 7, senza toccarla: il pallino, piccolo.
+            // Col mouse in mezzo alla cella del 7 niente pallino (15/12/2026, chiesto dall'utente): viene solo
+            // sull'angolo in basso a destra, piccolo.
             mouse(PointerEventType.Move, at("7").center, false)
             frames(5)
+            shot("fill_cell")
+            assertEquals("niente pallino in mezzo alla cella", null, handle())
+            val grip = cornerOf("7")
+            frames(3)
             shot("fill_hover")
-            val grip = handle() ?: error("col mouse sopra il pallino non c'è")
             assertEquals("si afferra largo 12 dp", 12f, grip.width, 0.5f)
 
             // In giù fino all'ultima riga: le tre celle sotto prendono il 7.
@@ -226,7 +245,8 @@ class DesktopCellFillTest {
             // Anche un Select, fino alla terza riga, preso dalla metà dentro: la riga non si allunga.
             mouse(PointerEventType.Move, at("Dolci").center, false)
             frames(5)
-            pull(handle() ?: error("nel Select il pallino non c'è"), "Riga C", "select", inside = true)
+            assertEquals("niente pallino in mezzo al Select", null, handle())
+            pull(cornerOf("Dolci"), "Riga C", "select", inside = true)
             waitValues("il Select", "tipo", listOf("Dolci", "Dolci", null))
             assertEquals("nessuna riga allungata", null, runBlocking { AppDatabase.getInstance(context).pageDao().getById("spesa")?.rowHeights })
 
