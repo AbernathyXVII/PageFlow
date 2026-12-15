@@ -2,9 +2,6 @@ package com.gabriele.notionlocal.ui.screen
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.offset
@@ -24,9 +21,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
@@ -65,6 +65,9 @@ class CellChoice {
     var fillFrom by mutableStateOf<String?>(null)
     var filling by mutableStateOf<Set<String>>(emptySet())
 
+    /** Il mouse è sul pallino di [hovered]: lì la striscia per allungare la riga non c'è (vedi `RowEdgeGrab`). */
+    var onHandle by mutableStateOf(false)
+
     /** La cella col pallino: quella da cui lo si trascina, o quella col mouse sopra. */
     val handleAt: String? get() = fillFrom ?: hovered
 
@@ -75,17 +78,20 @@ class CellChoice {
     internal var area: LayoutCoordinates? = null
 
     /**
-     * Il mouse in [at] (nella finestra; null = fuori dalla tabella): ha il pallino la cella sotto, ma resta a quella
-     * di prima finché il mouse sta sul suo pallino, che sporge sull'angolo per [grab] in ogni verso.
+     * Il mouse in [at] (nella finestra; null = fuori dalla tabella): ha il pallino la cella sotto. **Vicino
+     * all'angolo in basso a destra di una cella** (per [grab] in ogni verso, dove sta il pallino) ce l'ha lei, anche
+     * col mouse appena fuori: prima quella che ce l'ha già.
      */
     fun hoverAt(at: Offset?, grab: Float) {
         if (at == null) {
             hovered = null
+            onHandle = false
             return
         }
-        val corner = hovered?.let { bounds[it] }?.let { Offset(it.right, it.bottom) }
-        if (corner != null && abs(at.x - corner.x) <= grab && abs(at.y - corner.y) <= grab) return
-        hovered = bounds.entries.firstOrNull { it.value.contains(at) }?.key
+        fun near(key: String) = bounds[key]?.let { abs(at.x - it.right) <= grab && abs(at.y - it.bottom) <= grab } == true
+        val corner = hovered?.takeIf(::near) ?: bounds.keys.firstOrNull(::near)
+        onHandle = corner != null
+        hovered = corner ?: bounds.entries.firstOrNull { it.value.contains(at) }?.key
     }
 
     /** Il valore di una cella, e quello che lo mette in più celle: li dà la tabella (vedi `DatabaseContent`). */
@@ -109,8 +115,10 @@ class CellChoice {
 val LocalCellChoice = staticCompositionLocalOf<CellChoice?> { null }
 
 /**
- * **Il mouse sulla tabella**: quale cella ha il pallino (vedi [CellChoice.hoverAt]). Lo guarda la tabella intera e non
- * ogni cella, perché per Compose il mouse esce da una cella anche quando va sulla metà del pallino che ne sporge fuori.
+ * **Il mouse sulla tabella**: quale cella ha il pallino (vedi [CellChoice.hoverAt]) e, premuto lì, il riempimento
+ * ([fill]). Lo fa la tabella intera, prima delle celle e delle righe: per Compose il mouse esce da una cella anche
+ * quando va sulla metà del pallino che ne sporge fuori, e sopra la metà dentro c'è la striscia per allungare la riga
+ * (dal 15/12/2026, chiesto dall'utente: «capita quasi sempre che invece resta comparsa l'icona» di quella).
  */
 fun Modifier.fillHandleHover(choice: CellChoice?): Modifier = if (choice == null) this else this
     .onGloballyPositioned { choice.area = it }
@@ -124,9 +132,33 @@ fun Modifier.fillHandleHover(choice: CellChoice?): Modifier = if (choice == null
                 if (change.type != PointerType.Mouse) continue
                 val area = choice.area?.takeIf { it.isAttached }
                 choice.hoverAt(area?.takeIf { event.type != PointerEventType.Exit }?.localToWindow(change.position), grab)
+                val from = choice.hovered
+                if (event.type == PointerEventType.Press && event.buttons.isPrimaryPressed && choice.onHandle && from != null && area != null) {
+                    // Preso qui, prima di tutti: né la striscia della riga né la cella lo vedono.
+                    change.consume()
+                    fill(choice, from, area, change.id)
+                }
             }
         }
     }
+
+/** Il pallino trascinato: le celle fra la sua e il mouse si colorano e, lasciato il mouse, prendono il suo valore. */
+private suspend fun AwaitPointerEventScope.fill(choice: CellChoice, from: String, area: LayoutCoordinates, pointer: PointerId) {
+    choice.fillFrom = from
+    try {
+        while (true) {
+            val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == pointer } ?: break
+            change.consume()
+            if (!change.pressed) break
+            if (area.isAttached) choice.filling = choice.cellsTowards(from, area.localToWindow(change.position).y).toSet()
+        }
+        val targets = choice.filling.toList()
+        if (targets.isNotEmpty()) choice.apply(targets, choice.valueOf(from))
+    } finally {
+        choice.filling = emptySet()
+        choice.fillFrom = null
+    }
+}
 
 /**
  * Una cella di tabella col pallino per riempire, se [fillable]: registra dove sta e, col mouse sopra, ha il pallino.
@@ -160,42 +192,23 @@ fun FillableCell(key: String, fillable: Boolean, modifier: Modifier, content: @C
         content()
         // Il bordo sotto il pallino, non sopra.
         if (source) Box(Modifier.matchParentSize().border(2.dp, blue))
-        if (handle) FillHandle(choice, key, Modifier.align(Alignment.BottomEnd))
+        if (handle) FillHandle(Modifier.align(Alignment.BottomEnd))
     }
 }
 
-/** Il pallino in basso a destra della cella [key]: trascinato in verticale riempie le celle della colonna. */
+/**
+ * Il pallino in basso a destra della cella: solo disegnato, lo si trascina con [fillHandleHover]. Largo quanto lo si
+ * afferra, col cerchio piccolo in mezzo.
+ */
 @Composable
-private fun FillHandle(choice: CellChoice, key: String, modifier: Modifier) {
+private fun FillHandle(modifier: Modifier) {
     val blue = MaterialTheme.colorScheme.primary
-    var at by remember { mutableStateOf<LayoutCoordinates?>(null) }
     Box(
         modifier
             // **Sull'angolo, come in Excel e Notion** (dal 24/11/2026, chiesto dall'utente): metà dentro e metà fuori.
-            // Si afferra un po' più largo di com'è disegnato.
             .offset(FILL_HANDLE_GRAB / 2 - 1.dp, FILL_HANDLE_GRAB / 2 - 1.dp)
             .size(FILL_HANDLE_GRAB)
-            .testTag(CELL_FILL_HANDLE_TAG)
-            .onGloballyPositioned { at = it }
-            .pointerInput(choice, key) {
-                awaitEachGesture {
-                    val down = awaitFirstDown()
-                    down.consume()
-                    choice.fillFrom = key
-                    try {
-                        drag(down.id) { change ->
-                            val y = at?.takeIf { it.isAttached }?.localToWindow(change.position)?.y
-                            if (y != null) choice.filling = choice.cellsTowards(key, y).toSet()
-                            change.consume()
-                        }
-                        val targets = choice.filling.toList()
-                        if (targets.isNotEmpty()) choice.apply(targets, choice.valueOf(key))
-                    } finally {
-                        choice.filling = emptySet()
-                        choice.fillFrom = null
-                    }
-                }
-            },
+            .testTag(CELL_FILL_HANDLE_TAG),
         contentAlignment = Alignment.Center
     ) {
         Box(Modifier.size(FILL_HANDLE_SIZE).background(DarkBackground, CircleShape).border(1.dp, blue, CircleShape))

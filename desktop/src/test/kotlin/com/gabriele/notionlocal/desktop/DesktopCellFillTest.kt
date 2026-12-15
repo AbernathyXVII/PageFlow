@@ -37,6 +37,8 @@ import com.gabriele.notionlocal.data.entity.PageEntity
 import com.gabriele.notionlocal.data.settings.AppSettings
 import com.gabriele.notionlocal.platform.DesktopContext
 import com.gabriele.notionlocal.platform.LocalPlatformContext
+import com.gabriele.notionlocal.ui.navigation.LocalShortcuts
+import com.gabriele.notionlocal.ui.navigation.Shortcuts
 import com.gabriele.notionlocal.ui.screen.CELL_FILL_HANDLE_TAG
 import com.gabriele.notionlocal.ui.screen.DatabaseViewScreen
 import com.gabriele.notionlocal.ui.theme.NotionLocalTheme
@@ -47,6 +49,8 @@ import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.EncodedImageFormat
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.File
@@ -56,7 +60,9 @@ import java.nio.file.Files
  * **Il pallino per riempire, come in Excel** (24/11/2026, chiesto dall'utente con le foto di Notion): trascinando in
  * giù il pallino in basso a destra di una cella, le celle sotto della stessa colonna prendono il suo valore. **Col
  * mouse sopra, piccolo, anche nei Select** (15/12/2026, chiesto dall'utente): prima veniva con Esc, e solo nelle celle
- * di testo e numeri; Esc ora smette di scrivere e basta.
+ * di testo e numeri; Esc ora smette di scrivere e basta. **Ctrl+Z e Ctrl+Y** lo tolgono e lo rimettono, e il pallino
+ * si prende anche dalla sua metà dentro la cella, dove c'è la striscia per allungare la riga (15/12/2026, chiesti
+ * dall'utente).
  */
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
 class DesktopCellFillTest {
@@ -98,9 +104,13 @@ class DesktopCellFillTest {
     fun theHandleFillsTheCellsBelow() {
         val factory = ViewModelFactory(context)
         val owner = ScreenOwner()
+        val window = Shortcuts()
         val scene = onWindowThread {
             ImageComposeScene(width = 1000, height = 600, density = Density(1f)) {
-                CompositionLocalProvider(LocalPlatformContext provides context, LocalLifecycleOwner provides owner, LocalViewModelStoreOwner provides owner) {
+                CompositionLocalProvider(
+                    LocalPlatformContext provides context, LocalLifecycleOwner provides owner, LocalViewModelStoreOwner provides owner,
+                    LocalShortcuts provides window
+                ) {
                     NotionLocalTheme {
                         Box(Modifier.fillMaxSize()) {
                             DatabaseViewScreen(
@@ -154,22 +164,31 @@ class DesktopCellFillTest {
             scene.semanticsOwners.flatMap { it.getAllSemanticsNodes(mergingEnabled = false) }
                 .count { it.config.getOrNull(SemanticsProperties.EditableText) != null }
         }
-        /** Il pallino trascinato dalla metà che sporge fuori dalla cella, sull'angolo, fino all'altezza di [to]. */
-        fun pull(grip: Rect, to: String, name: String) {
+        /**
+         * Il pallino trascinato fino all'altezza di [to]: dalla metà che sporge fuori dalla cella, sull'angolo, o
+         * ([inside]) da quella dentro, sopra la striscia che allunga la riga.
+         */
+        fun pull(grip: Rect, to: String, name: String, inside: Boolean = false) {
             val bottom = at(to).center.y
-            val outside = Offset(grip.center.x + 2f, grip.center.y + 2f)
-            mouse(PointerEventType.Move, outside, false)
+            val start = if (inside) Offset(grip.center.x - 2f, grip.center.y - 2f) else Offset(grip.center.x + 2f, grip.center.y + 2f)
+            mouse(PointerEventType.Move, start, false)
             frames(2)
-            assertEquals("il pallino resta col mouse sulla sua metà fuori", grip, handle())
-            mouse(PointerEventType.Press, outside, true)
+            assertEquals("il pallino resta col mouse sopra", grip, handle())
+            mouse(PointerEventType.Press, start, true)
             frames(2)
             for (step in 1..10) {
-                mouse(PointerEventType.Move, Offset(outside.x, outside.y + (bottom - outside.y) * step / 10f), true)
+                mouse(PointerEventType.Move, Offset(start.x, start.y + (bottom - start.y) * step / 10f), true)
                 frames(1)
             }
             shot("fill_${name}_dragging")
-            mouse(PointerEventType.Release, Offset(outside.x, bottom), false)
+            mouse(PointerEventType.Release, Offset(start.x, bottom), false)
             frames(10)
+        }
+        fun ctrl(k: Key): Boolean = onWindowThread { window.windowKey(KeyEvent(k, KeyEventType.KeyDown, isCtrlPressed = true)) }.also { frames(10) }
+        fun waitValues(what: String, column: String, wanted: List<String?>) {
+            val end = System.currentTimeMillis() + 5_000
+            while (System.currentTimeMillis() < end && listOf("b", "c", "d").map { value(it, column) } != wanted) Thread.sleep(50)
+            assertEquals(what, wanted, listOf("b", "c", "d").map { value(it, column) })
         }
         try {
             frames(40)
@@ -191,18 +210,25 @@ class DesktopCellFillTest {
             // In giù fino all'ultima riga: le tre celle sotto prendono il 7.
             pull(grip, "Riga D", "number")
             shot("fill_done")
-            val end = System.currentTimeMillis() + 5_000
-            while (System.currentTimeMillis() < end && value("d") != "7") Thread.sleep(50)
-            assertEquals("le tre righe sotto", listOf("7", "7", "7"), listOf(value("b"), value("c"), value("d")))
+            waitValues("le tre righe sotto", "num", listOf("7", "7", "7"))
             assertEquals("la prima resta", "7", value("a"))
 
-            // Anche un Select: fino alla terza riga.
+            // Ctrl+Z le svuota com'erano, Ctrl+Y le riempie di nuovo; poi non c'è altro da annullare.
+            assertTrue(ctrl(Key.Z))
+            waitValues("Ctrl+Z", "num", listOf("", "", ""))
+            assertEquals("la prima resta", "7", value("a"))
+            assertTrue(ctrl(Key.Y))
+            waitValues("Ctrl+Y", "num", listOf("7", "7", "7"))
+            assertTrue(ctrl(Key.Z))
+            waitValues("di nuovo Ctrl+Z", "num", listOf("", "", ""))
+            assertFalse("niente altro", ctrl(Key.Z))
+
+            // Anche un Select, fino alla terza riga, preso dalla metà dentro: la riga non si allunga.
             mouse(PointerEventType.Move, at("Dolci").center, false)
             frames(5)
-            pull(handle() ?: error("nel Select il pallino non c'è"), "Riga C", "select")
-            val until = System.currentTimeMillis() + 5_000
-            while (System.currentTimeMillis() < until && value("c", "tipo") != "Dolci") Thread.sleep(50)
-            assertEquals(listOf("Dolci", "Dolci", null), listOf(value("b", "tipo"), value("c", "tipo"), value("d", "tipo")))
+            pull(handle() ?: error("nel Select il pallino non c'è"), "Riga C", "select", inside = true)
+            waitValues("il Select", "tipo", listOf("Dolci", "Dolci", null))
+            assertEquals("nessuna riga allungata", null, runBlocking { AppDatabase.getInstance(context).pageDao().getById("spesa")?.rowHeights })
 
             // Esc mentre si scrive in una cella: si smette di scrivere, e basta.
             val before = fields()
@@ -214,7 +240,7 @@ class DesktopCellFillTest {
             assertEquals("si scrive nella cella", before + 1, fields())
             key(Key.Escape)
             assertEquals("dopo Esc non si scrive più", before, fields())
-            assertEquals("il valore resta", "7", value("d"))
+            assertEquals("il valore resta", "7", value("a"))
         } finally {
             onWindowThread { scene.close() }
         }
