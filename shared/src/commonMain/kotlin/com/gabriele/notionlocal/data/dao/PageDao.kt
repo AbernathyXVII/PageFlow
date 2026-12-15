@@ -274,4 +274,8 @@ interface PageDao {
     /** I commenti di una pagina (vedi `PageEntity.commentsJson`): la data cambia, così la sincronizzazione li porta. */
     @Query("UPDATE pages SET commentsJson = :commentsJson, updatedAt = :now WHERE id = :pageId")
     suspend fun setComments(pageId: String, commentsJson: String?, now: Long)
+
+    /** I post-it di una pagina (vedi `PageEntity.postItsJson`): la data cambia, così la sincronizzazione li porta. */
+    @Query("UPDATE pages SET postItsJson = :postItsJson, updatedAt = :now WHERE id = :pageId")
+    suspend fun setPostIts(pageId: String, postItsJson: String?, now: Long)
 }

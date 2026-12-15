@@ -699,6 +699,10 @@ class PageRepository(private val db: AppDatabase) {
     suspend fun setPageComments(pageId: String, commentsJson: String?) =
         pageDao.setComments(pageId, commentsJson, System.currentTimeMillis())
 
+    /** I post-it di una pagina (dal 15/12/2026): vedi `PageEntity.postItsJson`. Null = nessuno. */
+    suspend fun setPostIts(pageId: String, postItsJson: String?) =
+        pageDao.setPostIts(pageId, postItsJson, System.currentTimeMillis())
+
     /** Un Workspace nuovo, con la sua pagina principale vuota. Restituisce il suo id. */
     suspend fun createWorkspace(title: String): String {
         val page = PageEntity(title = title, icon = "🗂️", paragraphJson = PageParagraph.encode(PageParagraph(workspace = true)))
@@ -3411,6 +3415,7 @@ class PageRepository(private val db: AppDatabase) {
             isFavorite = false,
             favoritedAt = null,
             commentsJson = null,
+            postItsJson = null,
             orderIndex = (pageDao.getViewsOnce(hostId).maxOfOrNull { it.orderIndex } ?: -1) + 1,
             createdAt = now,
             updatedAt = now

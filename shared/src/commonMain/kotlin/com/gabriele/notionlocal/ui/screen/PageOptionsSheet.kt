@@ -47,6 +47,7 @@ import androidx.compose.runtime.setValue
 import com.gabriele.notionlocal.data.TextStats
 import com.gabriele.notionlocal.ui.format.Formats
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.StickyNote2
 import androidx.compose.material.icons.automirrored.filled.WrapText
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentCut
@@ -95,6 +96,7 @@ import com.gabriele.notionlocal.ui.i18n.HistoryStrings
 import com.gabriele.notionlocal.ui.i18n.MentionStrings
 import com.gabriele.notionlocal.ui.i18n.WebClipStrings
 import com.gabriele.notionlocal.ui.i18n.CommentStrings
+import com.gabriele.notionlocal.ui.i18n.PostItStrings
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import com.gabriele.notionlocal.ui.theme.DarkSheet
 import com.gabriele.notionlocal.ui.theme.DarkSurface
@@ -179,6 +181,11 @@ fun PageOptionsSheet(
      */
     onAddCover: (() -> Unit)? = null,
     /**
+     * **"Add post-it"**, sotto "Add cover" (dal 15/12/2026, chiesto dall'utente): un post-it nuovo sopra la pagina o
+     * il database (vedi `PostIts.kt`). Null nei peek e dove non si può scrivere: allora la voce non c'è.
+     */
+    onAddPostIt: (() -> Unit)? = null,
+    /**
      * **"Proofing"** (dal 08/10/2026): il correttore di questa pagina, con
      * scritto accanto com'è adesso ([proofingValue]). Null per i database,
      * che non hanno testo da correggere: allora la voce non c'è.
@@ -247,10 +254,12 @@ fun PageOptionsSheet(
                 modifier = Modifier.padding(bottom = 12.dp)
             )
 
-            if (onAddCover != null || onAddComment != null) {
+            if (onAddCover != null || onAddPostIt != null || onAddComment != null) {
                 OptionsGroup {
                     if (onAddCover != null) OptionRow(icon = Icons.Filled.Image, label = EditorStrings.addCover, onClick = onAddCover)
-                    if (onAddCover != null && onAddComment != null) HorizontalDivider()
+                    if (onAddCover != null && onAddPostIt != null) HorizontalDivider()
+                    if (onAddPostIt != null) OptionRow(icon = Icons.AutoMirrored.Filled.StickyNote2, label = PostItStrings.add, onClick = onAddPostIt)
+                    if ((onAddCover != null || onAddPostIt != null) && onAddComment != null) HorizontalDivider()
                     if (onAddComment != null) OptionRow(icon = Icons.Outlined.ChatBubbleOutline, label = CommentStrings.addComment, onClick = onAddComment)
                 }
                 Spacer(modifier = Modifier.size(12.dp))

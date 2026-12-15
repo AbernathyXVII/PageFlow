@@ -488,7 +488,10 @@ data class PageEntity(
     // in dp, per tutte le righe di questa vista; null = quella di sempre. Vedi `withCellSizes` in `ColumnWidths.kt`.
     var rowHeight: Int? = null,
     // Le righe allargate o strette a mano, in questa vista: JSON {"idRiga": dp}. Vedi `withCellSizes` in `ColumnWidths.kt`.
-    var rowHeights: String? = null
+    var rowHeights: String? = null,
+    // **I post-it della pagina** (dal 15/12/2026, versione 74 del database, chiesto dall'utente): JSON di una lista di
+    // `PostIt` (vedi `PostIts.kt`); null = nessuno. Sui database li ha il database, non le sue viste.
+    var postItsJson: String? = null
 ) {
     companion object {
         // ID fisso invece di un UUID casuale: è l'unica vera pagina

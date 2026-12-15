@@ -668,6 +668,8 @@ fun DatabaseViewScreen(
     var showPageOptions by remember { mutableStateOf(false) }
     // Quante volte "Add a comment" è stato scelto dai tre puntini (vedi `LocalAddCommentRequest`).
     var commentRequest by remember { mutableIntStateOf(0) }
+    // Quante volte "Add post-it" è stato scelto dai tre puntini (vedi `PostItLayer`).
+    var postItRequest by remember { mutableIntStateOf(0) }
     var showDatabaseExport by remember { mutableStateOf(false) }
     var showAutomations by remember { mutableStateOf(false) }
     var moveExclusions by remember { mutableStateOf<PageRepository.MoveExclusions?>(null) }
@@ -849,6 +851,19 @@ fun DatabaseViewScreen(
                 .imePadding()
                 .onFocusChanged { anythingFocused = it.hasFocus }
         )
+        // **I post-it del database** (dal 15/12/2026, chiesto dall'utente): sopra le righe, fermi mentre scorrono.
+        // Non nei peek.
+        if (LocalPeekControls.current == null) {
+            menuPage?.let { shown ->
+                PostItLayer(
+                    page = shown,
+                    editable = canComment(shown),
+                    repository = factory.pageRepository,
+                    addRequest = postItRequest,
+                    modifier = Modifier.padding(padding).padding(POST_IT_MARGIN)
+                )
+            }
+        }
         }
     }
 
@@ -857,6 +872,14 @@ fun DatabaseViewScreen(
             PageOptionsSheet(
                 page = current,
                 onDismiss = { showPageOptions = false },
+                onAddPostIt = if (canComment(current) && LocalPeekControls.current == null) {
+                    {
+                        showPageOptions = false
+                        postItRequest++
+                    }
+                } else {
+                    null
+                },
                 onAddComment = if (canComment(current)) {
                     {
                         showPageOptions = false
