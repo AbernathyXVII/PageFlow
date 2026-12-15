@@ -210,6 +210,78 @@ class SubRowsTest {
         assertNull(viewModel.editTitleOf.value)
     }
 
+    // --- **I Select seguono la riga principale** (15/12/2026, chiesto dall'utente: coi gruppi, le sotto-righe senza
+    // valore finivano nel gruppo senza valore, lontane dalla loro riga) ---
+
+    private fun cell(row: DatabaseRowEntity, column: DatabaseColumnEntity = shelf) =
+        runBlocking { db.databaseDao().getCell(row.id, column.id)?.value.orEmpty() }
+
+    @Test
+    fun subRowsTakeTheSelectOfTheirRow() = runBlocking<Unit> {
+        val jam = row("Marmellata", 0)
+        val apricot = row("Albicocca", 1, jam.id)
+        val organic = row("Bio", 2, apricot.id)
+        val peach = row("Pesca", 3, jam.id)
+        listOf(jam, apricot, organic, peach).forEach { db.databaseDao().insertRow(it) }
+        // La pesca ha uno scaffale suo.
+        db.databaseDao().insertCell(DatabaseCellEntity(rowId = peach.id, columnId = shelf.id, value = "Frigo"))
+
+        // La marmellata va in "Dispensa": la sotto-riga vuota e la sua la seguono, la pesca no.
+        viewModel.setCellValue(jam, shelf, "Dispensa")
+        waitFor("le sotto-righe") { cell(organic) == "Dispensa" }
+        assertEquals("Dispensa", cell(apricot))
+        assertEquals("Frigo", cell(peach))
+
+        // Cambia ancora: chi aveva preso il suo valore lo segue di nuovo.
+        viewModel.setCellValue(jam, shelf, "Cantina")
+        waitFor("di nuovo") { cell(organic) == "Cantina" }
+        assertEquals("Cantina", cell(apricot))
+        assertEquals("Frigo", cell(peach))
+
+        // Una sotto-riga cambiata a mano tiene il suo valore, e la sua con lei.
+        viewModel.setCellValue(apricot, shelf, "Frigo")
+        waitFor("la sotto-riga") { cell(organic) == "Frigo" }
+        assertEquals("la riga sopra non la segue", "Cantina", cell(jam))
+        viewModel.setCellValue(jam, shelf, "Dispensa")
+        waitFor("Marmellata") { cell(jam) == "Dispensa" }
+        assertEquals("Frigo", cell(apricot))
+        assertEquals("Frigo", cell(organic))
+    }
+
+    @Test
+    fun createSubRowTakesEverySelectOfItsRow() = runBlocking<Unit> {
+        val tags = DatabaseColumnEntity(pageId = food.id, name = "Tag", type = ColumnType.MULTI_SELECT, orderIndex = 1)
+        val note = DatabaseColumnEntity(pageId = food.id, name = "Note", type = ColumnType.TEXT, orderIndex = 2)
+        db.databaseDao().insertColumn(tags)
+        db.databaseDao().insertColumn(note)
+        val jam = row("Marmellata", 0)
+        db.databaseDao().insertRow(jam)
+        db.databaseDao().insertCell(DatabaseCellEntity(rowId = jam.id, columnId = shelf.id, value = "Dispensa"))
+        db.databaseDao().insertCell(DatabaseCellEntity(rowId = jam.id, columnId = tags.id, value = "Dolce|Fatta in casa"))
+        db.databaseDao().insertCell(DatabaseCellEntity(rowId = jam.id, columnId = note.id, value = "Il testo no"))
+        viewModel.load(food.id)
+        waitFor("la riga") { viewModel.tableState.value.rows.size == 1 }
+        // Senza gruppi: prende lo stesso i Select e i Multi select, e solo quelli.
+        viewModel.addSubRow(viewModel.tableState.value.rows.single())
+        waitFor("la sotto-riga") { saved().size == 2 }
+        val sub = saved().single { it.id != jam.id }
+        waitFor("i suoi Select") { cell(sub, tags) == "Dolce|Fatta in casa" }
+        assertEquals("Dispensa", cell(sub))
+        assertEquals("", cell(sub, note))
+    }
+
+    @Test
+    fun aSubRowMovedUpTakesTheSelectOfItsNewRow() = runBlocking<Unit> {
+        val jam = row("Marmellata", 0)
+        val apricot = row("Albicocca", 1, jam.id)
+        val organic = row("Bio", 2, apricot.id)
+        listOf(jam, apricot, organic).forEach { db.databaseDao().insertRow(it) }
+        db.databaseDao().insertCell(DatabaseCellEntity(rowId = jam.id, columnId = shelf.id, value = "Dispensa"))
+        rows.deleteRow(apricot)
+        assertEquals(jam.id, saved().single { it.title == "Bio" }.parentRowId)
+        assertEquals("Dispensa", cell(organic))
+    }
+
     @Test
     fun theArrowOpensAndClosesWithoutTouchingLastEdited() = runBlocking<Unit> {
         val jam = row("Marmellata", 0)

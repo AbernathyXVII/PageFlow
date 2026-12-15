@@ -300,7 +300,10 @@ class DatabaseRepository(private val db: AppDatabase) {
      */
     suspend fun deleteRow(row: DatabaseRowEntity): String? = db.withTransaction {
         val current = dao.getRowById(row.id) ?: row
+        val kids = dao.getSubRows(row.id)
         dao.reparentRows(row.id, row.parentRowId)
+        // Salite sotto un'altra riga, prendono i suoi Select e Multi select dove sono vuote (vedi `setTagCell`).
+        row.parentRowId?.let { parent -> kids.forEach { inheritTags(it, parent) } }
         dao.deleteRow(current)
         // Le sue copie di "Link to" se ne vanno con lei (dal 01/12/2026); la pagina, se è la stessa, dopo l'ultima.
         val gone = hashSetOf(current.id)
@@ -576,6 +579,42 @@ class DatabaseRepository(private val db: AppDatabase) {
             setCellValue(parentId, columnId, if (allChecked) "true" else "false")
             child = dao.getRowById(parentId)
         }
+    }
+
+    /**
+     * **Un Select o un Multi select, e le sotto-righe che lo seguono** (dal 15/12/2026, chiesto dall'utente: coi
+     * gruppi, le sotto-righe senza valore finivano nel gruppo senza valore, lontane dalla loro riga). Le
+     * sotto-righe vuote, o col valore che la riga aveva prima, prendono quello nuovo, fino in fondo; una con un valore
+     * suo lo tiene, e le sue con lei. In una transazione, come [setCheckbox].
+     */
+    suspend fun setTagCell(rowId: String, columnId: String, value: String) = db.withTransaction {
+        val before = dao.getCell(rowId, columnId)?.value.orEmpty()
+        setCellValue(rowId, columnId, value)
+        val below = ArrayDeque(dao.getSubRows(rowId).map { it to before })
+        val visited = hashSetOf(rowId)
+        while (below.isNotEmpty()) {
+            val (sub, parentBefore) = below.removeFirst()
+            if (!visited.add(sub.id)) continue
+            val own = dao.getCell(sub.id, columnId)?.value.orEmpty()
+            if (own.isNotEmpty() && own != parentBefore) continue
+            if (own != value) setCellValue(sub.id, columnId, value)
+            below.addAll(dao.getSubRows(sub.id).map { it to own })
+        }
+    }
+
+    /**
+     * Le celle Select e Multi select vuote di [row], appena finita sotto [parentId], prendono il valore di lei (e
+     * le sotto-righe di [row] con loro, vedi [setTagCell]). Le proprietà che ha preso.
+     */
+    suspend fun inheritTags(row: DatabaseRowEntity, parentId: String): List<String> = db.withTransaction {
+        dao.getColumnsForPageOnce(row.pageId)
+            .filter { it.type == ColumnType.SELECT || it.type == ColumnType.MULTI_SELECT }
+            .mapNotNull { column ->
+                val value = dao.getCell(parentId, column.id)?.value.orEmpty()
+                if (value.isEmpty() || !dao.getCell(row.id, column.id)?.value.isNullOrEmpty()) return@mapNotNull null
+                setTagCell(row.id, column.id, value)
+                column.id
+            }
     }
 
     // --- "Relation" (dal 21/10/2026): vedi `Relations.kt` ---
