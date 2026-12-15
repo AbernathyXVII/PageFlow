@@ -1126,6 +1126,33 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🆕 v0.159 — 15/12/2026 · 18:10 — Post-its
+*(Claude Code on the PC; not yet tested by the user; 1550 tests passed)*
+
+- **[New feature]** **[📱 Mobile · 💻 PC]** **Post-its on pages and
+  databases.** "Add post-it" in the ⋯ menu (under "Add cover";
+  at the top of the menu of a database) puts a square yellow note over the
+  page or the database, with the cursor already inside. It holds plain
+  text, line breaks too, and stays still in the window while the page
+  scrolls under it. Each click adds one more, a little lower
+  - **The "–" at the top closes it** into a small post-it icon in the same
+    corner. On the PC, with the mouse over the icon the post-it opens, and
+    goes back to the icon when the mouse leaves; a click on the icon keeps
+    it open. On the phone a tap on the icon opens it
+  - **Moved by its top strip**: it stays where it is left, also after
+    closing the app
+  - **Deleted with the right click** on the PC (a long press on the phone):
+    "Delete post-it", with a question first when it has some text
+  - Saved with the page, so they go in the backups and in the Wi‑Fi sync.
+    Not on read-only or locked pages (there they can only be read), not in
+    the Side and Center peeks, not in the PDF or the exports
+- **[Project]** Database version 74: `PageEntity.postItsJson`, with the
+  migration on the phone and on the PC (`MIGRATION_73_74_SQL`); the Wi‑Fi
+  sync needs the same version on both: update the phone and the PC
+  together. `PostIts.kt` (`PostIt`, `PostItLayer`), `PageDao.setPostIts`,
+  `PostItStrings`. Tests: `DesktopPostItTest`, `DesktopPageCommentsTest`
+  (a version 70 database is updated)
+
 ### 🆕 v0.158 — 15/12/2026 · 17:32 — Arrows while typing
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1545 tests passed)*
 

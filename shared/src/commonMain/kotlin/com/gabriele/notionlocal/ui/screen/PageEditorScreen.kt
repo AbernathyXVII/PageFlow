@@ -1973,6 +1973,8 @@ private fun PageEditorContent(
     }
     // Quante volte "Add a comment" è stato scelto dai tre puntini (vedi `PageComments`).
     var commentRequest by remember { mutableIntStateOf(0) }
+    // Quante volte "Add post-it" è stato scelto dai tre puntini (vedi `PostItLayer`).
+    var postItRequest by remember { mutableIntStateOf(0) }
     // "Proofing" dai tre puntini: vedi `PageProofingSheet`.
     var showProofing by remember { mutableStateOf(false) }
     // "Paragraph" (dal 21/10/2026): della pagina dai tre puntini, o di un
@@ -4466,6 +4468,24 @@ private fun PageEditorContent(
                     )
                 }
             }
+            // **I post-it** (dal 15/12/2026, chiesto dall'utente): sopra la pagina, fermi mentre scorre; sotto i tre
+            // puntini. Non nei peek.
+            if (!inPeek) {
+                page?.let { shown ->
+                    PostItLayer(
+                        page = shown,
+                        editable = canComment(shown),
+                        repository = factory.pageRepository,
+                        addRequest = postItRequest,
+                        modifier = Modifier
+                            .padding(
+                                top = padding.calculateTopPadding() + FLOATING_BUTTON_MARGIN * 2 + FLOATING_BUTTON_SIZE,
+                                start = POST_IT_MARGIN, end = POST_IT_MARGIN, bottom = POST_IT_MARGIN
+                            )
+                            .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
+                    )
+                }
+            }
         }
         }
     }
@@ -4718,6 +4738,14 @@ private fun PageEditorContent(
                     {
                         showPageOptions = false
                         editingImage = PageImageTarget.COVER
+                    }
+                } else {
+                    null
+                },
+                onAddPostIt = if (canComment(current) && LocalPeekControls.current == null) {
+                    {
+                        showPageOptions = false
+                        postItRequest++
                     }
                 } else {
                     null
