@@ -62,7 +62,7 @@ import java.nio.file.Files
  * mouse sopra, piccolo, anche nei Select** (15/12/2026, chiesto dall'utente): prima veniva con Esc, e solo nelle celle
  * di testo e numeri; Esc ora smette di scrivere e basta. **Ctrl+Z e Ctrl+Y** lo tolgono e lo rimettono, e il pallino
  * si prende anche dalla sua metà dentro la cella, dove c'è la striscia per allungare la riga (15/12/2026, chiesti
- * dall'utente).
+ * dall'utente). **Anche le caselle**, spuntate o no come quella da cui si parte.
  */
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
 class DesktopCellFillTest {
@@ -90,6 +90,8 @@ class DesktopCellFillTest {
             optionsJson = """[{"label":"Dolci"}]"""
         ))
         db.databaseDao().insertCell(DatabaseCellEntity(rowId = "a", columnId = "tipo", value = "Dolci"))
+        db.databaseDao().insertColumn(DatabaseColumnEntity(id = "fatto", pageId = "spesa", name = "Fatto", type = ColumnType.CHECKBOX, orderIndex = 2))
+        db.databaseDao().insertCell(DatabaseCellEntity(rowId = "a", columnId = "fatto", value = "true"))
     }
 
     @After
@@ -249,6 +251,14 @@ class DesktopCellFillTest {
             pull(cornerOf("Dolci"), "Riga C", "select", inside = true)
             waitValues("il Select", "tipo", listOf("Dolci", "Dolci", null))
             assertEquals("nessuna riga allungata", null, runBlocking { AppDatabase.getInstance(context).pageDao().getById("spesa")?.rowHeights })
+
+            // Una casella spuntata spunta quelle sotto; una non spuntata le toglie.
+            pull(cornerOf("Fatto"), "Riga D", "checkbox")
+            waitValues("caselle spuntate", "fatto", listOf("true", "true", "true"))
+            runBlocking { AppDatabase.getInstance(context).databaseDao().insertCell(DatabaseCellEntity(rowId = "a", columnId = "fatto", value = "false")) }
+            frames(10)
+            pull(cornerOf("Fatto"), "Riga C", "unchecked")
+            waitValues("caselle tolte", "fatto", listOf("false", "false", "true"))
 
             // Esc mentre si scrive in una cella: si smette di scrivere, e basta.
             val before = fields()

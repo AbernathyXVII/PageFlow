@@ -1126,6 +1126,17 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.157.9 — 15/12/2026 · 15:22 — The fill handle on checkboxes
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1543 tests passed)*
+
+- **[Change]** **[💻 PC]** **The fill handle on checkboxes too.** On
+  the bottom-right corner of a Checkbox cell comes the dot: dragged, the
+  boxes below are ticked if the first one is ticked, and unticked if it
+  is not. Ctrl+Z and Ctrl+Y work as on the other cells
+- **[Project]** `ColumnType.CHECKBOX` in `FILLABLE_TYPES`;
+  `DatabaseViewModel.fillCells` writes "true"/"false" to checkboxes.
+  Test `DesktopCellFillTest`
+
 ### ✏️ v0.157.8 — 15/12/2026 · 14:55 — The fill handle only under the mouse
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1543 tests passed)*
 
