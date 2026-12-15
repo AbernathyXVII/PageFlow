@@ -1126,6 +1126,25 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.157.7 — 15/12/2026 · 13:15 — Ctrl+Z on the fill handle, and the handle easy to grab
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1543 tests passed)*
+
+- **[Change]** **[💻 PC]** **Ctrl+Z and Ctrl+Y on the fill handle.**
+  Ctrl+Z puts back the values the cells had before they were filled
+  with the dot, Ctrl+Y fills them again, like the widths and heights of the
+  tables: the same keys go back through both, in the order they were made
+- **[Bug fix]** **[💻 PC]** **The fill handle is easy to grab.** The
+  bottom edge of a row, which dragged makes it taller, covered the half of
+  the dot inside the cell: the mouse showed the arrow of the row and the
+  row grew instead of filling. Now, near the bottom-right corner of a
+  cell, the dot comes and takes the mouse, without the arrow; along the
+  rest of the edge the row is made taller as before
+- **[Project]** `fillHandleHover` takes the press on the dot in the
+  Initial pass (`CellChoice.onHandle`, `FillHandle` only draws);
+  `DatabaseViewModel.fillCells` and `TableChange` (sizes and fills in one
+  undo history, `undoTableChange`, `Shortcuts.tableUndo`). Test
+  `DesktopCellFillTest`
+
 ### ✏️ v0.157.6 — 15/12/2026 · 12:15 — The fill handle comes with the mouse, and sub rows take the Select of their row
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1543 tests passed)*
 

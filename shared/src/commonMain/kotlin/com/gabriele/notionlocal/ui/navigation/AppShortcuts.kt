@@ -114,11 +114,12 @@ open class Shortcuts {
     var capturing = false
 
     /**
-     * **Ctrl+Z e Ctrl+Y sulle misure delle tabelle** (dal 08/12/2026, chiesto dall'utente): la tabella che ha
-     * cambiato per ultima una larghezza o un'altezza (vero = annulla; risponde se l'ha fatto). Sono suoi finché
-     * non si preme un altro tasto o non ha più niente da annullare; poi tornano alla pagina.
+     * **Ctrl+Z e Ctrl+Y sulle misure delle tabelle** (dal 08/12/2026, chiesto dall'utente) **e sul pallino per
+     * riempire** (dal 15/12/2026): la tabella che ha cambiato per ultima una larghezza, un'altezza o delle celle col
+     * pallino (vero = annulla; risponde se l'ha fatto). Sono suoi finché non si preme un altro tasto o non ha più
+     * niente da annullare; poi tornano alla pagina.
      */
-    var cellSizesUndo: ((Boolean) -> Boolean)? = null
+    var tableUndo: ((Boolean) -> Boolean)? = null
 
     /** Una scorciatoia dell'utente (non un incolla: quelli li fa il campo, vedi `pasteModeOf`). */
     private fun runCustom(command: ShortcutCommand) {
@@ -138,12 +139,12 @@ open class Shortcuts {
     /** Un tasto arrivato alla finestra del PC, prima di tutti: vero se era una scorciatoia ed è stata fatta. */
     fun windowKey(event: KeyEvent): Boolean {
         if (capturing) return false
-        cellSizesUndo?.let { sizes ->
+        tableUndo?.let { table ->
             val undo = undoKeyOf(event)
             if (undo != null) {
-                if (sizes(undo)) return true
+                if (table(undo)) return true
             } else if (event.type == KeyEventType.KeyDown && event.key !in MODIFIER_KEYS) {
-                cellSizesUndo = null
+                tableUndo = null
             }
         }
         // Prima quelle scelte dall'utente in "Custom shortcuts" (dal 26/11/2026): valgono più di quelle di sempre.
