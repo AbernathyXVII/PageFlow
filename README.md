@@ -1126,6 +1126,18 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🔧 v0.157.9.1 — 15/12/2026 · 16:19 — Row names no longer emptied while the name property is deleted
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1543 tests passed)*
+
+- **[Bug fix]** **[📱 Mobile · 💻 PC]** **Row names no longer emptied.** When
+  the main property had become a real column (Change type on Name) and
+  that column was deleted while the rows were still taking their names
+  from it, the rows read after the deletion got an empty name. Now the
+  names are read and written all together, before or after the deletion,
+  never in the middle
+- **[Project]** `DatabaseRepository.syncTitle` and `syncTitles` in one
+  transaction each; `TitleColumnTest` no longer fails now and then
+
 ### ✏️ v0.157.9 — 15/12/2026 · 15:22 — The fill handle on checkboxes
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1543 tests passed)*
 
