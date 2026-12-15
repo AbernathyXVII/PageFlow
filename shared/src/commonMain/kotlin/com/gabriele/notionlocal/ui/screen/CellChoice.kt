@@ -42,9 +42,10 @@ import kotlin.math.abs
 // **Il pallino per riempire, come in Excel** (dal 24/11/2026, chiesto
 // dall'utente con le foto di Notion): trascinando in giù (o in su) il pallino
 // nell'angolo in basso a destra di una cella, le celle della stessa colonna si
-// colorano e, lasciato il mouse, prendono il suo valore. **Col mouse sopra la
-// cella, piccolo** (dal 15/12/2026, chiesto dall'utente): prima veniva con Esc,
-// e solo nelle celle di testo e numeri; ora Esc smette di scrivere e basta.
+// colorano e, lasciato il mouse, prendono il suo valore. **Col mouse sopra,
+// piccolo** (dal 15/12/2026, chiesto dall'utente): prima veniva con Esc, e solo
+// nelle celle di testo e numeri; ora Esc smette di scrivere e basta. Si vede solo
+// col mouse proprio sull'angolo, non passando sulla cella (v0.157.8).
 // ---------------------------------------------------------------------------
 
 /** C'è solo mentre si vede il pallino: per i test. */
@@ -68,8 +69,8 @@ class CellChoice {
     /** Il mouse è sul pallino di [hovered]: lì la striscia per allungare la riga non c'è (vedi `RowEdgeGrab`). */
     var onHandle by mutableStateOf(false)
 
-    /** La cella col pallino: quella da cui lo si trascina, o quella col mouse sopra. */
-    val handleAt: String? get() = fillFrom ?: hovered
+    /** La cella col pallino: quella da cui lo si trascina, o quella col mouse sul suo angolo. */
+    val handleAt: String? get() = fillFrom ?: hovered?.takeIf { onHandle }
 
     /** Dove sta ogni cella col pallino che si vede, nella finestra. */
     internal val bounds = HashMap<String, Rect>()
@@ -161,7 +162,7 @@ private suspend fun AwaitPointerEventScope.fill(choice: CellChoice, from: String
 }
 
 /**
- * Una cella di tabella col pallino per riempire, se [fillable]: registra dove sta e, col mouse sopra, ha il pallino.
+ * Una cella di tabella col pallino per riempire, se [fillable]: registra dove sta e, col mouse sul suo angolo, ha il pallino.
  * Mentre se ne trascina il pallino ha il bordo blu, e quelle che prenderanno il valore il fondo azzurro.
  */
 @Composable

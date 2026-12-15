@@ -1126,6 +1126,16 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.157.8 — 15/12/2026 · 14:55 — The fill handle only under the mouse
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1543 tests passed)*
+
+- **[Change]** **[💻 PC]** **The fill handle shows only with the mouse on
+  it.** Passing over a cell no longer shows the dot: it appears when
+  the mouse is on the bottom-right corner of the cell, where it is
+  grabbed, and goes away as soon as the mouse leaves the corner
+- **[Project]** `CellChoice.handleAt` takes the hovered cell only with
+  `onHandle`. Test `DesktopCellFillTest`
+
 ### ✏️ v0.157.7 — 15/12/2026 · 13:15 — Ctrl+Z on the fill handle, and the handle easy to grab
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1543 tests passed)*
 
