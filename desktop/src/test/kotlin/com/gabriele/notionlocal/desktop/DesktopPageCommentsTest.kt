@@ -81,7 +81,7 @@ class DesktopPageCommentsTest {
         dir.deleteRecursively()
     }
 
-    /** Un database della versione 70 (senza la colonna dei commenti né quelle della 72 e della 73) si apre, si aggiorna e non perde niente. */
+    /** Un database della versione 70 (senza la colonna dei commenti né quelle della 72, della 73 e della 74) si apre, si aggiorna e non perde niente. */
     @Test
     fun aVersion70DatabaseIsUpdated() {
         val file = File(dir, "notion_local.db")
@@ -97,6 +97,8 @@ class DesktopPageCommentsTest {
             listOf("moreFiltersJson", "rowHeight", "rowHeights").forEach { connection.execSQL("ALTER TABLE pages DROP COLUMN $it") }
             // E senza quelle della 73 (dal 08/12/2026): la riga e la larghezza della pagina dei tratti.
             listOf("lineBlockId", "lineOffset", "pageWidth").forEach { connection.execSQL("ALTER TABLE ink_strokes DROP COLUMN $it") }
+            // E senza quella della 74 (dal 15/12/2026): i post-it.
+            connection.execSQL("ALTER TABLE pages DROP COLUMN postItsJson")
             connection.execSQL("PRAGMA user_version = 70")
         }
         runBlocking {
@@ -109,6 +111,8 @@ class DesktopPageCommentsTest {
             assertEquals(60, db.pageDao().getById("vecchia")?.rowHeight)
             db.inkDao().insertAll(listOf(InkStrokeEntity(pageId = "vecchia", anchor = "b", tool = InkTool.PEN, color = 0, width = 2f, points = "1,2,50", lineBlockId = "b", lineOffset = 30f, pageWidth = 412f)))
             assertEquals(412f, db.inkDao().getForPageOnce("vecchia").single().pageWidth)
+            repo.setPostIts("vecchia", """[{"id":"n","text":"Nota"}]""")
+            assertEquals("""[{"id":"n","text":"Nota"}]""", db.pageDao().getById("vecchia")?.postItsJson)
             db.close()
         }
     }

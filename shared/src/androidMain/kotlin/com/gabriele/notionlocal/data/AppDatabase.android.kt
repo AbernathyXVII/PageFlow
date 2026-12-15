@@ -862,6 +862,13 @@ private object PhoneMigrations {
         }
     }
 
+    /** I post-it delle pagine (dal 15/12/2026): vedi `MIGRATION_73_74_SQL`. */
+    private val MIGRATION_73_74 = object : Migration(73, 74) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(MIGRATION_73_74_SQL)
+        }
+    }
+
     private val MIGRATION_69_70 = object : Migration(69, 70) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL(
@@ -1080,6 +1087,7 @@ private object PhoneMigrations {
         MIGRATION_69_70,
         MIGRATION_70_71,
         MIGRATION_71_72,
-        MIGRATION_72_73
+        MIGRATION_72_73,
+        MIGRATION_73_74
     )
 }
