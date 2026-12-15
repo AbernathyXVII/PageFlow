@@ -2544,7 +2544,8 @@ class DatabaseViewModel(
         }
         if (targets.isEmpty()) return
         fun write(values: List<String>) = targets.forEachIndexed { i, (row, column) -> setCellValue(row, column, values[i]) }
-        val after = List(targets.size) { value }
+        // Una casella mai toccata non ha valore: riempiendo, non spuntata come quando la si toglie.
+        val after = targets.map { (_, column) -> if (column.type == ColumnType.CHECKBOX) (value == "true").toString() else value }
         write(after)
         rememberChange(TableChange(undo = { write(targets.map { it.third }) }, redo = { write(after) }))
     }
