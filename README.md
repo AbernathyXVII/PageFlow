@@ -1127,7 +1127,7 @@ say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
 ### 🆕 v0.159 — 15/12/2026 · 18:10 — Post-its
-*(Claude Code on the PC; not yet tested by the user; 1550 tests passed)*
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1550 tests passed)*
 
 - **[New feature]** **[📱 Mobile · 💻 PC]** **Post-its on pages and
   databases.** "Add post-it" in the ⋯ menu (under "Add cover";
