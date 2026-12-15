@@ -77,7 +77,12 @@ data class PdfLayout(
     val bodySize: Float,
     val titleSize: Float,
     /** Punti per dp: quanto è grande qui un dp del telefono. Null = un documento, senza disegni. */
-    val dpScale: Float?
+    val dpScale: Float?,
+    /**
+     * Il margine in più ai lati, in punti, quando la pagina sta sul foglio più piccola della sua larghezza (vedi
+     * [screen]): è già in [margin], e i disegni si spostano di tanto.
+     */
+    val inset: Float = 0f
 ) {
     companion object {
         val DOCUMENT = PdfLayout(
@@ -94,23 +99,29 @@ data class PdfLayout(
          * affiancati venivano stretti e col testo grande, coi disegni tutto minuscolo): le proporzioni dello schermo,
          * col disegno e senza, sul foglio (A4 verticale, A4 orizzontale, A3 orizzontale) dove il testo viene più vicino
          * agli 11 punti di un documento, mai sotto [MIN_BODY_PT] finché c'è un foglio più grande. Stretta come un
-         * telefono, come il telefono ([phone]).
+         * telefono, come il telefono ([phone]). **Mai più grande di un documento** (dal 15/12/2026, chiesto
+         * dall'utente: la pagina centrata veniva col testo a 14 punti, «un po' troppo grandino»): il testo resta a 11
+         * punti e la larghezza che avanza va nei margini ai lati.
          */
         fun screen(widthDp: Float): PdfLayout {
             if (widthDp < PdfExport.SIDE_BY_SIDE_MIN_DP) return phone(widthDp)
             fun body(sheet: Pair<Float, Int>) = BODY_DP * sheet.first / widthDp
             val (width, height) = PC_SHEETS.filter { body(it) >= MIN_BODY_PT }.minByOrNull { abs(body(it) - DOCUMENT_BODY_PT) } ?: PC_SHEETS.last()
-            return scaled(widthDp, width, height)
+            return scaled(widthDp, width, height, maxScale = DOCUMENT_BODY_PT / BODY_DP)
         }
 
-        /** Tutta la pagina larga [widthDp] sulla larghezza del foglio, e ogni misura dell'editor in proporzione. */
-        private fun scaled(widthDp: Float, sheetWidth: Float, sheetHeight: Int): PdfLayout {
-            val s = sheetWidth / widthDp
+        /**
+         * La pagina larga [widthDp] sulla larghezza del foglio, e ogni misura dell'editor in proporzione; con
+         * [maxScale] non più grande di così, al centro del foglio.
+         */
+        private fun scaled(widthDp: Float, sheetWidth: Float, sheetHeight: Int, maxScale: Float = Float.MAX_VALUE): PdfLayout {
+            val s = min(sheetWidth / widthDp, maxScale)
+            val inset = (sheetWidth - widthDp * s) / 2f
             return PdfLayout(
                 pageWidth = sheetWidth.toInt(), pageHeight = sheetHeight,
-                margin = SIDE_PADDING_DP * s, marginTop = 24f * s, marginBottom = 28f * s,
+                margin = SIDE_PADDING_DP * s + inset, marginTop = 24f * s, marginBottom = 28f * s,
                 titleTop = HEADER_TITLE_TOP_DP * s,
-                bodySize = BODY_DP * s, titleSize = 30f * s, dpScale = s
+                bodySize = BODY_DP * s, titleSize = 30f * s, dpScale = s, inset = inset
             )
         }
 
@@ -196,7 +207,7 @@ class PdfExport(
      * **Le colonne affiancate** (dal 08/12/2026), come sul PC; nel PDF coi disegni fatti sul telefono, dove
      * stanno una sotto l'altra, restano così, perché i tratti cadano al loro posto.
      */
-    private val sideBySide = layout.dpScale?.let { layout.pageWidth / it >= SIDE_BY_SIDE_MIN_DP } ?: true
+    private val sideBySide = layout.dpScale?.let { (layout.pageWidth - 2 * layout.inset) / it >= SIDE_BY_SIDE_MIN_DP } ?: true
 
     /** Lo spazio prima di ogni colonna che non è la prima, come nell'editor (`PAGE_LEFT_INSET`). */
     private val columnGap = layout.dpScale?.let { COLUMN_GAP_DP * it } ?: indent
@@ -817,8 +828,8 @@ class PdfExport(
         blockTops: Map<String, Spot>
     ) {
         val s = layout.dpScale ?: return
-        val pageDp = layout.pageWidth / s
-        val textLeft = layout.margin / s
+        val pageDp = (layout.pageWidth - 2 * layout.inset) / s
+        val textLeft = (layout.margin - layout.inset) / s
         for (stroke in strokes.sortedBy { it.tool != InkTool.HIGHLIGHTER }) {
             // `lineOffset`: quanto la riga sta sotto l'origine dei punti (sul PC anche la barra in cima).
             val line = stroke.lineBlockId?.let { blockTops[it] } ?: headerTop.takeIf { stroke.anchor == InkStrokeEntity.HEADER_ANCHOR }
@@ -842,7 +853,7 @@ class PdfExport(
                 sheets.drawOn(sheet) { canvas ->
                     canvas.save()
                     canvas.clipRect(0f, top, layout.pageWidth.toFloat(), bottom)
-                    canvas.translate(0f, shift)
+                    canvas.translate(layout.inset, shift)
                     canvas.drawPath(path, paint)
                     canvas.restore()
                 }
