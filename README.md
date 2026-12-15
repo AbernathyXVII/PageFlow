@@ -1126,6 +1126,34 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.157.6 — 15/12/2026 · 12:15 — The fill handle comes with the mouse, and sub rows take the Select of their row
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1543 tests passed)*
+
+- **[Change]** **[💻 PC]** **The fill handle of the database cells comes
+  with the mouse.** The small dot in the bottom-right corner of a
+  cell, which dragged down (or up) gives its value to the cells of the same
+  column, now appears with the mouse over the cell, without pressing Esc,
+  and it is smaller. It is there in Text, Number, Select, Multi select,
+  Status, Date, People, URL and Color cells, not only in text and numbers.
+  Esc in a cell now just stops writing: the chosen cell with the blue
+  border, its arrows, Enter and Delete are gone
+- **[Change]** **[📱 Mobile · 💻 PC]** **Sub rows take the Select and Multi
+  select of their row.**
+  In a table grouped by a Select, the sub rows without a value ended up
+  in the group without a value, away from their row. Now a new sub row
+  takes every Select and Multi select of its row; when one of them changes
+  in a row, its sub rows that are empty or still have the old value follow
+  it, down to the last level, while a sub row with a value of its own
+  keeps it. Sub rows that go one level up because their row was deleted
+  take the values of their new row where they are empty
+- **[Project]** `CellChoice`: `hovered`, `fillFrom`, `hoverAt()` and
+  `Modifier.fillHandleHover` on the whole table (for Compose the mouse
+  leaves a cell even over the half of the dot that sticks out of it),
+  `FillableCell` and `FILLABLE_TYPES`; gone `chosen`, `onKey`, `next`,
+  `CellChoiceKeys` and `CellGrid.edit`. `DatabaseRepository.setTagCell`
+  and `inheritTags`. Tests `DesktopCellFillTest` and three new in
+  `SubRowsTest`
+
 ### ✏️ v0.157.5 — 15/12/2026 · 10:40 — The PDF is never bigger than a document
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1540 tests passed)*
 

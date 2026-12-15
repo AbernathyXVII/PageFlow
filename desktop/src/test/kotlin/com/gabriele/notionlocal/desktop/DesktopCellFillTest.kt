@@ -53,9 +53,10 @@ import java.io.File
 import java.nio.file.Files
 
 /**
- * **Il pallino per riempire, come in Excel** (24/11/2026, chiesto dall'utente con le foto di Notion): scrivendo in
- * una cella, Esc la lascia scelta col bordo blu e un pallino in basso a destra; trascinandolo in giù le celle sotto
- * della stessa colonna prendono il suo valore.
+ * **Il pallino per riempire, come in Excel** (24/11/2026, chiesto dall'utente con le foto di Notion): trascinando in
+ * giù il pallino in basso a destra di una cella, le celle sotto della stessa colonna prendono il suo valore. **Col
+ * mouse sopra, piccolo, anche nei Select** (15/12/2026, chiesto dall'utente): prima veniva con Esc, e solo nelle celle
+ * di testo e numeri; Esc ora smette di scrivere e basta.
  */
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
 class DesktopCellFillTest {
@@ -78,6 +79,11 @@ class DesktopCellFillTest {
             db.databaseDao().insertRow(DatabaseRowEntity(id = id, pageId = "spesa", title = "Riga ${id.uppercase()}", orderIndex = i))
         }
         db.databaseDao().insertCell(DatabaseCellEntity(rowId = "a", columnId = "num", value = "7"))
+        db.databaseDao().insertColumn(DatabaseColumnEntity(
+            id = "tipo", pageId = "spesa", name = "Tipo", type = ColumnType.SELECT, orderIndex = 1,
+            optionsJson = """[{"label":"Dolci"}]"""
+        ))
+        db.databaseDao().insertCell(DatabaseCellEntity(rowId = "a", columnId = "tipo", value = "Dolci"))
     }
 
     @After
@@ -142,43 +148,73 @@ class DesktopCellFillTest {
             File("build/desktop-screenshots").mkdirs()
             File("build/desktop-screenshots", "$name.png").writeBytes(org.jetbrains.skia.Image.makeFromBitmap(it).encodeToData(EncodedImageFormat.PNG)!!.bytes)
         }
-        fun value(row: String) = runBlocking { AppDatabase.getInstance(context).databaseDao().getCell(row, "num")?.value }
-        try {
-            frames(40)
-            // Nella cella del 7: si scrive, poi Esc la lascia scelta, col pallino.
-            val seven = at("7")
-            mouse(PointerEventType.Move, seven.center, false)
-            mouse(PointerEventType.Press, seven.center, true)
-            mouse(PointerEventType.Release, seven.center, false)
-            frames(10)
-            assertEquals("niente pallino mentre si scrive", null, handle())
-            key(Key.Escape)
-            shot("fill_chosen")
-            val grip = handle() ?: error("dopo Esc il pallino non c'è")
-
-            // Il pallino in giù fino all'ultima riga: le tre celle sotto prendono il 7. Preso dalla metà che sporge
-            // fuori dalla cella, sull'angolo: anche lì si afferra.
-            val bottom = at("Riga D").center.y
+        fun value(row: String, column: String = "num") =
+            runBlocking { AppDatabase.getInstance(context).databaseDao().getCell(row, column)?.value }
+        fun fields() = onWindowThread {
+            scene.semanticsOwners.flatMap { it.getAllSemanticsNodes(mergingEnabled = false) }
+                .count { it.config.getOrNull(SemanticsProperties.EditableText) != null }
+        }
+        /** Il pallino trascinato dalla metà che sporge fuori dalla cella, sull'angolo, fino all'altezza di [to]. */
+        fun pull(grip: Rect, to: String, name: String) {
+            val bottom = at(to).center.y
             val outside = Offset(grip.center.x + 2f, grip.center.y + 2f)
             mouse(PointerEventType.Move, outside, false)
+            frames(2)
+            assertEquals("il pallino resta col mouse sulla sua metà fuori", grip, handle())
             mouse(PointerEventType.Press, outside, true)
             frames(2)
             for (step in 1..10) {
                 mouse(PointerEventType.Move, Offset(outside.x, outside.y + (bottom - outside.y) * step / 10f), true)
                 frames(1)
             }
-            shot("fill_dragging")
+            shot("fill_${name}_dragging")
             mouse(PointerEventType.Release, Offset(outside.x, bottom), false)
             frames(10)
+        }
+        try {
+            frames(40)
+            // Col mouse fuori dalle celle, niente pallino; sul nome, che non si riempie, nemmeno.
+            mouse(PointerEventType.Move, Offset(990f, 590f), false)
+            frames(3)
+            assertEquals(null, handle())
+            mouse(PointerEventType.Move, at("Riga B").center, false)
+            frames(3)
+            assertEquals("niente pallino sul nome", null, handle())
+
+            // Col mouse sopra la cella del 7, senza toccarla: il pallino, piccolo.
+            mouse(PointerEventType.Move, at("7").center, false)
+            frames(5)
+            shot("fill_hover")
+            val grip = handle() ?: error("col mouse sopra il pallino non c'è")
+            assertEquals("si afferra largo 12 dp", 12f, grip.width, 0.5f)
+
+            // In giù fino all'ultima riga: le tre celle sotto prendono il 7.
+            pull(grip, "Riga D", "number")
             shot("fill_done")
             val end = System.currentTimeMillis() + 5_000
             while (System.currentTimeMillis() < end && value("d") != "7") Thread.sleep(50)
             assertEquals("le tre righe sotto", listOf("7", "7", "7"), listOf(value("b"), value("c"), value("d")))
             assertEquals("la prima resta", "7", value("a"))
 
-            // Esc la lascia.
+            // Anche un Select: fino alla terza riga.
+            mouse(PointerEventType.Move, at("Dolci").center, false)
+            frames(5)
+            pull(handle() ?: error("nel Select il pallino non c'è"), "Riga C", "select")
+            val until = System.currentTimeMillis() + 5_000
+            while (System.currentTimeMillis() < until && value("c", "tipo") != "Dolci") Thread.sleep(50)
+            assertEquals(listOf("Dolci", "Dolci", null), listOf(value("b", "tipo"), value("c", "tipo"), value("d", "tipo")))
+
+            // Esc mentre si scrive in una cella: si smette di scrivere, e basta.
+            val before = fields()
+            val seven = nodes().filter { it.first == "7" }.maxBy { it.third.top }.third
+            mouse(PointerEventType.Move, seven.center, false)
+            mouse(PointerEventType.Press, seven.center, true)
+            mouse(PointerEventType.Release, seven.center, false)
+            frames(10)
+            assertEquals("si scrive nella cella", before + 1, fields())
             key(Key.Escape)
-            assertEquals("Esc toglie la scelta", null, handle())
+            assertEquals("dopo Esc non si scrive più", before, fields())
+            assertEquals("il valore resta", "7", value("d"))
         } finally {
             onWindowThread { scene.close() }
         }
