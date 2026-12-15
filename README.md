@@ -1126,6 +1126,21 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.157.5 — 15/12/2026 · 10:40 — The PDF is never bigger than a document
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1540 tests passed)*
+
+- **[Change]** **[💻 PC]** **The PDF of a narrow page is no longer blown
+  up.** The PDF took the proportions of the page on the screen by
+  stretching it to the width of the sheet, so a page without Full width came
+  out with the text at 14 points and the tables at 13; now the text never
+  goes over the 11 points of a document, and the width left over becomes
+  margin on both sides. Columns, databases and drawings keep the
+  proportions of the screen, and a drawing stays where it was made
+- **[Project]** `PdfLayout.inset` (the extra side margin, already in
+  `margin`): `screen()` caps the scale at 11/16 points per dp, the drawings
+  move right by `inset`. Test
+  `DesktopPdfScreenTest.theCenteredPageIsNoBiggerThanADocument`
+
 ### ✏️ v0.157.4 — 15/12/2026 · 10:05 — Color cells keep their color in the PDF
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1539 tests passed)*
 

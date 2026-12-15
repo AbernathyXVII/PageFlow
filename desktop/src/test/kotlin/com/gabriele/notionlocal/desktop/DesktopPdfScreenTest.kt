@@ -10,6 +10,7 @@ import com.gabriele.notionlocal.data.entity.DatabaseRowEntity
 import com.gabriele.notionlocal.data.entity.InkStrokeEntity
 import com.gabriele.notionlocal.data.entity.InkTool
 import com.gabriele.notionlocal.data.entity.PageEntity
+import com.gabriele.notionlocal.data.entity.RichTextSpan
 import com.gabriele.notionlocal.data.export.ExportFormat
 import com.gabriele.notionlocal.data.export.ExportOptions
 import com.gabriele.notionlocal.data.export.PdfLayout
@@ -20,6 +21,8 @@ import com.gabriele.notionlocal.data.settings.AppSettings
 import com.gabriele.notionlocal.platform.DesktopContext
 import com.gabriele.notionlocal.viewmodel.ViewModelFactory
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.rendering.PDFRenderer
 import org.apache.pdfbox.text.PDFTextStripper
@@ -208,6 +211,56 @@ class DesktopPdfScreenTest {
         assertEquals(1, count(textOf(wide.file), "Name"))
     }
 
+    /**
+     * **La pagina centrata non è più grande di un documento** (15/12/2026, chiesto dall'utente: col testo a 14 punti
+     * era «un po' troppo grandino»): testo a 11 punti e margini più larghi; un disegno fatto all'inizio del testo
+     * resta all'inizio del testo.
+     */
+    @Test
+    fun theCenteredPageIsNoBiggerThanADocument() = runBlocking<Unit> {
+        assumeTrue("servono i caratteri di Windows", defaultPdfBackend() != null)
+        AppSettings.init(context)
+        val factory = ViewModelFactory(context)
+        val repo = factory.pageRepository
+        repo.createPage(PageEntity(id = "prova", title = "Centrata"))
+        repo.saveBlock(BlockEntity(
+            id = "riga", pageId = "prova", type = BlockType.PARAGRAPH, orderIndex = 0,
+            textJson = Json.encodeToString<List<RichTextSpan>>(listOf(RichTextSpan("Testo")))
+        ))
+        // Una linea dritta in giù all'inizio del testo: 20 dp dal bordo della pagina, come nell'editor.
+        AppDatabase.getInstance(context).inkDao().insertAll(listOf(InkStrokeEntity(
+            pageId = "prova", anchor = "riga", tool = InkTool.PEN, color = 0xFFE53935, width = 3f,
+            points = "20,0,50;20,60,50", lineBlockId = "riga", lineOffset = 0f, pageWidth = 677f
+        )))
+        for (drawings in listOf(false, true)) {
+            val pdf = exportToFile(context, factory, "prova", ExportOptions(ExportFormat.PDF, drawings = drawings, pageWidthDp = 677f), "Untitled")!!
+            val image = shoot(pdf.file, if (drawings) "centered_drawn" else "centered_text")
+            assertEquals(595f to 842f, sheetOf(pdf.file))
+            assertEquals("il testo a 11 punti", 11f, wordsOf(pdf.file).getValue("Testo"), 0.1f)
+            val textX = Loader.loadPDF(pdf.file).use { document ->
+                var x = 0f
+                object : PDFTextStripper() {
+                    override fun writeString(text: String, positions: MutableList<TextPosition>) {
+                        if (text.trim() == "Testo") x = positions.first().xDirAdj
+                    }
+                }.getText(document)
+                x
+            }
+            assertTrue("margine più largo di quello del telefono: $textX", textX > 60f)
+            if (drawings) {
+                val red = buildList {
+                    for (y in 0 until image.height) for (x in 0 until image.width) {
+                        val c = image.getRGB(x, y)
+                        if ((c shr 16 and 0xFF) > 150 && (c shr 8 and 0xFF) < 110 && (c and 0xFF) < 110) add(x)
+                    }
+                }
+                assertTrue("la linea c'è", red.size > 20)
+                val lineX = red.average().toFloat() * 72f / 90f
+                assertTrue("la linea all'inizio del testo: $lineX, il testo a $textX", abs(lineX - textX) < 3f)
+            }
+        }
+    }
+
     /** Il foglio: quello dove il testo viene più vicino agli 11 punti, mai sotto 8,5 finché ce n'è uno più grande. */
     @Test
     fun theSheetFollowsTheWidth() {
@@ -220,9 +273,13 @@ class DesktopPdfScreenTest {
         assertEquals(1191 to 842, sheet(1600f))
         assertEquals(1191 to 842, sheet(1700f))
         assertEquals(1191 to 842, sheet(4000f))
-        // Il testo dell'editor (16 dp) in proporzione, mai sotto 8,5 punti dove c'è un foglio più grande.
+        // Il testo dell'editor (16 dp) in proporzione, mai sotto 8,5 punti dove c'è un foglio più grande, e mai sopra
+        // gli 11 di un documento (dal 15/12/2026): allora quello che avanza va nei margini.
         for (width in listOf(677f, 1100f, 1300f, 1700f, 2200f)) {
-            assertTrue("$width: ${PdfLayout.screen(width).bodySize}", PdfLayout.screen(width).bodySize >= 8.5f)
+            assertTrue("$width: ${PdfLayout.screen(width).bodySize}", PdfLayout.screen(width).bodySize in 8.5f..11.01f)
         }
+        assertEquals(11f, PdfLayout.screen(677f).bodySize, 0.01f)
+        assertTrue("margini più larghi", PdfLayout.screen(677f).inset > 50f)
+        assertEquals(0f, PdfLayout.screen(1900f).inset, 0.01f)
     }
 }
