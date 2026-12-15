@@ -1426,14 +1426,14 @@ private fun DatabaseViewBody(
     var rowActionsFor by remember { mutableStateOf<DatabaseRowEntity?>(null) }
     // "Row height" di una riga (dal 08/12/2026): quella di cui si scrive l'altezza.
     var rowHeightFor by remember { mutableStateOf<DatabaseRowEntity?>(null) }
-    // **Ctrl+Z e Ctrl+Y sulle misure** (dal 08/12/2026, chiesto dall'utente): dopo un cambio di larghezza o
-    // d'altezza i due tasti della finestra sono di questa tabella (vedi `Shortcuts.cellSizesUndo`).
+    // **Ctrl+Z e Ctrl+Y sulle misure** (dal 08/12/2026, chiesto dall'utente) e sul pallino per riempire (dal
+    // 15/12/2026): dopo un cambio i due tasti della finestra sono di questa tabella (vedi `Shortcuts.tableUndo`).
     val shortcuts = LocalShortcuts.current
-    val sizesKeys: (Boolean) -> Boolean = remember(viewModel) { { undo -> viewModel.undoCellSizes(undo) } }
-    DisposableEffect(shortcuts, sizesKeys) { onDispose { if (shortcuts.cellSizesUndo === sizesKeys) shortcuts.cellSizesUndo = null } }
+    val sizesKeys: (Boolean) -> Boolean = remember(viewModel) { { undo -> viewModel.undoTableChange(undo) } }
+    DisposableEffect(shortcuts, sizesKeys) { onDispose { if (shortcuts.tableUndo === sizesKeys) shortcuts.tableUndo = null } }
     val sized: (() -> Unit) -> Unit = { change ->
         change()
-        shortcuts.cellSizesUndo = sizesKeys
+        shortcuts.tableUndo = sizesKeys
     }
     // **L'evento che si sta scrivendo** (dal 30/09/2026, il time-blocking):
     // dalla finestra rapida (un quadratino del giorno) o da "More options" /
@@ -1691,11 +1691,7 @@ private fun DatabaseViewBody(
     SideEffect {
         cellChoice.valueOf = { key -> state.cellValues[key.substringBefore(':') to key.substringAfter(':')].orEmpty() }
         cellChoice.apply = { keys, value ->
-            for (key in keys) {
-                val row = state.rows.find { it.id == key.substringBefore(':') } ?: continue
-                val column = state.columns.find { it.id == key.substringAfter(':') } ?: continue
-                viewModel.setCellValue(row, column, value)
-            }
+            sized { viewModel.fillCells(keys.map { it.substringBefore(':') to it.substringAfter(':') }, value) }
         }
     }
     CompositionLocalProvider(
@@ -4360,13 +4356,17 @@ private fun BoxScope.RowEdgeGrab(rowId: String, drag: RowHeightDrag) {
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     var height by remember { mutableStateOf(0.dp) }
+    // **Sul pallino per riempire di una cella, niente freccia della riga** (dal 15/12/2026, chiesto dall'utente): il
+    // pallino lo prende la tabella prima di questa striscia (vedi `fillHandleHover`).
+    val choice = LocalCellChoice.current
+    val onHandle by remember(choice, rowId) { derivedStateOf { choice?.onHandle == true && choice.hovered?.substringBefore(':') == rowId } }
     Box(Modifier.matchParentSize().onSizeChanged { height = with(density) { it.height.toDp() } }) {
         Box(
             Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
                 .height(ROW_EDGE_GRAB)
-                .verticalResizeCursor()
+                .then(if (onHandle) Modifier else Modifier.verticalResizeCursor())
                 .pointerInput(rowId) {
                     detectVerticalDragGestures(
                         onDragStart = {

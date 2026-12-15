@@ -2494,30 +2494,59 @@ class DatabaseViewModel(
         }
     }
 
-    /** Un cambio di misura: le viste toccate com'erano e come sono diventate. */
-    private class SizesChange(val before: List<CellSizes>, val after: List<CellSizes>)
+    /** Un cambio che Ctrl+Z toglie e Ctrl+Y rimette: una misura (vedi [rememberSizes]) o un riempimento ([fillCells]). */
+    private class TableChange(val undo: () -> Unit, val redo: () -> Unit)
 
-    private val sizesUndo = ArrayDeque<SizesChange>()
-    private val sizesRedo = ArrayDeque<SizesChange>()
+    private val tableUndo = ArrayDeque<TableChange>()
+    private val tableRedo = ArrayDeque<TableChange>()
 
+    private fun rememberChange(change: TableChange) {
+        tableUndo.addLast(change)
+        if (tableUndo.size > 100) tableUndo.removeFirst()
+        tableRedo.clear()
+    }
+
+    /** Un cambio di misura: le viste toccate com'erano ([before]) e come sono diventate. */
     private fun rememberSizes(before: List<CellSizes>, after: List<CellSizes>) {
         if (before == after) return
-        sizesUndo.addLast(SizesChange(before, after))
-        if (sizesUndo.size > 100) sizesUndo.removeFirst()
-        sizesRedo.clear()
+        rememberChange(TableChange(undo = { restoreSizes(before) }, redo = { restoreSizes(after) }))
+    }
+
+    private fun restoreSizes(sizes: List<CellSizes>) {
+        _page.value?.let { current -> sizes.find { it.viewId == current.id }?.let { _page.value = current.withSizes(it) } }
+        viewModelScope.launch { pageRepository.restoreCellSizes(sizes) }
     }
 
     /**
-     * **Ctrl+Z e Ctrl+Y su larghezze e altezze** (dal 08/12/2026, chiesto dall'utente): l'ultimo cambio di
-     * misura tolto ([undo]) o rimesso. Falso se non ce n'è: allora i tasti tornano alla pagina.
+     * **Ctrl+Z e Ctrl+Y su larghezze e altezze** (dal 08/12/2026, chiesto dall'utente) **e sul pallino per
+     * riempire** (dal 15/12/2026): l'ultimo cambio tolto ([undo]) o rimesso. Falso se non ce n'è: allora i tasti
+     * tornano alla pagina.
      */
-    fun undoCellSizes(undo: Boolean): Boolean {
-        val change = (if (undo) sizesUndo else sizesRedo).removeLastOrNull() ?: return false
-        (if (undo) sizesRedo else sizesUndo).addLast(change)
-        val sizes = if (undo) change.before else change.after
-        _page.value?.let { current -> sizes.find { it.viewId == current.id }?.let { _page.value = current.withSizes(it) } }
-        viewModelScope.launch { pageRepository.restoreCellSizes(sizes) }
+    fun undoTableChange(undo: Boolean): Boolean {
+        val change = (if (undo) tableUndo else tableRedo).removeLastOrNull() ?: return false
+        (if (undo) tableRedo else tableUndo).addLast(change)
+        if (undo) change.undo() else change.redo()
         return true
+    }
+
+    /**
+     * **Il pallino per riempire** (vedi `CellChoice`): [value] nelle celle [cells] (riga, proprietà), dall'alto. Ctrl+Z
+     * rimette i valori di prima e Ctrl+Y di nuovo questo (dal 15/12/2026, chiesto dall'utente).
+     */
+    fun fillCells(cells: List<Pair<String, String>>, value: String) {
+        val state = _tableState.value
+        val rows = state.rows.associateBy { it.id }
+        val columns = state.columns.associateBy { it.id }
+        val targets = cells.mapNotNull { (rowId, columnId) ->
+            val row = rows[rowId] ?: return@mapNotNull null
+            val column = columns[columnId] ?: return@mapNotNull null
+            Triple(row, column, state.cellValues[rowId to columnId].orEmpty())
+        }
+        if (targets.isEmpty()) return
+        fun write(values: List<String>) = targets.forEachIndexed { i, (row, column) -> setCellValue(row, column, values[i]) }
+        val after = List(targets.size) { value }
+        write(after)
+        rememberChange(TableChange(undo = { write(targets.map { it.third }) }, redo = { write(after) }))
     }
 
     /**
