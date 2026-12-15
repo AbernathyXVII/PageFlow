@@ -326,12 +326,9 @@ fun TextLikeCell(
                         .markFocusChanges()
                         .onPreviewKeyEvent { event ->
                             cellArrow(event, fieldValue, grid, cellKey) ||
-                                // Esc: la cella resta scelta, col pallino per riempire (vedi `CellChoice`).
+                                // Esc: si smette di scrivere, e basta (dal 15/12/2026: il pallino viene col mouse sopra).
                                 (choice != null && event.type == KeyEventType.KeyDown && event.key == Key.Escape).also { leave ->
-                                    if (leave) {
-                                        editing = false
-                                        choice?.chosen = cellKey
-                                    }
+                                    if (leave) editing = false
                                 }
                         }
                         .onFocusChanged { state ->
@@ -539,13 +536,6 @@ class CellGrid {
 
     fun forget(key: String) {
         slots.remove(key)
-    }
-
-    /** Si comincia a scrivere nella cella [key], se è una di quelle dove si scrive (vedi `CellChoice`). */
-    fun edit(key: String): Boolean {
-        val slot = slots[key]?.takeIf { it.coordinates.isAttached } ?: return false
-        slot.edit()
-        return true
     }
 
     /** Si comincia a scrivere nella cella accanto a [key] nel verso ([dx], [dy]); falso se lì non ce n'è una. */

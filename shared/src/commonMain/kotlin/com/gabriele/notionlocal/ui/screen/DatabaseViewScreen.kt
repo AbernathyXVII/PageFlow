@@ -275,6 +275,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.TextStyle as ComposeTextStyle
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.material3.DividerDefaults
 import kotlin.math.roundToInt
@@ -1685,7 +1686,7 @@ private fun DatabaseViewBody(
 
     // Le frecce da una cella all'altra mentre si scrive (vedi `CellGrid`).
     val cellGrid = remember { CellGrid() }
-    // La cella scelta con Esc e il pallino per riempire (vedi `CellChoice`); bloccato il database, niente.
+    // Il pallino per riempire, col mouse sopra una cella (vedi `CellChoice`); bloccato il database, niente.
     val cellChoice = remember { CellChoice() }
     SideEffect {
         cellChoice.valueOf = { key -> state.cellValues[key.substringBefore(':') to key.substringAfter(':')].orEmpty() }
@@ -1696,7 +1697,6 @@ private fun DatabaseViewBody(
                 viewModel.setCellValue(row, column, value)
             }
         }
-        cellChoice.edit = { key -> cellGrid.edit(key) }
     }
     CompositionLocalProvider(
         LocalFormulaValues provides state.formulas,
@@ -1728,8 +1728,8 @@ private fun DatabaseViewBody(
             // cella sopra la tastiera, titolo compreso. A schermo intero lo
             // fa il riquadro delle righe, più sotto.
             .then(if (embedded) Modifier.keepFocusedAboveKeyboard() else Modifier.fillMaxSize())
+            .fillHandleHover(cellChoice.takeUnless { contentLocked })
     ) {
-        if (!contentLocked) CellChoiceKeys(cellChoice)
         // Il titolo si può nascondere, ma **solo dentro una pagina**:
         // lì la pagina ha già un suo titolo e un database che si
         // chiama "Untitled" sopra al contenuto è solo una riga di
@@ -4292,8 +4292,9 @@ private fun TableBodyRow(
     // **"Wrap cells"**: la riga è alta quanto la sua cella più alta, e
     // tutte le celle (e le linee fra loro) si allungano fin lì.
     val wrap = LocalWrapCells.current
-    // La riga della cella scelta sta sopra le altre: il pallino per riempire sporge sull'angolo (vedi `CellChoice`).
-    val raised = LocalCellChoice.current?.chosen?.substringBefore(':') == row.id
+    // La riga della cella col pallino per riempire sta sopra le altre: il pallino sporge sull'angolo (vedi `CellChoice`).
+    val choice = LocalCellChoice.current
+    val raised by remember(choice, row.id) { derivedStateOf { choice?.handleAt?.substringBefore(':') == row.id } }
     val sizes = LocalRowSizes.current
     CompositionLocalProvider(LocalRowHeight provides sizes?.of(row.id)) {
     RowDragBox(row, group, modifier = if (raised) Modifier.zIndex(1f) else Modifier) {
@@ -4323,8 +4324,8 @@ private fun TableBodyRow(
             // dall'utente): il clic destro e la pressione lunga aprono le azioni della riga, come sul nome.
             val rowMenu = if (column.id == LocalTitleColumnId.current) ({ onRowLongPress(row) }) else null
             val cell: @Composable () -> Unit = {
-                // Scelta con Esc, col pallino per riempire le celle sotto (vedi `CellChoice`).
-                ChoosableCell("${row.id}:${column.id}", Modifier.cellSpoiler(row.id, column.id).onRightClick(rowMenu).onLongPressFirst(rowMenu)) {
+                // Col mouse sopra, il pallino per riempire le celle sotto (vedi `CellChoice`).
+                FillableCell("${row.id}:${column.id}", column.type in FILLABLE_TYPES, Modifier.cellSpoiler(row.id, column.id).onRightClick(rowMenu).onLongPressFirst(rowMenu)) {
                     CellEditor(
                         row = row,
                         column = column,

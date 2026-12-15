@@ -85,6 +85,8 @@ class MultiFilterTest {
         waitFor("solo PS5") { shown() == setOf("A", "B") }
         viewModel.setFilter(done.id, "true")
         waitFor("PS5 e finiti") { shown() == setOf("A") }
+        // Salvata: intanto il database poteva ridare la pagina di prima, col solo primo filtro (vedi StatusPropertyTest).
+        waitFor("i filtri salvati") { runBlocking { db.pageDao().getById(games.id) } == viewModel.page.value }
         assertEquals(listOf(console.id, done.id), viewModel.activeFilters().map { it.first.id })
 
         // Una riga nuova nasce con i valori di tutti e due, e si vede.

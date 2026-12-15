@@ -127,7 +127,12 @@ class DesktopCellHoverTest {
             fun changed(bitmap: Bitmap, xs: IntRange, ys: IntRange) = xs.sumOf { x -> ys.count { y -> bitmap.getColor(x, y) != clean.getColor(x, y) } }
             // Sopra la cella di Voto della seconda riga.
             hover(Offset((voto.first + voto.last) / 2f, rowY.toFloat()))
-            assertEquals("pixel cambiati nella cella", 0, changed(picture("cellhover_cell.png"), voto, lines[1] + 2 until lines[2] - 1))
+            // Solo il pallino per riempire (dal 15/12/2026), nell'angolo in basso a destra: il resto com'era.
+            val cell = picture("cellhover_cell.png")
+            val rows = lines[1] + 2 until lines[2] - 1
+            assertEquals("pixel cambiati nella cella", 0, voto.sumOf { x ->
+                rows.count { y -> !(x > voto.last - 8 && y > rows.last - 8) && cell.getColor(x, y) != clean.getColor(x, y) }
+            })
             // Sopra l'intestazione di Voto.
             val headerY = (lines[0] - 16)
             hover(Offset((voto.first + voto.last) / 2f, headerY.toFloat()))

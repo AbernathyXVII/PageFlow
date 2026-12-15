@@ -2886,7 +2886,8 @@ class DatabaseViewModel(
      * sotto-righe, che si aprono se erano chiuse. Prende da lei i valori di
      * `inherit` — le proprietà dei gruppi della tabella —, così compare lì
      * sotto e non in un altro gruppo; e il valore del filtro, come ogni riga
-     * nuova. Poi il suo nome si apre per scriverlo.
+     * nuova. Poi il suo nome si apre per scriverlo. Dal 15/12/2026 prende da lei anche tutti i Select e i Multi
+     * select (vedi `DatabaseRepository.setTagCell`).
      */
     fun addSubRow(parent: DatabaseRowEntity, inherit: List<String> = emptyList()) {
         val pageId = dataPageId ?: return
@@ -2899,7 +2900,8 @@ class DatabaseViewModel(
             inherit.forEach { columnId ->
                 values[parent.id to columnId]?.takeIf { it.isNotEmpty() }?.let { repository.setCellValue(row.id, columnId, it) }
             }
-            fillFilterValue(row.id, skip = inherit.toSet())
+            val tags = repository.inheritTags(row, parent.id)
+            fillFilterValue(row.id, skip = inherit.toSet() + tags)
             _editTitleOf.value = row.id
         }
     }
@@ -3060,6 +3062,9 @@ class DatabaseViewModel(
             } else if (column.type == ColumnType.CHECKBOX) {
                 // Spuntate tutte le sotto-righe, si spunta la riga principale.
                 repository.setCheckbox(row.id, column.id, value)
+            } else if (column.type == ColumnType.SELECT || column.type == ColumnType.MULTI_SELECT) {
+                // Le sotto-righe lo seguono.
+                repository.setTagCell(row.id, column.id, value)
             } else {
                 repository.setCellValue(row.id, column.id, value)
                 if (column.type == ColumnType.URL) rereadLinkTitle(row.id, column.id, value)
