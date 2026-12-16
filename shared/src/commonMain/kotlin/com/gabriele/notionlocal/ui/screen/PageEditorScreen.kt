@@ -9417,9 +9417,11 @@ private fun BlockRow(
  * larga 24 tutt'intorno, così resta comodo da centrare col dito.
  */
 @Composable
-private fun CheckboxMark(
+internal fun CheckboxMark(
     checked: Boolean,
-    onToggle: () -> Unit
+    onToggle: () -> Unit,
+    /** Falso in una pagina bloccata vista dal Task Center: si vede, non si spunta. */
+    enabled: Boolean = true
 ) {
     val shape = RoundedCornerShape(4.dp)
     // Centrato sulla riga, che ha il testo in mezzo sia nel campo
@@ -9430,7 +9432,7 @@ private fun CheckboxMark(
         modifier = Modifier
             .size(CHECKBOX_TOUCH_SIZE)
             .clip(RoundedCornerShape(6.dp))
-            .clickable { onToggle() },
+            .clickable(enabled = enabled) { onToggle() },
         contentAlignment = Alignment.Center
     ) {
         Box(

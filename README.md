@@ -1126,6 +1126,30 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🆕 v0.160 — 16/12/2026 · 11:03 — Tasks
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1553 tests passed)*
+
+- **[New feature]** **[📱 Mobile · 💻 PC]** **"Tasks": the checkboxes of
+  every page in one place.** "Tasks", under "Search" in the sidebar,
+  gathers the to-do checkboxes of all the pages of the open Workspace
+  (subpages and the pages of database rows too; the notebooks' in every
+  Workspace, like the notebooks), grouped by page with its icon, the page
+  edited last at the top, each page's checkboxes in their order
+  - **Two tabs**: "To do", where it opens, and "Done"
+  - **Ticking one here ticks it in the page too**, and the other way
+    round. It stays where it is, struck through, for three seconds, so a
+    wrong tick can be undone at once, then it moves to the other tab
+  - **The text opens the page** on that line, lit up like a search
+    result; the page name opens the page
+  - Left out: the trash, the templates, the pages with a password and
+    everything inside them (their text is not shown outside them), and the
+    checkboxes with no text. On locked pages (Lock page) the checkboxes
+    show but cannot be ticked
+- **[Project]** `PageRepository.observeTasks` (`TaskPage`, `TaskItem`),
+  `BlockDao.observeLiveCheckboxes` and `setChecked`, `TasksScreen`,
+  `Routes.TASKS`, `TaskStrings`; the editor's `CheckboxMark` is shared.
+  No new database version. Test `DesktopTasksTest`
+
 ### ✏️ v0.159.1 — 15/12/2026 · 23:20 — Post-its: color and size
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1551 tests passed)*
 

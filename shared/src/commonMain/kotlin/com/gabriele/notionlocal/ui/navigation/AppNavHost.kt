@@ -4,6 +4,7 @@ import com.gabriele.notionlocal.ui.screen.LocalPeekDropBridge
 import com.gabriele.notionlocal.ui.screen.PeekDropBridge
 import com.gabriele.notionlocal.ui.screen.LibraryScreen
 import com.gabriele.notionlocal.ui.screen.SearchJump
+import com.gabriele.notionlocal.ui.screen.TasksScreen
 import com.gabriele.notionlocal.ui.screen.RecentsSidebarSection
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.key
@@ -596,6 +597,7 @@ private fun AppTab(
         },
         onToggleNode = { sidebar.toggle(it) },
         onSearch = { closeSidebar(); navController.navigate(Routes.SEARCH) { launchSingleTop = true } },
+        onTasks = { closeSidebar(); navController.navigate(Routes.TASKS) { launchSingleTop = true } },
         onTemplates = { closeSidebar(); navController.navigate(Routes.TEMPLATES) { launchSingleTop = true } },
         onTrash = { closeSidebar(); navController.navigate(Routes.TRASH) { launchSingleTop = true } },
         onSettings = { closeSidebar(); navController.navigate(Routes.SETTINGS) { launchSingleTop = true } },
@@ -971,6 +973,18 @@ private fun AppRoutes(
                             navController.navigate(Routes.pageEditor(id))
                         }
                     }
+                }
+            )
+        }
+
+        composable(Routes.TASKS) {
+            TasksScreen(
+                repository = factory.pageRepository,
+                onBack = { navController.popBackStack() },
+                onOpenPage = { page, blockId ->
+                    // Sulla casella, illuminata, come un risultato della ricerca (vedi `SearchJump`).
+                    if (blockId != null && !page.isDatabase) SearchJump.request(page.id, blockId)
+                    navController.navigate(Routes.forPage(page.id, page.isDatabase))
                 }
             )
         }
