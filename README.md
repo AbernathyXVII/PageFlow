@@ -1126,6 +1126,23 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.159.1 — 15/12/2026 · 23:20 — Post-its: color and size
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1551 tests passed)*
+
+- **[Change]** **[📱 Mobile · 💻 PC]** **Post-its in six colors, and of
+  any size.**
+  - **Color**: the right click on a post-it (a long press on the phone)
+    shows "Color" with six colors above "Delete post-it": yellow, pink,
+    green, blue, orange and purple. The closed icon takes the same color
+  - **Size**: the handle in the bottom-right corner of an open post-it
+    makes it wider or narrower, taller or shorter, while the top-left
+    corner stays still. Never smaller than 120 points, never past the edge
+    of the window
+  - The post-its made before stay yellow and 200 points wide
+- **[Project]** `PostIt.w`, `PostIt.h` and `PostIt.color` in the same JSON
+  as before (no new database version); `PostItColors`,
+  `diagonalResizeCursor`. Test `DesktopPostItTest`
+
 ### 🆕 v0.159 — 15/12/2026 · 18:10 — Post-its
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1550 tests passed)*
 
