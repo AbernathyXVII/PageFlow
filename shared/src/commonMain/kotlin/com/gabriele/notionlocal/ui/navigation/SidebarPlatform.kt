@@ -10,3 +10,6 @@ expect fun Modifier.horizontalResizeCursor(): Modifier
 
 /** Il cursore delle frecce in su e in giù, sul bordo di sotto della copertina del PC (sul telefono niente). */
 expect fun Modifier.verticalResizeCursor(): Modifier
+
+/** Il cursore delle frecce in diagonale, sulla maniglia che allarga i post-it (sul telefono niente). */
+expect fun Modifier.diagonalResizeCursor(): Modifier
