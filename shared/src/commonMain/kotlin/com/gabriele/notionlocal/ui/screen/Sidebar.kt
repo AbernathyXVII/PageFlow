@@ -51,6 +51,7 @@ import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.CheckBox
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
@@ -72,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import com.gabriele.notionlocal.data.repository.PageRepository.PageTreeNode
 import com.gabriele.notionlocal.ui.i18n.Strings
 import com.gabriele.notionlocal.ui.i18n.TemplateStrings
+import com.gabriele.notionlocal.ui.i18n.TaskStrings
 import com.gabriele.notionlocal.ui.theme.DarkSurfaceVariant
 import com.gabriele.notionlocal.ui.theme.NotionGray400
 import com.gabriele.notionlocal.ui.theme.NotionGray900
@@ -97,6 +99,8 @@ class SidebarActions(
     val onOpenNode: (PageTreeNode) -> Unit,
     val onToggleNode: (PageTreeNode) -> Unit,
     val onSearch: () -> Unit,
+    /** "Tasks", il Task Center, sotto "Search" (dal 16/12/2026). */
+    val onTasks: () -> Unit = {},
     /** "Templates", sotto "Search" (dal 26/09/2026). */
     val onTemplates: () -> Unit,
     val onTrash: () -> Unit,
@@ -242,6 +246,7 @@ fun SidebarContent(
 
         // 6. Le voci di servizio.
         SidebarItem(Icons.Filled.Search, Strings.search, onClick = actions.onSearch)
+        SidebarItem(Icons.Outlined.CheckBox, TaskStrings.tasks, onClick = actions.onTasks)
         // "Startup window" sta in Settings, sopra "Title position" (dal
         // 03/11/2026, chiesto dall'utente).
         SidebarItem(Icons.Outlined.Description, TemplateStrings.templates, onClick = actions.onTemplates)

@@ -61,6 +61,7 @@ import com.gabriele.notionlocal.data.ink.remapAnchor
 import com.gabriele.notionlocal.data.security.AppLock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import com.gabriele.notionlocal.data.entity.PageVersionEntity
 import com.gabriele.notionlocal.data.entity.PageVersionInfo
@@ -87,6 +88,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -753,6 +755,53 @@ class PageRepository(private val db: AppDatabase) {
             val home = chosen ?: PageEntity.ROOT_PAGE_ID
             list.filter { workspaceOf(it) == home }
         }
+
+    // --- Il Task Center (dal 16/12/2026, chiesto dall'utente) ---
+
+    /** Una casella da spuntare, per il Task Center: il suo testo e se è spuntata. */
+    data class TaskItem(val blockId: String, val text: String, val checked: Boolean)
+
+    /** Le caselle di una pagina, nell'ordine in cui stanno lì. */
+    data class TaskPage(val page: PageEntity, val tasks: List<TaskItem>)
+
+    /**
+     * **Le caselle da spuntare di tutte le pagine** del Workspace aperto (quelle dei quaderni in tutti, come i
+     * quaderni), a gruppi per pagina, dalla modificata per ultima. Restano fuori le caselle senza testo, il cestino,
+     * i template e le pagine chiuse dalla password, anche se aperte: il loro testo da fuori non si vede.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun observeTasks(): Flow<List<TaskPage>> =
+        combine(blockDao.observeLiveCheckboxes(), AppSettings.currentWorkspaceFlow) { boxes, chosen -> boxes to (chosen ?: PageEntity.ROOT_PAGE_ID) }
+            .mapLatest { (boxes, home) -> tasksOf(boxes, home) }
+
+    private suspend fun tasksOf(boxes: List<BlockEntity>, home: String): List<TaskPage> =
+        boxes.groupBy { it.pageId }.mapNotNull { (pageId, mine) ->
+            val page = pageDao.getById(pageId) ?: return@mapNotNull null
+            if (page.notebookSectionId == null && workspaceOf(page) != home) return@mapNotNull null
+            if (lockingPageOf(pageId) != null) return@mapNotNull null
+            val order = documentOrder(blockDao.getBlocksForPageOnce(pageId))
+            val tasks = mine.sortedBy { order[it.id] ?: Int.MAX_VALUE }.mapNotNull { block ->
+                val text = runCatching { json.decodeFromString<List<RichTextSpan>>(block.textJson) }.getOrNull()?.plainText()
+                text?.takeIf { it.isNotBlank() }?.let { TaskItem(block.id, it, block.isChecked) }
+            }
+            if (tasks.isEmpty()) null else TaskPage(page, tasks)
+        }.sortedByDescending { it.page.updatedAt }
+
+    /** Il posto di ogni blocco nella pagina dall'alto in basso, anche dentro toggle e colonne. */
+    private fun documentOrder(blocks: List<BlockEntity>): Map<String, Int> {
+        val children = blocks.groupBy { it.parentBlockId }
+        val order = HashMap<String, Int>()
+        fun visit(parentId: String?) {
+            children[parentId].orEmpty().sortedBy { it.orderIndex }.forEach { block ->
+                if (order.putIfAbsent(block.id, order.size) == null) visit(block.id)
+            }
+        }
+        visit(null)
+        return order
+    }
+
+    /** Dal Task Center: la casella cambia anche nella pagina, perché è la stessa. */
+    suspend fun setTaskChecked(blockId: String, checked: Boolean) = blockDao.setChecked(blockId, checked)
 
     /** Le pagine fra cui scegliere quella da aprire all'avvio: tutte, tranne il cestino e la principale. */
     suspend fun startupCandidates(): List<PageEntity> = pageDao.getAllLivePages().filter { it.viewHostId == null }

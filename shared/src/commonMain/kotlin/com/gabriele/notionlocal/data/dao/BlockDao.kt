@@ -53,6 +53,20 @@ interface BlockDao {
     fun getBlocksForPage(pageId: String): Flow<List<BlockEntity>>
 
     /**
+     * Le caselle da spuntare delle pagine né nel cestino né template, per il Task Center (dal 16/12/2026). Con le
+     * pagine nella domanda, si rilegge anche quando una pagina cambia nome o va nel cestino.
+     */
+    @Query(
+        "SELECT blocks.* FROM blocks JOIN pages ON pages.id = blocks.pageId " +
+            "WHERE blocks.type = 'CHECKBOX' AND pages.trashedAt IS NULL AND pages.isTemplate = 0"
+    )
+    fun observeLiveCheckboxes(): Flow<List<BlockEntity>>
+
+    /** Spunta o toglie la spunta e basta: il resto della riga resta com'è nel database. */
+    @Query("UPDATE blocks SET isChecked = :checked WHERE id = :blockId")
+    suspend fun setChecked(blockId: String, checked: Boolean)
+
+    /**
      * Cambia SOLO la numerazione, senza toccare il resto della riga.
      * Salvare l'intera entità riscriverebbe anche `textJson` con la copia
      * che il chiamante ha in mano, che può essere più vecchia di quello

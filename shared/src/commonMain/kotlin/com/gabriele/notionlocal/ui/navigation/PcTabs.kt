@@ -53,6 +53,7 @@ import com.gabriele.notionlocal.data.entity.PageEntity
 import com.gabriele.notionlocal.data.repository.PageRepository
 import com.gabriele.notionlocal.data.settings.AppSettings
 import com.gabriele.notionlocal.ui.i18n.Strings
+import com.gabriele.notionlocal.ui.i18n.TaskStrings
 import com.gabriele.notionlocal.ui.screen.PageIconView
 import com.gabriele.notionlocal.ui.screen.onRightClick
 import com.gabriele.notionlocal.ui.theme.DarkBackground
@@ -423,6 +424,7 @@ private fun tabLabelOf(route: String): String = when (route) {
     Routes.SETTINGS -> Strings.settings
     Routes.TRASH -> Strings.trash
     Routes.FAVORITES -> Strings.favoritePages
+    Routes.TASKS -> TaskStrings.tasks
     else -> Strings.untitled
 }
 
