@@ -124,7 +124,7 @@ fun LibraryScreen(
 
 /** Una scheda in cima, come le pillole di Notion: piena quella scelta. */
 @Composable
-private fun LibraryTabChip(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
+internal fun LibraryTabChip(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
     val color = if (selected) NotionWhite else NotionGray400
     Row(
         modifier = Modifier
