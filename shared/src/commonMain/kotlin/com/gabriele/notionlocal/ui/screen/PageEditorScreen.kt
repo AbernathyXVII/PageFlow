@@ -3659,7 +3659,9 @@ private fun PageEditorContent(
                             scrollBy = { listState.scrollBy(it) },
                             marquee = marquee.takeIf { pcEditing },
                             onSelect = { ids ->
-                                if (!ids.isNullOrEmpty() && selectedBlocks.value.isEmpty()) focusManager.clearFocus()
+                                // Il fuoco va al punto dei tasti della selezione anche coi blocchi già scelti (dal 16/12/2026,
+                                // trovato dall'utente): un trascinamento partito nel testo lasciava al campo la sua selezione.
+                                if (!ids.isNullOrEmpty()) runCatching { selectionKeys.requestFocus() }
                                 pageSelected = false
                                 blockEnds = null
                                 selectedBlocks.value = ids.orEmpty()
