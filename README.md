@@ -1126,6 +1126,31 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🆕 v0.161 — 16/12/2026 · 23:08 — Drawings from the PC on the phone
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1554 tests passed)*
+
+- **[New feature]** **[📱 Mobile]** **"View as on PC" for drawings made on
+  the PC.** A drawing made on the PC, on a page two to five times
+  wider than the phone, went off the phone's screen and over the wrong
+  things: on the phone the page wraps its lines elsewhere and the rows of
+  the databases are taller
+  - In the phone's view, the strokes drawn on a page more than a quarter
+    wider are not shown, and the eraser does not touch them
+  - On the pages that have them, a computer button at the top opens the
+    page as on the PC: as wide as the page it was drawn on, with the PC's
+    sizes (smaller text, database rows 32 points tall, no OPEN buttons,
+    columns side by side), shrunk to fit the screen, with the drawing on
+    it. Two fingers zoom, keeping what is under them in place; one finger
+    moves it sideways, or scrolls as usual
+  - In that view the page can only be read; the button again, or Back,
+    goes back to the phone's view
+- **[Project]** `PcView.kt` (`pcViewFrame`, `PcViewState`, `isWideStroke`,
+  `pcViewWidthOf`); `LocalPcLook`, `pcLook` and `PcLook` in `PcSizes.kt`:
+  `pcOr` is composable and follows `LocalPcLook`, like the layout choices
+  of the page that used `isPc` (space at the top, title wrapping, cover
+  height, side-by-side columns, the database toolbar's handle and tabs,
+  OPEN chips, natural width of images). Test `PcViewTest`
+
 ### 🆕 v0.160 — 16/12/2026 · 11:03 — Tasks
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1553 tests passed)*
 

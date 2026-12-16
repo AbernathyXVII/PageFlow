@@ -320,10 +320,10 @@ fun RecentsSidebarSection(
 }
 
 // Sul PC più piccole, come in Notion (vedi `pcOr`).
-private val ITEM_ICON: Dp get() = pcOr(18.dp, 22.dp)
+private val ITEM_ICON: Dp @Composable get() = pcOr(18.dp, 22.dp)
 val TREE_START = 12.dp
 val TREE_INDENT = 16.dp
-val TREE_ARROW: Dp get() = pcOr(20.dp, 24.dp)
+val TREE_ARROW: Dp @Composable get() = pcOr(20.dp, 24.dp)
 private const val DISABLED_ROW_ALPHA = 0.35f
 
 /** Il grigio delle voci spente: lo stesso ovunque nella barra. */

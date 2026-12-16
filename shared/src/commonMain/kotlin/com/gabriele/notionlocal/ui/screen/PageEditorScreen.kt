@@ -23,7 +23,10 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.Key
-import com.gabriele.notionlocal.ui.theme.pcOr
+import com.gabriele.notionlocal.ui.i18n.InkStrings
+import com.gabriele.notionlocal.ui.theme.pcLook
+import com.gabriele.notionlocal.ui.theme.PcLook
+import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.runtime.produceState
 import com.gabriele.notionlocal.ui.theme.chosenSizeSp
 import androidx.compose.foundation.layout.PaddingValues
@@ -465,7 +468,11 @@ private val PAGE_SIDE_PADDING = 20.dp
  * di Notion dell'utente. Lo stesso margine ha il database aperto a tutta
  * pagina (`DatabaseViewScreen`).
  */
-internal val PAGE_INSET = if (isPc) 66.dp else 0.dp
+// Prima di PAGE_INSET: i valori in cima al file si preparano nell'ordine in cui sono scritti.
+/** [PAGE_INSET] sul PC: anche nella vista come sul PC del telefono (`PcView.kt`), dove serve la sua metà fra le colonne. */
+private val PC_PAGE_INSET = 66.dp
+
+internal val PAGE_INSET = if (isPc) PC_PAGE_INSET else 0.dp
 
 /**
  * **Il testo in una colonna al centro** (dal 12/11/2026, solo sul PC,
@@ -704,10 +711,10 @@ private val BAR_BUTTON_SIZE = 40.dp
  * I pulsanti sospesi sopra la pagina (indietro e tre puntini): il
  * cerchio, l'icona dentro, lo stacco dai bordi.
  */
-private val FLOATING_BUTTON_SIZE: Dp get() = pcOr(28.dp, 36.dp)
-private val FLOATING_ICON_SIZE: Dp get() = pcOr(18.dp, 22.dp)
+private val FLOATING_BUTTON_SIZE: Dp get() = if (isPc) 28.dp else 36.dp
+private val FLOATING_ICON_SIZE: Dp get() = if (isPc) 18.dp else 22.dp
 // Sul PC i pulsanti stanno a metà della barra in alto (`PC_TOP_BAR`).
-private val FLOATING_BUTTON_MARGIN: Dp get() = pcOr((PC_TOP_BAR - 28.dp) / 2, 10.dp)
+private val FLOATING_BUTTON_MARGIN: Dp get() = if (isPc) (PC_TOP_BAR - 28.dp) / 2 else 10.dp
 
 /**
  * **Sul PC la barra in alto di Notion** (dal 11/11/2026, terza fase
@@ -1259,8 +1266,8 @@ private val COVER_HEIGHT = 160.dp
  * **Quanto è alta la copertina**: sul PC quella scelta trascinandone il bordo
  * (o quella di prova mentre lo si trascina), altrimenti [COVER_HEIGHT].
  */
-private fun coverHeightOf(page: PageEntity?, live: Float?): Dp =
-    (live ?: if (isPc) page?.paragraph?.pcCoverHeight else null)?.dp ?: COVER_HEIGHT
+private fun coverHeightOf(page: PageEntity?, live: Float?, pc: Boolean): Dp =
+    (live ?: if (pc) page?.paragraph?.pcCoverHeight else null)?.dp ?: COVER_HEIGHT
 
 /** Il bordo di sotto della copertina che si trascina sul PC, e fin dove. */
 private val COVER_EDGE = 8.dp
@@ -2014,7 +2021,21 @@ private fun PageEditorContent(
     // Una pagina aperta dal cestino si legge e basta, come una bloccata:
     // in cima c'è la barra per ripristinarla o cancellarla per sempre.
     val isTrashed = page?.trashedAt != null
-    val readOnlyPage = page?.isLocked == true || isTrashed
+    val inkViewModel: InkViewModel = viewModel(factory = factory)
+    LaunchedEffect(pageId) { inkViewModel.load(pageId) }
+    val inkStrokes by inkViewModel.strokes.collectAsStateWithLifecycle()
+    // **La vista come sul PC** (dal 16/12/2026, vedi `PcView.kt`): sul telefono, se c'è un disegno fatto su una
+    // pagina molto più larga. Fuori da quella vista quei tratti non si vedono (e la gomma non li tocca).
+    var deviceWidth by remember { mutableStateOf(0.dp) }
+    val pcViewWidth = if (isPc) null else remember(inkStrokes, deviceWidth) { pcViewWidthOf(inkStrokes.map { it.entity }, deviceWidth.value) }
+    var pcViewChosen by remember(pageId) { mutableStateOf(false) }
+    val pcView = pcViewChosen && pcViewWidth != null
+    BackHandler(enabled = pcView) { pcViewChosen = false }
+    val hiddenStrokes = remember(inkStrokes, deviceWidth, pcView) {
+        if (isPc || pcView) emptySet() else inkStrokes.filter { isWideStroke(it.entity, deviceWidth.value) }.map { it.id }.toSet()
+    }
+    val shownStrokes = remember(inkStrokes, hiddenStrokes) { if (hiddenStrokes.isEmpty()) inkStrokes else inkStrokes.filter { it.id !in hiddenStrokes } }
+    val readOnlyPage = page?.isLocked == true || isTrashed || pcView
 
     // **Le voci dei template** (dal 26/09/2026, come su Notion): in una
     // pagina di un database ancora vuota, "+ New template" e "Add existing
@@ -2045,11 +2066,8 @@ private fun PageEditorContent(
     // quella del testo. I disegni si vedono sempre; si fanno solo qui.
     var drawing by rememberSaveable(pageId) { mutableStateOf(false) }
     val drawingMode = drawing && !readOnlyPage
-    val inkViewModel: InkViewModel = viewModel(factory = factory)
-    LaunchedEffect(pageId) { inkViewModel.load(pageId) }
     // L'app va in secondo piano: "Page history" salva com'è la pagina, come uscendo.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.saveVersionOnLeave() }
-    val inkStrokes by inkViewModel.strokes.collectAsStateWithLifecycle()
     val inkCanUndo by inkViewModel.canUndo.collectAsStateWithLifecycle()
     val inkCanRedo by inkViewModel.canRedo.collectAsStateWithLifecycle()
     BackHandler(enabled = drawingMode) { drawing = false }
@@ -2413,7 +2431,7 @@ private fun PageEditorContent(
             } else {
                 { sideScroll.offset }
             }
-            inkState.coverHeightPx = if (page?.coverImage != null) with(inkDensity) { coverHeightOf(page, liveCoverHeight).toPx() } else 0f
+            inkState.coverHeightPx = if (page?.coverImage != null) with(inkDensity) { coverHeightOf(page, liveCoverHeight, isPc || pcView).toPx() } else 0f
             // **La riga di un tratto e la larghezza della pagina** (dal 08/12/2026, per il PDF: vedi
             // `InkStrokeEntity.lineBlockId`). Null se non si sa: un gruppo di righe non ancora disegnato, la
             // pagina non ancora misurata, o niente più a cui il tratto sia attaccato.
@@ -2438,8 +2456,9 @@ private fun PageEditorContent(
             }
             val latestInkLineOf = rememberUpdatedState(inkLineOf)
             // **I tratti di prima**, senza riga né larghezza: li completa l'editor del telefono, dove si disegna,
-            // quando la loro voce è sullo schermo. Sul PC no: lì il testo va a capo in altri punti.
-            if (!isPc) {
+            // quando la loro voce è sullo schermo. Sul PC no: lì il testo va a capo in altri punti; e nemmeno
+            // nella vista come sul PC, larga quanto la pagina del PC.
+            if (!isPc && !pcView) {
                 LaunchedEffect(inkViewModel, inkState) {
                     combine(inkViewModel.strokes, snapshotFlow { listState.layoutInfo.visibleItemsInfo.map { it.index }.toSet() }) { strokes, visible ->
                         strokes to visible
@@ -2869,6 +2888,9 @@ private fun PageEditorContent(
                 )
             }
 
+            // La vista come sul PC (vedi `PcView.kt`): il suo zoom e il suo spostamento di lato.
+            val pcViewState = remember(pageId, pcViewWidth) { pcViewWidth?.let { PcViewState(it) } }.takeIf { pcView }
+
             // **Col menu del "+" aperto, la pagina sotto non si tocca.**
             //
             // Toccando una riga di testo il tocco se lo prendeva il
@@ -2884,6 +2906,8 @@ private fun PageEditorContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
+                    .onSizeChanged { deviceWidth = with(inkDensity) { it.width.toDp() } }
+                    .then(if (pcViewState != null) Modifier.pcViewFrame(pcViewState, listState, top = FLOATING_BAR_CLEARANCE) else Modifier)
                     .onGloballyPositioned { pageAreaOrigin = it.positionInWindow() }
                     .onSizeChanged { size ->
                         val width = with(inkDensity) { size.width.toDp() }
@@ -2906,7 +2930,7 @@ private fun PageEditorContent(
                             }
                         }
                     }
-                    .inkLayer(inkState, inkStrokes, inkCache, NotionWhite, originX = pageLeftInset)
+                    .inkLayer(inkState, shownStrokes, inkCache, NotionWhite, originX = pageLeftInset)
                     .then(
                         if (drawingMode) {
                             Modifier.inkInput(
@@ -2920,6 +2944,7 @@ private fun PageEditorContent(
                                     val d = inkDensity.density
                                     val settings = InkPrefs.settings
                                     inkViewModel.eraseAt(x / d, y / d, settings.eraserRadius, settings.eraserMode) { stroke ->
+                                        if (stroke.id in hiddenStrokes) return@eraseAt null
                                         resolveAnchor(stroke.entity.anchor, inkState.itemOfBlock)
                                             ?.let { inkState.itemTop(info, it) }
                                             ?.let { 0f to it / d }
@@ -2932,6 +2957,8 @@ private fun PageEditorContent(
                         }
                     )
             ) {
+            // Nella vista come sul PC con le misure del PC (vedi `PcView.kt`); altrimenti com'è.
+            PcLook(pcView) {
             // "Select all" nel menu del testo seleziona tutta la pagina (vedi `PageSelection.kt`).
             val baseTextToolbar = LocalTextToolbar.current
             val wholePageToolbar = remember(baseTextToolbar, selectWholePage) { WholePageTextToolbar(baseTextToolbar, selectWholePage) }
@@ -2997,7 +3024,7 @@ private fun PageEditorContent(
                 // del cestino), e la fascia resterebbe vuota.
                 if (coverImage == null && !isTrashed) {
                     // Sul PC la pagina comincia già sotto la barra in alto.
-                    Spacer(modifier = Modifier.height(if (isPc) 24.dp else FLOATING_BAR_CLEARANCE))
+                    Spacer(modifier = Modifier.height(if (pcLook) 24.dp else FLOATING_BAR_CLEARANCE))
                 }
                 if (coverImage != null) {
                     // Mentre si sposta comanda l'inquadratura di prova:
@@ -3005,7 +3032,7 @@ private fun PageEditorContent(
                     // dito muove l'immagine subito, senza scrivere nel
                     // database ad ogni millimetro.
                     // Sul PC l'inquadratura sua, se c'è (dal 13/11/2026, vedi `PageParagraph.pcCoverHeight`).
-                    val pcCover = if (isPc) page?.paragraph else null
+                    val pcCover = if (pcLook) page?.paragraph else null
                     val shownScale = if (movingCover) liveCoverScale else pcCover?.pcCoverScale ?: page?.coverScale ?: 1f
                     val shownOffset = if (movingCover) {
                         liveCoverOffset
@@ -3020,7 +3047,7 @@ private fun PageEditorContent(
                         modifier = Modifier
                             .bleedSides(pageLeftInset, pageRightInset)
                             .fillMaxWidth()
-                            .height(coverHeightOf(page, liveCoverHeight))
+                            .height(coverHeightOf(page, liveCoverHeight, pcLook))
                             .onSizeChanged { coverBox = it }
                     ) {
                         CoverImage(
@@ -3198,7 +3225,7 @@ private fun PageEditorContent(
                             // **Sul PC un titolo lungo va a capo** (dal 11/11/2026, chiesto
                             // dall'utente: con lo zoom si tagliava), come in Notion; gli a capo
                             // restano fuori dal testo, e Invio esce dal titolo come "fine".
-                            singleLine = !isPc,
+                            singleLine = !pcLook,
                             visualTransformation = if (titleProofing == null) {
                                 emojiTransformation
                             } else {
@@ -3603,7 +3630,7 @@ private fun PageEditorContent(
                 LazyColumn(
                     state = listState,
                     // Sul PC il margine in più a sinistra (vedi `PAGE_INSET`).
-                    contentPadding = PaddingValues(start = pageLeftInset, end = pageRightInset, top = if (isPc) PC_TOP_BAR else 0.dp, bottom = PAGE_BOTTOM_SPACE),
+                    contentPadding = PaddingValues(start = pageLeftInset, end = pageRightInset, top = if (pcLook) PC_TOP_BAR else 0.dp, bottom = PAGE_BOTTOM_SPACE),
                     modifier = Modifier
                         .fillMaxSize()
                         // Sul PC il tasto centrale del mouse, come nei browser (vedi `Autoscroll.kt`).
@@ -4047,6 +4074,7 @@ private fun PageEditorContent(
                 )
             }
             }
+            }
 
             if (drawingMode) {
                 InkToolbar(
@@ -4442,6 +4470,17 @@ private fun PageEditorContent(
                             onOpenSiblingRow(rowId)
                         }
                     )
+                }
+                // **La vista come sul PC** (dal 16/12/2026, vedi `PcView.kt`): solo sul telefono, con un disegno del PC.
+                if (pcViewWidth != null) {
+                    FloatingPageButton(onClick = { pcViewChosen = !pcViewChosen }) {
+                        Icon(
+                            Icons.Outlined.Computer,
+                            contentDescription = if (pcView) InkStrings.phoneView else InkStrings.pcView,
+                            tint = if (pcView) AccentBlue else FloatingTint,
+                            modifier = Modifier.size(FLOATING_ICON_SIZE)
+                        )
+                    }
                 }
                 // **Il lucchetto chiuso** (dal 26/09/2026, chiesto
                 // dall'utente): stesso cerchio dei tre puntini, alla loro
@@ -8111,7 +8150,7 @@ private fun BlockRow(
     // rimasta senza righe si tocca per ricominciare a scrivere.
     if (block.type == BlockType.COLUMN_LIST) {
         val columns = allBlocks.filter { it.parentBlockId == block.id }.sortedBy { it.orderIndex }
-        if (isPc) {
+        if (pcLook) {
             // **Larghe quanto la loro parte** (dal 13/11/2026), che si cambia trascinando il bordo (vedi `ColumnEdges.kt`).
             val edges = LocalColumnEdges.current
             val weights = columnWeights(columns)
@@ -8153,7 +8192,7 @@ private fun BlockRow(
                     key(column.id) {
                         // **Ogni colonna staccata dal suo bordo quanto la prima dal bordo della pagina**
                         // (dal 13/11/2026, chiesto dall'utente: fra la prima e la seconda lo spazio era nullo).
-                        Column(Modifier.weight(shown.getOrElse(index) { 1f }).padding(start = if (index > 0) PAGE_LEFT_INSET else 0.dp)) {
+                        Column(Modifier.weight(shown.getOrElse(index) { 1f }).padding(start = if (index > 0) PC_PAGE_INSET / 2 else 0.dp)) {
                             ColumnLines(
                                 column, allBlocks, depth, viewModel, factory, focusRequestBlockId, formatRequest,
                                 onFocusChanged, onNavigateToPage, onNavigateToDatabase, onOpenBlockMenu
