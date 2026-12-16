@@ -40,6 +40,7 @@ import androidx.compose.foundation.hoverable
 import androidx.compose.runtime.produceState
 import com.gabriele.notionlocal.ui.theme.pcOr
 import com.gabriele.notionlocal.platform.isPc
+import com.gabriele.notionlocal.ui.theme.pcLook
 import com.gabriele.notionlocal.data.entity.MAX_ROW_HEIGHT_DP
 import com.gabriele.notionlocal.data.entity.MIN_ROW_HEIGHT_DP
 import com.gabriele.notionlocal.ui.navigation.verticalResizeCursor
@@ -4496,7 +4497,7 @@ private fun GroupHeaderRow(
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        if (onAdd != null && (hovered || !isPc)) {
+        if (onAdd != null && (hovered || !pcLook)) {
             Spacer(modifier = Modifier.size(6.dp))
             // Alto quanto la freccia (18), che c'è sempre: comparendo col mouse non allunga l'intestazione.
             Box(
@@ -6846,7 +6847,7 @@ private fun LinkedSourceMissing(onOpenBlockMenu: (() -> Unit)?, modifier: Modifi
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Sul PC i sei puntini compaiono col mouse accanto al blocco (`BlockHandle.kt`).
-        if (onOpenBlockMenu != null && !isPc) {
+        if (onOpenBlockMenu != null && !pcLook) {
             ToolbarIconButton(
                 icon = Icons.Filled.DragIndicator,
                 contentDescription = EditorStrings.blockOptions,
@@ -7029,8 +7030,8 @@ fun Modifier.foundInside(rowId: String, shape: Shape = RectangleShape): Modifier
  * `ToolbarIconButton`, non un `IconButton` nudo.
  */
 // Sul PC come la riga della vista di Notion (vedi `pcOr`).
-private val TOOLBAR_ICON_SIZE: Dp get() = pcOr(16.dp, 20.dp)
-private val TOOLBAR_BUTTON_SIZE: Dp get() = pcOr(28.dp, 36.dp)
+private val TOOLBAR_ICON_SIZE: Dp @Composable get() = pcOr(16.dp, 20.dp)
+private val TOOLBAR_BUTTON_SIZE: Dp @Composable get() = pcOr(28.dp, 36.dp)
 
 /** Un'icona della barra della vista. Vedi `TOOLBAR_ICON_SIZE`. */
 @Composable
@@ -7114,14 +7115,14 @@ private fun ViewToolbar(
         // coi puntini invece di spingere fuori le icone di destra.
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
         // Sul PC i sei puntini compaiono col mouse accanto al titolo (`BlockHandle.kt`).
-        if (onOpenBlockMenu != null && !isPc) {
+        if (onOpenBlockMenu != null && !pcLook) {
             ToolbarIconButton(
                 icon = Icons.Filled.DragIndicator,
                 contentDescription = EditorStrings.blockOptions,
                 onClick = onOpenBlockMenu
             )
         }
-        if (isPc && tabsScroll != null && views.isNotEmpty()) {
+        if (pcLook && tabsScroll != null && views.isNotEmpty()) {
             // A sinistra, sempre lì: l'elenco delle viste in colonna, coi loro tre puntini.
             ToolbarIconButton(icon = Icons.Filled.KeyboardArrowDown, contentDescription = DbStrings.views, onClick = onOpenViews)
             ViewTabs(views, activeViewId, tabsScroll, onPickView, Modifier.weight(1f, fill = false))
@@ -8798,7 +8799,7 @@ private fun NameCell(
     // **Sul PC OPEN si vede solo col mouse sopra la cella**, come in Notion
     // (dal 11/11/2026, quarta fase dell'aspetto da Notion): il suo posto resta.
     val nameHover = remember { MutableInteractionSource() }
-    val showOpen = !isPc || nameHover.collectIsHoveredAsState().value
+    val showOpen = !pcLook || nameHover.collectIsHoveredAsState().value
     Row(
         modifier = Modifier
             .width(LocalTableWidths.current.name)
@@ -9014,7 +9015,7 @@ private fun OpenInCell(onOpen: () -> Unit, content: @Composable () -> Unit) {
     val hovered by hover.collectIsHoveredAsState()
     Box(modifier = Modifier.hoverable(hover), contentAlignment = Alignment.CenterEnd) {
         content()
-        OpenChip(!isPc || hovered, onOpen)
+        OpenChip(!pcLook || hovered, onOpen)
     }
 }
 
