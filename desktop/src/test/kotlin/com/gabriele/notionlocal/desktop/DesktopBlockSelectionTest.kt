@@ -186,6 +186,48 @@ class DesktopBlockSelectionTest {
     }
 
     /**
+     * **Mai testo e blocchi scelti insieme** (dal 16/12/2026, trovato dall'utente: "viene fuori sia il testo
+     * selezionato … sia quella dei blocchi"): coi blocchi già scelti, un altro trascinamento che parte nel
+     * testo di una riga (qui passando dal margine) e arriva ad altre righe sceglie solo i blocchi. Canc
+     * elimina loro, e non le lettere scelte nel campo prima di passare ai blocchi.
+     */
+    @Test
+    fun aSecondDragFromTheTextLeavesNoTextChosen() {
+        runBlocking {
+            val repo = PageRepository(AppDatabase.getInstance(context))
+            repo.createPage(PageEntity(id = "lista", title = "Lista"))
+            for (i in 0 until 10) repo.saveBlock(BlockEntity(id = "l$i", pageId = "lista", type = BlockType.NUMBERED_LIST_ITEM, textJson = """[{"text":"Voce numero $i"}]""", orderIndex = i))
+        }
+        withPage("lista") { scene, frames, picture ->
+            // Le righe sotto il titolo della pagina: la prima è la voce 0.
+            val rows = textRows(picture()).filter { it.first > 170 }
+            assertEquals("righe trovate: $rows", 10, rows.size)
+            fun drag(path: List<Offset>) {
+                onWindowThread {
+                    mouse(scene, PointerEventType.Move, path[0], pressed = false)
+                    mouse(scene, PointerEventType.Press, path[0], pressed = true)
+                }
+                frames(3)
+                for (i in 1 until path.size) for (step in 1..5) {
+                    onWindowThread { mouse(scene, PointerEventType.Move, path[i - 1] + (path[i] - path[i - 1]) * (step / 5f), pressed = true) }
+                    frames(1)
+                }
+                onWindowThread { mouse(scene, PointerEventType.Release, path.last(), pressed = false) }
+                frames(5)
+            }
+            drag(listOf(Offset(80f, rows[0].center()), Offset(80f, rows[2].center())))
+            drag(listOf(Offset(90f, rows[4].center()), Offset(3f, rows[4].center()), Offset(3f, rows[7].center())))
+            onWindowThread { key(scene, Key.Delete) }
+            frames(5)
+            val end = System.currentTimeMillis() + 5_000
+            while (System.currentTimeMillis() < end && remainingIn("lista").size != 6) Thread.sleep(50)
+            val left = runBlocking { AppDatabase.getInstance(context).blockDao().getBlocksForPageOnce("lista") }.sortedBy { it.orderIndex }
+            assertEquals(listOf("l0", "l1", "l2", "l3", "l8", "l9"), left.map { it.id })
+            assertTrue("testo toccato: ${left.map { it.textJson }}", left.all { it.textJson.contains("Voce numero") })
+        }
+    }
+
+    /**
      * **Con Ctrl, blocchi non attaccati** (chiesto dall'utente il 19/11/2026: "la selezione manuale di
      * più blocchi ma non attaccati l'uno con l'altro semplicemente tenendo premuto CTRL"): Ctrl + clic
      * sulla prima e sulla terza riga le sceglie tutte e due, un altro Ctrl + clic toglie quella
