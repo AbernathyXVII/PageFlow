@@ -1126,6 +1126,18 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🔧 v0.161.0.1 — 16/12/2026 · 23:53 — Never text and blocks chosen together
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1555 tests passed)*
+
+- **[Bug fix]** **[💻 PC]** **Never text and blocks chosen together.** With
+  some blocks already chosen with the mouse, another drag that started in
+  the text of a line kept the letters it had chosen there, next to the new
+  blue blocks; Delete then removed those letters instead of the blocks.
+  Now, as soon as the drag reaches other lines, only the blocks stay chosen
+- **[Project]** The keys' focus point of the block selection takes the
+  focus at every choice made with the mouse, not only at the first. Test
+  `aSecondDragFromTheTextLeavesNoTextChosen`
+
 ### 🆕 v0.161 — 16/12/2026 · 23:08 — Drawings from the PC on the phone
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1554 tests passed)*
 
