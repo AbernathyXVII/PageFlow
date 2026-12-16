@@ -39,6 +39,7 @@ import com.gabriele.notionlocal.platform.LocalPlatformContext
 import com.gabriele.notionlocal.ui.navigation.LocalPeekControls
 import com.gabriele.notionlocal.ui.screen.DatabaseViewScreen
 import com.gabriele.notionlocal.ui.screen.POST_IT_ICON_TAG
+import com.gabriele.notionlocal.ui.screen.POST_IT_RESIZE_TAG
 import com.gabriele.notionlocal.ui.screen.POST_IT_TAG
 import com.gabriele.notionlocal.ui.screen.PageEditorScreen
 import com.gabriele.notionlocal.ui.screen.PostIt
@@ -65,6 +66,7 @@ import java.nio.file.Files
  * **I post-it** (15/12/2026, chiesto dall'utente): "Add post-it" sotto "Add cover" nei tre puntini, il foglietto
  * giallo sopra la pagina o il database, il "–" che lo chiude in un'icona, il mouse sopra l'icona che lo riapre finché
  * resta lì, il clic che lo tiene aperto, la striscia in alto che lo sposta, il clic destro che lo elimina. Non nei peek.
+ * Dal 15/12 anche il colore (clic destro) e la misura (la maniglia nell'angolo in basso a destra).
  */
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
 class DesktopPostItTest {
@@ -347,6 +349,62 @@ class DesktopPostItTest {
         }
     }
 
+    /** Il colore dal clic destro e la misura dalla maniglia nell'angolo: l'angolo in alto a sinistra resta fermo. */
+    @Test
+    fun colorFromTheMenuAndSizeFromTheGrip() {
+        val window = pageScreen()
+        with(window) {
+            try {
+                frames(40)
+                click(node("Page options")!!.center)
+                frames(6)
+                click(node("Add post-it")!!.center)
+                frames(8)
+                type("Colori")
+                waitFor("p") { it.singleOrNull()?.text == "Colori" }
+                val note = tagged(POST_IT_TAG)!!
+
+                // Clic destro sulla striscia: i sei colori sopra "Delete post-it".
+                click(Offset(note.left + 40f, note.top + 10f), right = true)
+                val label = node("Color") ?: throw AssertionError("manca \"Color\" nel menu")
+                val pink = node("Pink") ?: throw AssertionError("manca il rosa")
+                listOf("Yellow", "Green", "Blue", "Orange", "Purple").forEach { assertNotNull(it, node(it)) }
+                assertTrue("sotto Color, sopra Delete", pink.top > label.top && node("Delete post-it")!!.top > pink.top)
+                shot("postit_colors")
+                click(pink.center)
+                assertEquals("Pink", waitFor("p") { it.single().color == "Pink" }.single().color)
+                assertNull("il menu si chiude", node("Delete post-it"))
+
+                // Più stretto e più alto: sotto i 120 non va, e l'angolo in alto a sinistra resta dov'era.
+                drag(tagged(POST_IT_RESIZE_TAG)!!.center, Offset(-150f, 150f))
+                val small = waitFor("p") { it.single().w < 200f }.single()
+                assertEquals(120f, small.w, 0.5f)
+                assertEquals(350f, small.h, 0.5f)
+                frames(6)
+                val after = tagged(POST_IT_TAG)!!
+                assertEquals(note.left, after.left, 2f)
+                assertEquals(note.top, after.top, 2f)
+                assertEquals(120f, after.width, 2f)
+                assertEquals(350f, after.height, 2f)
+                shot("postit_resized")
+
+                // Allargato verso destra si ferma al bordo della finestra.
+                drag(tagged(POST_IT_RESIZE_TAG)!!.center, Offset(300f, 0f))
+                assertEquals(note.width, waitFor("p") { it.single().w > 120f }.single().w, 2f)
+                frames(6)
+                assertEquals(note.right, tagged(POST_IT_TAG)!!.right, 2f)
+
+                // Chiuso, l'icona sta nell'angolo in alto a destra anche con la misura nuova.
+                click(node("Close post-it")!!.center)
+                waitFor("p") { !it.single().open }
+                assertEquals(note.right, (tagged(POST_IT_ICON_TAG) ?: throw AssertionError("manca l'icona")).right, 2f)
+                shot("postit_pink_icon")
+            } finally {
+                close()
+            }
+        }
+    }
+
     @Test
     fun newPostItsStepDownAndBadJsonIsNone() {
         val one = withNewPostIt(emptyList(), "a")
@@ -355,5 +413,9 @@ class DesktopPostItTest {
         assertTrue(two.all { it.open && it.x == 1f })
         assertEquals(emptyList<PostIt>(), parsePostIts("non è JSON"))
         assertEquals(emptyList<PostIt>(), parsePostIts(null))
+        // Quelli della v0.159, senza misura né colore: gialli e di 200.
+        val old = parsePostIts("""[{"id":"n","text":"Nota"}]""").single()
+        assertEquals(listOf(200f, 200f), listOf(old.w, old.h))
+        assertEquals("Yellow", old.color)
     }
 }
