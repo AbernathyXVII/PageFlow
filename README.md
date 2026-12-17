@@ -1126,6 +1126,23 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.162.1 — 17/12/2026 · 23:34 — The "+" of a group: the new row on top, ready to name
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1558 tests passed)*
+
+- **[Change]** **[📱 Mobile · 💻 PC]** **The "+" next to the name of a
+  group in a table puts the new row at the top of the group, with the
+  cursor already in its name.** Before, the new row went to the bottom
+  of the group, or wherever the sorting put a row without a name
+  - It stays on top while its name is written, whatever the sorting
+  - Enter (on the phone, the keyboard's Enter key) closes the name, and the
+    row goes to its place by the sorting; without sorting it stays on top
+  - "New page" at the bottom of the group is as before
+- **[Project]** `DatabaseViewModel.addRowInGroups(atTop = true)`: order
+  index before every row, the frozen order of `startTitleEdit` with the new
+  row first, and the name opened (`editTitleOf`) once the row is in its
+  group; `onAddRowOnTop` in `TableLayout`. Tests `DesktopGroupAddTest`,
+  `GroupPlusOnTopTest`
+
 ### 🆕 v0.162 — 17/12/2026 · 20:31 — Drawings from the phone on the PC
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1556 tests passed)*
 
