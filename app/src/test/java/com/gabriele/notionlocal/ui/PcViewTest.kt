@@ -45,7 +45,8 @@ import java.io.File
 /**
  * **La vista come sul PC** (16/12/2026, chiesto dall'utente): sul telefono i tratti disegnati sul PC, su una pagina
  * larga 1200, non si vedono nella vista normale; il pulsante in alto apre la pagina com'è sul PC (righe dei database
- * alte 32 invece di 44), larga 1200 e rimpicciolita a un terzo, coi tratti; due dita ingrandiscono; ritoccato il
+ * alte 32 invece di 44), larga 1200 e rimpicciolita a un terzo, col tratto del PC e, come sul PC, senza quello del
+ * telefono (dal 17/12/2026); due dita ingrandiscono; ritoccato il
  * pulsante si torna alla vista del telefono.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -145,6 +146,8 @@ class PcViewTest {
         val red = pc.xsOf(red = true)
         assertTrue("il rosso c'è", red.isNotEmpty())
         assertTrue("il rosso intero, rimpicciolito: ${red.min()}..${red.max()}", red.min() in 3..12 && red.max() in 362..375)
+        // Come sul PC, il tratto del telefono (sulla pagina stretta) lì non si vede.
+        assertTrue("niente verde", pc.xsOf(red = false).isEmpty())
         assertEquals(32f / 3f, rowGap(), 1.5f)
 
         // Due dita che si allontanano sopra "Beta": più grande, e "Beta" resta sotto le dita.

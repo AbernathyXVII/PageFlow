@@ -1126,6 +1126,36 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🆕 v0.162 — 17/12/2026 · 20:31 — Drawings from the phone on the PC
+*(Claude Code on the PC; not yet tested by the user; not installed on the phone, which was disconnected; 1556 tests passed)*
+
+- **[New feature]** **[💻 PC]** **"View as on phone" for drawings made on
+  the phone.** The reverse of v0.161: a drawing made on the phone
+  ended up on the PC in a narrow strip on the left and over the wrong
+  things, because on the PC the text is smaller and wraps elsewhere, the
+  rows of the databases are lower and columns sit side by side
+  - In the PC's view, the strokes drawn on a phone page (narrower than
+    600 points, where columns are stacked, as in the PDF) and more than a
+    quarter narrower than the page are not shown, and the eraser does not
+    touch them
+  - On the pages that have them, a phone button at the top opens the page
+    as on the phone: as wide as the page it was drawn on, centered, at its
+    real size (shrunk only if the window is narrower), with the phone's
+    sizes (bigger text, database rows 44 points tall, OPEN buttons,
+    columns one under the other) and the drawing on it
+  - In that view the page can only be read; the button again, or Esc,
+    goes back to the PC's view
+- **[Change]** **[📱 Mobile]** In the phone's "View as on PC", the strokes
+  drawn on the phone are not shown: on the PC's page they would be over
+  the wrong things
+- **[Project]** `PcView.kt`: `isOtherStroke` and `otherViewWidthOf` (they
+  replace `isWideStroke` and `pcViewWidthOf`) work on both devices;
+  `pcViewFrame` centers a page narrower than the window and moves it
+  sideways with a finger only on the phone. `PcLook(pc)` gives the
+  phone's sizes on the PC too. Test `DesktopPhoneViewTest`;
+  `DesktopLinkHandTest` no longer fails at times in the full suite (it drew
+  the frame before the state of the mouse over the link was published)
+
 ### 🔧 v0.161.0.1 — 16/12/2026 · 23:53 — Never text and blocks chosen together
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1555 tests passed)*
 

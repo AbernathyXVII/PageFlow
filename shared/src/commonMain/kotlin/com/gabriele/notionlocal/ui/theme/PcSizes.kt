@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.gabriele.notionlocal.platform.isPc
 
 /**
@@ -25,7 +26,8 @@ fun pcOr(pc: Dp, phone: Dp): Dp = if (LocalPcLook.current) pc else phone
 
 /**
  * **Le misure del PC**: vero sul PC, e sul telefono dentro la vista "come sul PC" di una pagina disegnata sul PC
- * (dal 16/12/2026, vedi `PcView.kt`). Quello che cambia la disposizione della pagina chiede questo, non `isPc`.
+ * (dal 16/12/2026, vedi `PcView.kt`); falso sul PC nella vista "come sul telefono" (dal 17/12/2026). Quello che
+ * cambia la disposizione della pagina chiede questo, non `isPc`.
  */
 val LocalPcLook = staticCompositionLocalOf { isPc }
 
@@ -34,22 +36,23 @@ val pcLook: Boolean
     @Composable @ReadOnlyComposable get() = LocalPcLook.current
 
 /**
- * **Il contenuto con le misure del PC** se [on] (sul telefono, vedi `PcView.kt`): il testo rimpicciolito come fa il
- * tema del PC (`PC_TEXT_SCALE`), i caratteri del PC (`PcTypography`), i pulsanti non allargati per il dito. Sul PC
- * le ha già il tema. Sempre gli stessi nodi, così passando dall'una all'altra la pagina non si rifà da capo.
+ * **Il contenuto con le misure del PC** se [pc], altrimenti con quelle del telefono (vedi `PcView.kt`). Quelle
+ * dell'altro dispositivo si fanno come il tema: il testo rimpicciolito sul PC (`PC_TEXT_SCALE`) o riportato alla
+ * grandezza del telefono, i caratteri (`PcTypography` o `Typography`), i pulsanti allargati per il dito o no. Quelle
+ * del dispositivo le ha già il tema. Sempre gli stessi nodi, così passando dall'una all'altra la pagina non si rifà.
  */
 @Composable
-fun PcLook(on: Boolean, content: @Composable () -> Unit) {
+fun PcLook(pc: Boolean, content: @Composable () -> Unit) {
     val density = LocalDensity.current
-    val phone = on && !isPc
+    val other = pc != isPc
     CompositionLocalProvider(
-        LocalPcLook provides (on || isPc),
-        LocalDensity provides if (phone) Density(density.density, density.fontScale * PC_TEXT_SCALE) else density,
-        LocalMinimumInteractiveComponentSize provides if (phone) Dp.Unspecified else LocalMinimumInteractiveComponentSize.current
+        LocalPcLook provides pc,
+        LocalDensity provides if (!other) density else Density(density.density, density.fontScale * if (pc) PC_TEXT_SCALE else 1f / PC_TEXT_SCALE),
+        LocalMinimumInteractiveComponentSize provides if (!other) LocalMinimumInteractiveComponentSize.current else if (pc) Dp.Unspecified else 48.dp
     ) {
         MaterialTheme(
             colorScheme = MaterialTheme.colorScheme,
-            typography = if (phone) PcTypography else MaterialTheme.typography,
+            typography = if (!other) MaterialTheme.typography else if (pc) PcTypography else Typography,
             shapes = MaterialTheme.shapes,
             content = content
         )
