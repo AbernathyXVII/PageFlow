@@ -1127,7 +1127,7 @@ say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
 ### 🆕 v0.162 — 17/12/2026 · 20:31 — Drawings from the phone on the PC
-*(Claude Code on the PC; not yet tested by the user; not installed on the phone, which was disconnected; 1556 tests passed)*
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1556 tests passed)*
 
 - **[New feature]** **[💻 PC]** **"View as on phone" for drawings made on
   the phone.** The reverse of v0.161: a drawing made on the phone
