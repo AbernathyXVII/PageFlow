@@ -24,6 +24,8 @@ object InkStrings {
     val fingerDraws get() = t("Draw with finger", "Disegna col dito", "Mit dem Finger zeichnen", "Dessiner au doigt", "Dibujar con el dedo", "用手指绘图", "손가락으로 그리기", "指で描く")
     val pcView get() = t("View as on PC", "Vedi come sul PC", "Wie am PC anzeigen", "Afficher comme sur le PC", "Ver como en el PC", "按电脑显示", "PC처럼 보기", "PCと同じ表示")
     val phoneView get() = t("Back to phone view", "Torna alla vista del telefono", "Zurück zur Handyansicht", "Revenir à la vue téléphone", "Volver a la vista del teléfono", "返回手机视图", "휴대폰 보기로 돌아가기", "スマホ表示に戻る")
+    val asOnPhone get() = t("View as on phone", "Vedi come sul telefono", "Wie am Handy anzeigen", "Afficher comme sur le téléphone", "Ver como en el teléfono", "按手机显示", "휴대폰처럼 보기", "スマホと同じ表示")
+    val backToPc get() = t("Back to PC view", "Torna alla vista del PC", "Zurück zur PC-Ansicht", "Revenir à la vue PC", "Volver a la vista del PC", "返回电脑视图", "PC 보기로 돌아가기", "PC表示に戻る")
 
     fun toolName(tool: InkTool): String = when (tool) {
         InkTool.PEN -> t("Pen", "Penna", "Stift", "Stylo", "Bolígrafo", "钢笔", "펜", "ペン")

@@ -2,6 +2,7 @@ package com.gabriele.notionlocal.desktop
 
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -73,6 +74,9 @@ class DesktopLinkHandTest {
         val link = layout!!.getBoundingBox(9).center
         fun moveTo(at: Offset) {
             scene.sendPointerEvent(PointerEventType.Move, at)
+            // Il "sopra il link" lo pubblica di solito il thread della finestra, quando ha tempo: qui subito, se no
+            // con la suite intera a volte il disegno arrivava prima e la mano non c'era ancora (17/12/2026).
+            Snapshot.sendApplyNotifications()
             frame()
         }
         try {

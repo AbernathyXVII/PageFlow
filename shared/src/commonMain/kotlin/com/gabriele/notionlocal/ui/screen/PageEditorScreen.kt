@@ -27,6 +27,7 @@ import com.gabriele.notionlocal.ui.i18n.InkStrings
 import com.gabriele.notionlocal.ui.theme.pcLook
 import com.gabriele.notionlocal.ui.theme.PcLook
 import androidx.compose.material.icons.outlined.Computer
+import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.runtime.produceState
 import com.gabriele.notionlocal.ui.theme.chosenSizeSp
 import androidx.compose.foundation.layout.PaddingValues
@@ -2025,17 +2026,23 @@ private fun PageEditorContent(
     LaunchedEffect(pageId) { inkViewModel.load(pageId) }
     val inkStrokes by inkViewModel.strokes.collectAsStateWithLifecycle()
     // **La vista come sul PC** (dal 16/12/2026, vedi `PcView.kt`): sul telefono, se c'è un disegno fatto su una
-    // pagina molto più larga. Fuori da quella vista quei tratti non si vedono (e la gomma non li tocca).
+    // pagina molto più larga; e al contrario **come sul telefono** sul PC (dal 17/12/2026), con un disegno del
+    // telefono. Fuori da quella vista i tratti dell'altro non si vedono (e la gomma non li tocca), e dentro, come
+    // nell'altro dispositivo, quelli di questo.
     var deviceWidth by remember { mutableStateOf(0.dp) }
-    val pcViewWidth = if (isPc) null else remember(inkStrokes, deviceWidth) { pcViewWidthOf(inkStrokes.map { it.entity }, deviceWidth.value) }
-    var pcViewChosen by remember(pageId) { mutableStateOf(false) }
-    val pcView = pcViewChosen && pcViewWidth != null
-    BackHandler(enabled = pcView) { pcViewChosen = false }
-    val hiddenStrokes = remember(inkStrokes, deviceWidth, pcView) {
-        if (isPc || pcView) emptySet() else inkStrokes.filter { isWideStroke(it.entity, deviceWidth.value) }.map { it.id }.toSet()
+    val otherViewWidth = remember(inkStrokes, deviceWidth) { otherViewWidthOf(inkStrokes.map { it.entity }, deviceWidth.value) }
+    var otherViewChosen by remember(pageId) { mutableStateOf(false) }
+    val otherView = otherViewChosen && otherViewWidth != null
+    BackHandler(enabled = otherView) { otherViewChosen = false }
+    val hiddenStrokes = remember(inkStrokes, deviceWidth, otherView, otherViewWidth) {
+        // Nella vista dell'altro, quelli che nasconderebbe lui: i tratti di questo dispositivo.
+        val width = if (otherView) otherViewWidth!!.value else deviceWidth.value
+        inkStrokes.filter { isOtherStroke(it.entity, width, pc = isPc != otherView) }.map { it.id }.toSet()
     }
     val shownStrokes = remember(inkStrokes, hiddenStrokes) { if (hiddenStrokes.isEmpty()) inkStrokes else inkStrokes.filter { it.id !in hiddenStrokes } }
-    val readOnlyPage = page?.isLocked == true || isTrashed || pcView
+    // Con le misure del PC: sul PC, o sul telefono nella vista come sul PC (vedi `PcLook`).
+    val pcLookHere = isPc != otherView
+    val readOnlyPage = page?.isLocked == true || isTrashed || otherView
 
     // **Le voci dei template** (dal 26/09/2026, come su Notion): in una
     // pagina di un database ancora vuota, "+ New template" e "Add existing
@@ -2052,7 +2059,8 @@ private fun PageEditorContent(
     var pageAreaWidth by remember { mutableStateOf(PageAreaMemory.width) }
     // **Nel Center peek i margini di "Full width" sempre** (dal 18/11/2026, chiesto dall'utente): la
     // finestra è già stretta, e la colonna al centro ci lasciava ai lati più spazio vuoto che testo.
-    val pageInset = pageInsetFor(page?.paragraph?.fullWidth != false || LocalOpenMode.current == OpenMode.CENTER_PEEK, pageAreaWidth)
+    // Nella vista come sul telefono, senza i margini del PC: la pagina è larga quanto quella del telefono.
+    val pageInset = if (otherView && isPc) 0.dp else pageInsetFor(page?.paragraph?.fullWidth != false || LocalOpenMode.current == OpenMode.CENTER_PEEK, pageAreaWidth)
     val pageLeftInset = pageLeftInsetFor(pageInset)
     val pageRightInset = pageRightInsetFor(pageInset)
     val showTemplatePicker = page?.isRowPage == true && !readOnlyPage && !templatePickerDismissed &&
@@ -2431,7 +2439,7 @@ private fun PageEditorContent(
             } else {
                 { sideScroll.offset }
             }
-            inkState.coverHeightPx = if (page?.coverImage != null) with(inkDensity) { coverHeightOf(page, liveCoverHeight, isPc || pcView).toPx() } else 0f
+            inkState.coverHeightPx = if (page?.coverImage != null) with(inkDensity) { coverHeightOf(page, liveCoverHeight, pcLookHere).toPx() } else 0f
             // **La riga di un tratto e la larghezza della pagina** (dal 08/12/2026, per il PDF: vedi
             // `InkStrokeEntity.lineBlockId`). Null se non si sa: un gruppo di righe non ancora disegnato, la
             // pagina non ancora misurata, o niente più a cui il tratto sia attaccato.
@@ -2458,7 +2466,7 @@ private fun PageEditorContent(
             // **I tratti di prima**, senza riga né larghezza: li completa l'editor del telefono, dove si disegna,
             // quando la loro voce è sullo schermo. Sul PC no: lì il testo va a capo in altri punti; e nemmeno
             // nella vista come sul PC, larga quanto la pagina del PC.
-            if (!isPc && !pcView) {
+            if (!isPc && !otherView) {
                 LaunchedEffect(inkViewModel, inkState) {
                     combine(inkViewModel.strokes, snapshotFlow { listState.layoutInfo.visibleItemsInfo.map { it.index }.toSet() }) { strokes, visible ->
                         strokes to visible
@@ -2888,8 +2896,8 @@ private fun PageEditorContent(
                 )
             }
 
-            // La vista come sul PC (vedi `PcView.kt`): il suo zoom e il suo spostamento di lato.
-            val pcViewState = remember(pageId, pcViewWidth) { pcViewWidth?.let { PcViewState(it) } }.takeIf { pcView }
+            // La vista come sul PC o come sul telefono (vedi `PcView.kt`): il suo zoom e il suo spostamento di lato.
+            val pcViewState = remember(pageId, otherViewWidth) { otherViewWidth?.let { PcViewState(it) } }.takeIf { otherView }
 
             // **Col menu del "+" aperto, la pagina sotto non si tocca.**
             //
@@ -2907,12 +2915,13 @@ private fun PageEditorContent(
                     .fillMaxWidth()
                     .weight(1f)
                     .onSizeChanged { deviceWidth = with(inkDensity) { it.width.toDp() } }
-                    .then(if (pcViewState != null) Modifier.pcViewFrame(pcViewState, listState, top = FLOATING_BAR_CLEARANCE) else Modifier)
+                    .then(if (pcViewState != null) Modifier.pcViewFrame(pcViewState, listState, top = if (isPc) PC_TOP_BAR else FLOATING_BAR_CLEARANCE) else Modifier)
                     .onGloballyPositioned { pageAreaOrigin = it.positionInWindow() }
                     .onSizeChanged { size ->
                         val width = with(inkDensity) { size.width.toDp() }
                         pageAreaWidth = width
-                        PageAreaMemory.width = width
+                        // Non quella stretta della vista come sul telefono: una pagina aperta dopo partirebbe stretta.
+                        if (pcViewState == null) PageAreaMemory.width = width
                     }
                     // Le dita sulla pagina, solo guardate: vedi `LocalPageFingerDown`.
                     .watchPageFingers(pageFinger)
@@ -2957,8 +2966,8 @@ private fun PageEditorContent(
                         }
                     )
             ) {
-            // Nella vista come sul PC con le misure del PC (vedi `PcView.kt`); altrimenti com'è.
-            PcLook(pcView) {
+            // Nella vista come sul PC con le misure del PC, in quella come sul telefono con le sue (vedi `PcView.kt`).
+            PcLook(pcLookHere) {
             // "Select all" nel menu del testo seleziona tutta la pagina (vedi `PageSelection.kt`).
             val baseTextToolbar = LocalTextToolbar.current
             val wholePageToolbar = remember(baseTextToolbar, selectWholePage) { WholePageTextToolbar(baseTextToolbar, selectWholePage) }
@@ -4473,13 +4482,17 @@ private fun PageEditorContent(
                         }
                     )
                 }
-                // **La vista come sul PC** (dal 16/12/2026, vedi `PcView.kt`): solo sul telefono, con un disegno del PC.
-                if (pcViewWidth != null) {
-                    FloatingPageButton(onClick = { pcViewChosen = !pcViewChosen }) {
+                // **La vista come sul PC** (dal 16/12/2026, vedi `PcView.kt`): sul telefono, con un disegno del PC; sul
+                // PC, col telefono, la vista come sul telefono (dal 17/12/2026), con un disegno del telefono.
+                if (otherViewWidth != null) {
+                    FloatingPageButton(onClick = { otherViewChosen = !otherViewChosen }) {
                         Icon(
-                            Icons.Outlined.Computer,
-                            contentDescription = if (pcView) InkStrings.phoneView else InkStrings.pcView,
-                            tint = if (pcView) AccentBlue else FloatingTint,
+                            if (isPc) Icons.Outlined.Smartphone else Icons.Outlined.Computer,
+                            contentDescription = when {
+                                isPc -> if (otherView) InkStrings.backToPc else InkStrings.asOnPhone
+                                else -> if (otherView) InkStrings.phoneView else InkStrings.pcView
+                            },
+                            tint = if (otherView) AccentBlue else FloatingTint,
                             modifier = Modifier.size(FLOATING_ICON_SIZE)
                         )
                     }
