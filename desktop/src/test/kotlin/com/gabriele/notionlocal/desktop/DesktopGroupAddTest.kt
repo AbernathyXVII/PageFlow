@@ -35,6 +35,9 @@ import com.gabriele.notionlocal.data.entity.DatabaseLayout
 import com.gabriele.notionlocal.data.entity.DatabaseRowEntity
 import com.gabriele.notionlocal.data.entity.GroupRuleSpec
 import com.gabriele.notionlocal.data.entity.PageEntity
+import com.gabriele.notionlocal.data.entity.SORT_BY_NAME
+import com.gabriele.notionlocal.data.entity.SortRuleSpec
+import com.gabriele.notionlocal.data.entity.encodeSortRules
 import com.gabriele.notionlocal.data.entity.encodeGroupRules
 import com.gabriele.notionlocal.data.settings.AppSettings
 import com.gabriele.notionlocal.platform.DesktopContext
@@ -110,7 +113,8 @@ class DesktopGroupAddTest {
 
     private fun ImageComposeScene.nodes(): List<Pair<String, Rect>> = onWindowThread {
         semanticsOwners.flatMap { it.getAllSemanticsNodes(mergingEnabled = false) }.mapNotNull { node ->
-            (node.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }
+            (node.config.getOrNull(SemanticsProperties.EditableText)?.text
+                ?: node.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }
                 ?: node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(""))?.let { it to node.boundsInRoot }
         }
     }
@@ -135,11 +139,10 @@ class DesktopGroupAddTest {
         dao.getRowsForPageOnce("data").associate { it.id to (dao.getCell(it.id, "number")?.value ?: "") }
     }
 
-    @Test
-    fun thePlusOfAGroupAndNewGroup() {
+    private fun scene(): ImageComposeScene {
         val factory = ViewModelFactory(context)
         val owner = ScreenOwner()
-        val scene = onWindowThread {
+        return onWindowThread {
             ImageComposeScene(width = 900, height = 700, density = Density(1f)) {
                 CompositionLocalProvider(LocalPlatformContext provides context, LocalLifecycleOwner provides owner, LocalViewModelStoreOwner provides owner) {
                     NotionLocalTheme {
@@ -153,6 +156,21 @@ class DesktopGroupAddTest {
                 }
             }
         }
+    }
+
+    /** Il "+" accanto al nome del gruppo "2", col mouse sopra l'intestazione (la riga con un "2" subito sopra "c"). */
+    private fun ImageComposeScene.groupPlus(): Rect {
+        val c = nodes().last { it.first == "c" }.second
+        val header = nodes().filter { it.first == "2" && it.second.bottom < c.top }.maxBy { it.second.top }.second
+        mouse(PointerEventType.Move, Offset(header.right + 120f, header.center.y))
+        frames(3)
+        return nodes().singleOrNull { it.first == "New page in this group" }?.second
+            ?: throw AssertionError("manca il + del gruppo: ${nodes().map { it.first }}")
+    }
+
+    @Test
+    fun thePlusOfAGroupAndNewGroup() {
+        val scene = scene()
         try {
             scene.frames(40)
             val labels = scene.nodes().map { it.first }
@@ -166,10 +184,7 @@ class DesktopGroupAddTest {
             // L'intestazione del gruppo "2" è la riga con un "2" più vicina sopra la riga "c" (anche il gruppo "1" ha "2" pagine).
             val c = scene.nodes().last { it.first == "c" }.second
             val header = scene.nodes().filter { it.first == "2" && it.second.bottom < c.top }.maxBy { it.second.top }.second
-            scene.mouse(PointerEventType.Move, Offset(header.right + 120f, header.center.y))
-            scene.frames(3)
-            val plus = scene.nodes().singleOrNull { it.first == "New page in this group" }?.second
-                ?: throw AssertionError("manca il + del gruppo: ${scene.nodes().map { it.first }}")
+            val plus = scene.groupPlus()
             assertTrue("accanto al nome, sulla stessa riga: $plus, $header", plus.left > header.right && kotlin.math.abs(plus.center.y - header.center.y) < 6f)
             // Comparendo, il "+" non allunga l'intestazione: le righe sotto restano ferme (26/11, l'utente le vedeva scendere).
             assertEquals("la riga c non si muove", c.top, scene.nodes().last { it.first == "c" }.second.top, 0.01f)
@@ -178,6 +193,9 @@ class DesktopGroupAddTest {
             val end = System.currentTimeMillis() + 5_000
             while (values().size < 5 && System.currentTimeMillis() < end) Thread.sleep(30)
             assertEquals("una pagina nuova nel gruppo 2: ${values()}", 3, values().values.count { it == "2" })
+            // Senza ordinamento resta in cima anche dopo (dal 17/12/2026): il suo numero d'ordine è prima di tutti.
+            val rows = runBlocking { AppDatabase.getInstance(context).databaseDao().getRowsForPageOnce("data") }
+            assertEquals("la riga nuova prima di tutte: ${rows.map { it.title to it.orderIndex }}", -1, rows.single { it.id !in setOf("b", "c", "d", "e") }.orderIndex)
 
             // "New group": il nome, Create; il gruppo nuovo si vede con la sua prima pagina.
             scene.frames(10)
@@ -202,6 +220,51 @@ class DesktopGroupAddTest {
             scene.frames(10)
             scene.shot("group_new")
             assertTrue("il gruppo si vede: ${scene.nodes().map { it.first }}", scene.nodes().any { it.first == "Tre" })
+        } finally {
+            onWindowThread { scene.close() }
+        }
+    }
+
+    /**
+     * **La riga del "+" in cima al gruppo, col cursore nel nome** (17/12/2026, chiesto dall'utente): ordinate per
+     * nome, la riga nuova (senza nome, che andrebbe in fondo) sta sopra "c"; si scrive subito "zeta" e resta lì;
+     * con Invio va al suo posto, dopo "e".
+     */
+    @Test
+    fun thePlusPutsTheRowOnTopWithTheCursor() {
+        runBlocking {
+            val dao = AppDatabase.getInstance(context).pageDao()
+            dao.update(dao.getById("data")!!.copy(sortRulesJson = encodeSortRules(listOf(SortRuleSpec(SORT_BY_NAME)))))
+        }
+        val scene = scene()
+        fun top(label: String) = scene.nodes().last { it.first == label }.second.top
+        try {
+            scene.frames(40)
+            scene.click(scene.groupPlus().center)
+            val end = System.currentTimeMillis() + 5_000
+            while (values().size < 5 && System.currentTimeMillis() < end) Thread.sleep(30)
+            scene.frames(10)
+            "zeta".forEach { char ->
+                onWindowThread {
+                    val awt = java.awt.event.KeyEvent(java.awt.Canvas(), java.awt.event.KeyEvent.KEY_TYPED, 0L, 0, java.awt.event.KeyEvent.VK_UNDEFINED, char)
+                    scene.sendKeyEvent(KeyEvent(Key.Unknown, KeyEventType.Unknown, codePoint = char.code, nativeEvent = awt))
+                }
+                scene.frames(1)
+            }
+            scene.frames(5)
+            scene.shot("group_plus_top")
+            val titles = runBlocking { AppDatabase.getInstance(context).databaseDao().getRowsForPageOnce("data").map { it.title } }
+            assertTrue("il nome scritto nella riga nuova: $titles", "zeta" in titles)
+            assertTrue("zeta in cima al gruppo, sopra c", top("zeta") < top("c"))
+
+            // Invio: il nome si chiude e la riga va al suo posto, dopo "e".
+            onWindowThread {
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown))
+                scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyUp))
+            }
+            scene.frames(10)
+            scene.shot("group_plus_sorted")
+            assertTrue("zeta dopo e", top("zeta") > top("e"))
         } finally {
             onWindowThread { scene.close() }
         }

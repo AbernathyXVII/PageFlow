@@ -2214,6 +2214,9 @@ private fun DatabaseViewBody(
                         viewModel.addRowInGroups(viewModel.tableGroupLevels().zip(keys) { level, key -> level.column.id to key })
                         newRowTick++
                     },
+                    onAddRowOnTop = { keys ->
+                        viewModel.addRowInGroups(viewModel.tableGroupLevels().zip(keys) { level, key -> level.column.id to key }, atTop = true)
+                    },
                     lazy = lazyBody
                 ) }
 
@@ -2923,6 +2926,8 @@ private fun TableLayout(
     onSetOptionSecondColor: (String, String, String?, Boolean) -> Unit,
     /** Crea una pagina già dentro un gruppo: riceve le chiavi dei gruppi in cui sta, dal primo livello. */
     onAddRowInGroups: (List<String>) -> Unit,
+    /** Il "+" accanto al nome di un gruppo: la riga in cima, col cursore nel nome (vedi `DatabaseViewModel.addRowInGroups`). */
+    onAddRowOnTop: (List<String>) -> Unit = onAddRowInGroups,
     /** Si scrive il nome di una riga (true) o si è finito (false): l'ordine resta fermo intanto. */
     onTitleEditing: (Boolean) -> Unit = {},
     /** I calcoli di questa vista, per colonna (vedi `CalculationFooter`). */
@@ -3154,7 +3159,7 @@ private fun TableLayout(
                         collapsed = isCollapsed,
                         width = tableWidth,
                         indent = SUB_GROUP_INDENT * depth,
-                        onAdd = { onAddRowInGroups(keys) },
+                        onAdd = { onAddRowOnTop(keys) },
                         onToggle = { onCollapseGroup(level.column.id, key, !isCollapsed) }
                     )
                 }
@@ -3402,7 +3407,7 @@ private fun TableLayout(
                     collapsed = isCollapsed,
                     width = tableWidth,
                     indent = SUB_GROUP_INDENT * depth,
-                    onAdd = { onAddRowInGroups(keys) },
+                    onAdd = { onAddRowOnTop(keys) },
                     onToggle = { onCollapseGroup(level.column.id, key, !isCollapsed) }
                 )
                 if (!isCollapsed) {

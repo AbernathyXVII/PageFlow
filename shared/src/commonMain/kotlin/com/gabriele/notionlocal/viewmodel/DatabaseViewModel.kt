@@ -624,6 +624,10 @@ class DatabaseViewModel(
     /** Il numero d'ordine più alto fra **tutte** le righe, anche quelle che il filtro o la ricerca nascondono. */
     @Volatile
     private var lastRowOrderIndex: Int = -1
+
+    /** Il più basso, come [lastRowOrderIndex]: la riga del "+" di un gruppo va prima di tutte (vedi `addRowInGroups`). */
+    @Volatile
+    private var firstRowOrderIndex: Int = 0
     private fun rawColumn(id: String): DatabaseColumnEntity? = rawColumns.find { it.id == id }
 
     /** Riga → immagine dell'icona della sua pagina, per le righe che ne hanno una. */
@@ -929,6 +933,7 @@ class DatabaseViewModel(
             ) { (sourceColumns, rows, cells), page, (query, index, added, frozen, held), related ->
                 rawColumns = sourceColumns
                 lastRowOrderIndex = rows.maxOfOrNull { it.orderIndex } ?: -1
+                firstRowOrderIndex = rows.minOfOrNull { it.orderIndex } ?: 0
                 // In una vista collegata si vede quello che nasconde la
                 // vista, non quello che nasconde l'origine.
                 val columns = if (page?.sourceDatabaseId != null) {
@@ -2792,12 +2797,18 @@ class DatabaseViewModel(
      * **Una riga nata dentro un gruppo**, a qualunque livello: col valore di
      * ognuno dei gruppi in cui sta ([path]: proprietà e chiave del gruppo,
      * dal primo livello), così compare lì dove la si è chiesta.
+     *
+     * **[atTop]: in cima al gruppo, col cursore nel nome** (dal 17/12/2026, chiesto dall'utente, il "+" accanto al
+     * nome del gruppo): anche con un ordinamento la riga sta prima delle altre (l'ordine fermo di [startTitleEdit])
+     * finché se ne scrive il nome; finito (Invio), va al suo posto. Senza ordinamento resta in cima: il suo numero
+     * d'ordine è prima di tutti.
      */
-    fun addRowInGroups(path: List<Pair<String, String>>, templateId: String? = DEFAULT_TEMPLATE) {
+    fun addRowInGroups(path: List<Pair<String, String>>, templateId: String? = DEFAULT_TEMPLATE, atTop: Boolean = false) {
         val pageId = dataPageId ?: return
         val template = templateOf(templateId)
         viewModelScope.launch {
-            val row = DatabaseRowEntity(pageId = pageId, orderIndex = nextRowIndex())
+            val row = DatabaseRowEntity(pageId = pageId, orderIndex = if (atTop) firstRowOrderIndex - 1 else nextRowIndex())
+            if (atTop) _frozenOrder.value = listOf(row.id) + (_frozenOrder.value ?: _tableState.value.rows.map { it.id })
             keepVisibleWhileSearching(row.id)
             repository.addRow(row)
             applyRowTemplate(row.id, template)
@@ -2806,6 +2817,25 @@ class DatabaseViewModel(
             }
             // Il valore del filtro non deve coprire quello di un gruppo.
             fillFilterValue(row.id, skip = path.map { it.first }.toSet())
+            if (atTop) openTitleInGroup(row.id, path)
+        }
+    }
+
+    /**
+     * Il nome della riga nuova si apre quando la riga è già nel suo gruppo: prima, per un attimo, sta fra quelle
+     * senza valore, e lì la cella aperta si chiuderebbe spostandosi. Se nessuna cella lo apre (il gruppo è
+     * chiuso), l'ordine fermo se ne va: le righe tornano al loro posto.
+     */
+    private suspend fun openTitleInGroup(rowId: String, path: List<Pair<String, String>>) {
+        val wanted = path.filter { it.second.isNotEmpty() }.map { (columnId, key) -> (rowId to columnId) to groupCellValue(columnId, key) }
+        withTimeoutOrNull(2_000) {
+            _tableState.first { state -> state.rows.any { it.id == rowId } && wanted.all { (cell, value) -> state.cellValues[cell] == value } }
+        }
+        _editTitleOf.value = rowId
+        delay(2_000)
+        if (_editTitleOf.value == rowId) {
+            _editTitleOf.value = null
+            endTitleEdit()
         }
     }
 
