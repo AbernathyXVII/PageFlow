@@ -1127,7 +1127,7 @@ say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
 ### 🆕 v0.163 — 21/12/2026 · 18:47 — The Week view with hours; events dragged and colored as in Google Calendar
-*(Claude Code on the PC; not yet tested by the user; not installed on the phone, which was disconnected; 1563 tests passed)*
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1563 tests passed)*
 
 - **[New feature]** **[📱 Mobile · 💻 PC]** **The Week view of the
   calendar has the hours, and an event is moved by dragging its block,
