@@ -1126,6 +1126,20 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🔧 v0.163.1.1 — 22/12/2026 · 00:06 — Ctrl+click on the checkboxes stays in the groups shown
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1569 tests passed)*
+
+- **[Bug fix]** **[💻 PC]** **Ctrl+click on the checkboxes of the rows
+  chooses only the rows shown in between, group after group.** In a
+  table with groups, a row checked and then Ctrl+click on another one
+  further down also chose rows of other groups: the rows in between were
+  counted in the order of the table without groups. Now they are the rows
+  that are seen between the two, and the rows of a closed group are left
+  out
+- **[Project]** `RowSelection.shown`: the order of the rows for
+  `extendTo`, from `displayedRowIds` with the new `shownOnly` (without the
+  closed groups). Test `ctrlClickInAGroupStaysInTheGroupsShown`
+
 ### ✏️ v0.163.1 — 21/12/2026 · 23:32 — Repeating events dragged as in Google Calendar; Ctrl+Z and Ctrl+Y in the calendar
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1568 tests passed)*
 

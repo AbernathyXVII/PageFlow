@@ -79,20 +79,29 @@ class ViewArrangement(
  *   le righe senza data.
  * - Galleria, grafico: l'ordine della vista.
  */
-fun displayedRowIds(state: DatabaseTableState, view: ViewArrangement): List<String> {
+fun displayedRowIds(
+    state: DatabaseTableState,
+    view: ViewArrangement,
+    /** Senza le righe dei gruppi chiusi della tabella e dell'elenco: quelle che si vedono (vedi `RowSelection.shown`). */
+    shownOnly: Boolean = false
+): List<String> {
     val out = LinkedHashSet<String>()
     when (view.layout) {
         DatabaseLayout.TABLE, DatabaseLayout.LIST -> {
             // Gruppo dopo gruppo, a ogni livello, e all'ultimo le righe (l'elenco coi gruppi della tabella dal 18/11/2026).
-            fun walk(depth: Int, rows: List<DatabaseRowEntity>) {
+            fun walk(depth: Int, rows: List<DatabaseRowEntity>, path: List<String>) {
                 val level = view.tableLevels.getOrNull(depth)
                 if (level == null) {
                     if (view.layout == DatabaseLayout.TABLE) rowTree(rows).forEach { out += it.row.id } else rows.forEach { out += it.id }
                     return
                 }
-                for (g in buildLevelGroups(state, level, rows)) walk(depth + 1, g.rows)
+                for (g in buildLevelGroups(state, level, rows)) {
+                    val keys = path + g.key
+                    if (shownOnly && keys.joinToString(SUB_GROUP_KEY_SEPARATOR) in level.collapsed) continue
+                    walk(depth + 1, g.rows, keys)
+                }
             }
-            walk(0, state.rows)
+            walk(0, state.rows, emptyList())
         }
         DatabaseLayout.BOARD -> {
             val first = view.boardLevels.firstOrNull()

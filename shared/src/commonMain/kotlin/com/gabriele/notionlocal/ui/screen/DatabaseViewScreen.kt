@@ -1555,6 +1555,16 @@ private fun DatabaseViewBody(
         rowSelection.all = ids
         rowSelection.selected = if (rowSelectionOn == null) emptySet() else rowSelection.selected.filterTo(LinkedHashSet()) { it in shown }
     }
+    // Il Ctrl + clic sulle caselle sceglie nell'ordine che si vede, coi gruppi (vedi `RowSelection.shown`).
+    SideEffect {
+        rowSelection.shown = {
+            displayedRowIds(
+                state,
+                ViewArrangement(layout = page?.databaseLayout ?: DatabaseLayout.TABLE, tableLevels = viewModel.tableGroupLevels()),
+                shownOnly = true
+            )
+        }
+    }
     // Una vista in più ha i dati del database su cui è nata, ma non è una
     // vista collegata: il titolo è quello del database, da scrivere qui.
     val linkedSourceId = hostPage?.sourceDatabaseId
@@ -3741,7 +3751,7 @@ fun rowsAt(state: DatabaseTableState, levels: List<GroupLevel>, path: List<Strin
 }
 
 /** Fra la chiave del gruppo e quella del sottogruppo, nell'elenco di quelli chiusi. */
-private const val SUB_GROUP_KEY_SEPARATOR = "\u0000"
+internal const val SUB_GROUP_KEY_SEPARATOR = "\u0000"
 
 /** Quanto rientrano le intestazioni dei sottogruppi. */
 private val SUB_GROUP_INDENT = 20.dp
