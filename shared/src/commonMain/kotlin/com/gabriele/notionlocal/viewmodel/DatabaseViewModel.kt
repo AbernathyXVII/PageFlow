@@ -2061,6 +2061,11 @@ class DatabaseViewModel(
         if (existingColumn == null) setCalendarDateColumn(column.id)
     }
 
+    /** **Il colore di un evento** dalle sue azioni (dal 21/12/2026, come nel clic destro di Google Calendar); null quello di sempre. */
+    fun setEventColor(rowId: String, color: String?) {
+        viewModelScope.launch { repository.setRowEventColor(rowId, color) }
+    }
+
     /**
      * Sceglie la proprietà delle colonne della bacheca: diventa la prima
      * regola. Se faceva già delle fasce, da lì se ne va: dividere per lo

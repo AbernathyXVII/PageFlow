@@ -6,6 +6,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
+import kotlin.math.roundToInt
 
 /**
  * **Il time-blocking come Google Calendar** (dal 30/09/2026, chiesto
@@ -175,7 +176,7 @@ private fun timedSpan(range: DateRange, zone: ZoneId): Pair<LocalDateTime, Local
  * quelle senza ora, e quelle con l'ora lunghe un giorno o più, come fa
  * Google Calendar (un volo di tre giorni non è un blocco di tre giorni).
  */
-private fun isAllDay(range: DateRange, zone: ZoneId): Boolean {
+fun isAllDay(range: DateRange, zone: ZoneId): Boolean {
     if (!range.hasTime) return true
     val (start, end) = timedSpan(range, zone)
     return Duration.between(start, end).toMinutes() >= MINUTES_PER_DAY
@@ -268,6 +269,35 @@ fun sideBySide(blocks: List<DayBlock>): List<DayBlock> {
     if (group.isNotEmpty()) closeGroup()
     return result
 }
+
+/** Il passo di un blocco trascinato nella settimana: un quarto d'ora (vedi `dragTarget`). */
+const val EVENT_DRAG_STEP_MINUTES = 15
+
+/**
+ * **Dove arriva un blocco trascinato** (dal 21/12/2026, vedi `CalendarWeekView`): il giorno
+ * della settimana (0–6) e il minuto del giorno del suo inizio, agganciato al quarto d'ora più
+ * vicino come su Google Calendar. [days] e [minutes] sono quanto si è spostato il dito, in
+ * colonne e in minuti, dal giorno [day] in cui il blocco stava.
+ */
+fun dragTarget(block: DayBlock, day: Int, days: Float, minutes: Float): Pair<Int, Int> {
+    val toDay = (day + days.roundToInt()).coerceIn(0, 6)
+    val minute = ((block.startMinute + minutes) / EVENT_DRAG_STEP_MINUTES).roundToInt() * EVENT_DRAG_STEP_MINUTES
+    return toDay to minute.coerceIn(0, MINUTES_PER_DAY - EVENT_DRAG_STEP_MINUTES)
+}
+
+/** Di quanti minuti si sposta l'evento di [block], lasciato in [target] (vedi `dragTarget`) partendo dal giorno [day]. */
+fun dragShiftMinutes(block: DayBlock, day: Int, target: Pair<Int, Int>): Long =
+    (target.first - day).toLong() * MINUTES_PER_DAY + (target.second - block.startMinute)
+
+/** La stessa data spostata di [minutes] minuti d'orologio, con la stessa durata e tutto il resto com'era. */
+fun DateRange.movedBy(minutes: Long, zone: ZoneId): DateRange {
+    val moved = Instant.ofEpochMilli(start).atZone(zone).toLocalDateTime().plusMinutes(minutes)
+        .atZone(zone).toInstant().toEpochMilli()
+    return copy(start = moved, end = end?.let { it + moved - start })
+}
+
+/** Il valore della cella di questa data. */
+fun DateRange.cellValue(): String = encodeDateRange(start, end, hasTime, recurrence, notify, reminders)
 
 /** Il quadratino di mezz'ora sotto il dito: `minute` è il punto toccato, dall'inizio del giorno. */
 fun slotStartMinute(minute: Float): Int {
