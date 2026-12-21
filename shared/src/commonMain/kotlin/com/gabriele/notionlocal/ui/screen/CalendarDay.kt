@@ -15,7 +15,6 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import com.gabriele.notionlocal.data.entity.cellValue
 import com.gabriele.notionlocal.data.entity.dragShiftMinutes
 import com.gabriele.notionlocal.data.entity.dragTarget
 import com.gabriele.notionlocal.data.entity.movedBy
@@ -332,7 +331,8 @@ private data class Moving(
  *
  * Un blocco si trascina a un'altra ora e a un altro giorno della settimana, a quarti d'ora
  * (`dragTarget`): col mouse subito, col dito dopo averlo tenuto premuto. Lasciato, la data si
- * sposta con la stessa durata ([onMoveEvent], null col database bloccato).
+ * sposta con la stessa durata ([onMoveEvent], null col database bloccato). Anche una volta di un evento che si ripete
+ * (dal 21/12/2026, chiesto dall'utente): chi chiama chiede quali volte spostare, e intanto ([asking]) resta lì.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -344,7 +344,8 @@ fun CalendarWeekView(
     onOpenRow: (DatabaseRowEntity) -> Unit,
     onRowLongPress: (DatabaseRowEntity) -> Unit,
     onSlotTap: ((LocalDateTime) -> Unit)?,
-    onMoveEvent: ((DatabaseRowEntity, String) -> Unit)?,
+    onMoveEvent: ((DatabaseRowEntity, DateRange, Long) -> Unit)?,
+    asking: Boolean,
     onWeekChange: (LocalDate) -> Unit
 ) {
     val now = rememberNow()
@@ -393,7 +394,7 @@ fun CalendarWeekView(
                 verticalAlignment = Alignment.Top,
                 beyondViewportPageCount = 1
             ) { page ->
-                WeekColumns(weekOf(page), dated, now, draft, onOpenRow, onRowLongPress, onSlotTap, onMoveEvent)
+                WeekColumns(weekOf(page), dated, now, draft, onOpenRow, onRowLongPress, onSlotTap, onMoveEvent, asking)
             }
         }
     }
@@ -409,7 +410,8 @@ private fun WeekColumns(
     onOpenRow: (DatabaseRowEntity) -> Unit,
     onRowLongPress: (DatabaseRowEntity) -> Unit,
     onSlotTap: ((LocalDateTime) -> Unit)?,
-    onMoveEvent: ((DatabaseRowEntity, String) -> Unit)?
+    onMoveEvent: ((DatabaseRowEntity, DateRange, Long) -> Unit)?,
+    asking: Boolean
 ) {
     val zone = AppSettings.zoneId
     val hourPx = with(LocalDensity.current) { DAY_HOUR_HEIGHT.toPx() }
@@ -417,10 +419,11 @@ private fun WeekColumns(
     val days = remember(weekStart, dated) { (0..6).map { dayBlocks(weekStart.plusDays(it.toLong()), dated, zone) } }
     // Si azzera quando arrivano le date nuove: fino ad allora il blocco lasciato resta al posto nuovo.
     var moving by remember(dated) { mutableStateOf<Moving?>(null) }
-    // Una data che non cambia (una proprietà che non si scrive) non lo azzererebbe mai.
-    LaunchedEffect(moving?.released) {
-        if (moving?.released == true) {
-            delay(2_000)
+    // Una data che non cambia (una proprietà che non si scrive) non lo azzererebbe mai. Mentre si sceglie quali volte
+    // spostare ([asking]) resta al posto nuovo, come su Google Calendar; scelto o annullato, torna presto al suo.
+    LaunchedEffect(moving?.released, asking) {
+        if (moving?.released == true && !asking) {
+            delay(if (moving?.block?.range?.recurrence != null) 300 else 2_000)
             moving = null
         }
     }
@@ -446,7 +449,7 @@ private fun WeekColumns(
                             if (m != null && !m.released) {
                                 val shift = dragShiftMinutes(m.block, m.day, m.target())
                                 if (shift != 0L) {
-                                    move(m.block.row, m.block.range.movedBy(shift, zone).cellValue())
+                                    move(m.block.row, m.block.range, shift)
                                     moving = m.copy(released = true)
                                 } else {
                                     moving = null
@@ -631,9 +634,7 @@ private fun DayColumn(
                 block = block,
                 onOpen = { onOpenRow(block.row) },
                 onLongPress = { onRowLongPress(block.row) },
-                // shortcut: una pagina che si ripete non si trascina (spostarla sposterebbe tutte le volte,
-                // e la regola può dipendere dal giorno); se servirà, chiedere "solo questa / tutte" come Google.
-                drag = drag?.takeIf { block.range.recurrence == null },
+                drag = drag,
                 modifier = Modifier
                     .offset(x = width * block.column, y = DAY_HOUR_HEIGHT * (block.startMinute / 60f))
                     .width(width)

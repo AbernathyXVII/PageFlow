@@ -285,6 +285,36 @@ class PageRepositoryTest {
         assertTrue(db.pageDao().getById(copyId)!!.isRowPage)
     }
 
+    /**
+     * **La copia di una volta di un evento** (21/12/2026, "This event" trascinando nella Week): con la pagina, la
+     * copia ha una pagina sua con lo stesso nome, senza "(copy)"; senza pagina, resta una riga senza. In tutte e due
+     * il valore scelto prende il posto del suo.
+     */
+    @Test
+    fun copyRowWithAndWithoutItsPage() = runBlocking<Unit> {
+        val rowPage = PageEntity(title = "Corsa", isRowPage = true)
+        val (database, row, cell) = databaseWithRow(rowPage)
+        paragraph(rowPage.id, 0, "scarpe")
+        val copyId = repo.copyRow(row.id, mapOf(cell.columnId to "Later")) { it }!!
+        val copy = db.databaseDao().getRowById(copyId)!!
+        assertEquals("Corsa", copy.title)
+        assertNotNull(copy.linkedPageId)
+        assertTrue("una pagina sua", copy.linkedPageId != rowPage.id)
+        assertEquals("Corsa", db.pageDao().getById(copy.linkedPageId!!)!!.title)
+        assertTrue("con quello che c'era scritto", blocksOf(copy.linkedPageId!!).single().textJson.contains("scarpe"))
+        assertEquals("Later", db.databaseDao().getCellsForRowOnce(copyId).single().value)
+        assertEquals("Done", db.databaseDao().getCellsForRowOnce(row.id).single().value)
+
+        val plain = DatabaseRowEntity(pageId = database.id, title = "Spesa", orderIndex = 5)
+        db.databaseDao().insertRow(plain)
+        db.databaseDao().insertCell(DatabaseCellEntity(rowId = plain.id, columnId = cell.columnId, value = "Done"))
+        val plainCopy = db.databaseDao().getRowById(repo.copyRow(plain.id, mapOf(cell.columnId to "Later")) { it }!!)!!
+        assertNull("senza pagina", plainCopy.linkedPageId)
+        assertNull("e l'originale non se ne fa una", db.databaseDao().getRowById(plain.id)!!.linkedPageId)
+        assertEquals("Later", db.databaseDao().getCellsForRowOnce(plainCopy.id).single().value)
+        assertEquals(6, plainCopy.orderIndex)
+    }
+
     // --- Move to trash ---
 
     @Test

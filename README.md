@@ -1126,6 +1126,36 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.163.1 — 21/12/2026 · 23:32 — Repeating events dragged as in Google Calendar; Ctrl+Z and Ctrl+Y in the calendar
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1568 tests passed)*
+
+- **[Change]** **[📱 Mobile · 💻 PC]** **An event that repeats is also
+  dragged in the Week view: once it is dropped, a window asks which times
+  to move, as in Google Calendar.** Before, the events that repeat
+  could not be dragged at all
+  - "This event" (already chosen): that time becomes a row of its own, a
+    copy of the event with its page, and the rule skips that day
+  - "This and following events": the rule ends the day before, and a
+    copy repeats from the new place on
+  - "All events": every time moves by as much. If the day changes, the
+    days chosen in the rule go with it (every Thursday becomes every
+    Friday, the 1st of the month the 2nd, the last Sunday the last Monday)
+  - "Cancel" leaves it where it was. While the window is open, the block
+    stays in the new place
+- **[Change]** **[💻 PC]** **Ctrl+Z and Ctrl+Y on the moves and on the
+  colors of the events.** After dragging an event or choosing its
+  color, Ctrl+Z puts it back as it was and Ctrl+Y does it again; for an
+  event that repeats, the copy goes away and comes back too. As with the
+  sizes of the tables, the two keys belong to the calendar until another
+  key is pressed
+- **[Project]** `Recurrence.skipped` (`SKIP=` in the rule, ignored by older
+  versions) and `Recurrence.movedBy`; `DateRange.movedWith`;
+  `DatabaseViewModel.moveEvent` with `RepeatScope`, and the undo of
+  `setEventColor`; `PageRepository.copyRow` (the copy of a row of
+  `duplicatePage` moved to `copyRowNextTo`, also for rows without a page);
+  `RepeatScopeDialog`. Tests `DesktopCalendarWeekDragTest`,
+  `CalendarWeekDragPhoneTest`, `RecurrenceTest`, `PageRepositoryTest`
+
 ### 🆕 v0.163 — 21/12/2026 · 18:47 — The Week view with hours; events dragged and colored as in Google Calendar
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1563 tests passed)*
 

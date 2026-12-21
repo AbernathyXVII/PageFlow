@@ -1532,6 +1532,8 @@ class PageRepository(private val db: AppDatabase) {
          * deve nascere sotto quello toccato, non sotto l'altro.
          */
         besideLinkBlockId: String? = null,
+        /** La copia di una riga nasce con questi valori (proprietà → valore) al posto dei suoi: la data di un evento spostato. */
+        rowCells: Map<String, String> = emptyMap(),
         copyImage: suspend (String) -> String?
     ): String? {
         if (isWorkspaceRoot(pageId)) return null
@@ -1566,58 +1568,15 @@ class PageRepository(private val db: AppDatabase) {
                 null
             }
 
-            val copyTitle = "${original.title} ($titleSuffix)".trimStart()
+            // Senza suffisso, lo stesso nome: la copia di una volta di un evento (dal 21/12/2026, vedi `DatabaseViewModel.moveEvent`).
+            val copyTitle = if (titleSuffix.isEmpty()) original.title else "${original.title} ($titleSuffix)".trimStart()
             val copyId = copyPageDeep(pageId, mutableMapOf(), copyImage) { page ->
                 page.copy(title = copyTitle, isRowPage = sourceRow != null)
             } ?: return@withTransaction null
 
             val now = System.currentTimeMillis()
             when {
-                sourceRow != null -> {
-                    databaseDao.shiftRowOrder(sourceRow.pageId, sourceRow.orderIndex + 1, 1)
-                    val rowId = UUID.randomUUID().toString()
-                    databaseDao.insertRow(
-                        sourceRow.copy(
-                            id = rowId,
-                            title = copyTitle,
-                            linkedPageId = copyId,
-                            orderIndex = sourceRow.orderIndex + 1,
-                            createdAt = now,
-                            updatedAt = now
-                        )
-                    )
-                    // Le proprietà vengono con lei: una riga duplicata
-                    // senza i suoi valori sarebbe solo una riga nuova.
-                    // Un'immagine ("Image") ha il suo file: la copia ne ha uno suo,
-                    // o cambiandola in una riga sparirebbe anche dall'altra.
-                    val sourceColumns = databaseDao.getColumnsForPageOnce(sourceRow.pageId)
-                    val imageColumns = sourceColumns.filter { it.type == ColumnType.IMAGE }.mapTo(HashSet()) { it.id }
-                    val sourceCells = databaseDao.getCellsForRowOnce(sourceRow.id)
-                    sourceCells.forEach { cell ->
-                        val value = if (cell.columnId in imageColumns && cell.value.isNotEmpty()) {
-                            copyImage(cell.value) ?: cell.value
-                        } else {
-                            cell.value
-                        }
-                        databaseDao.insertCell(cell.copy(id = UUID.randomUUID().toString(), rowId = rowId, value = value))
-                    }
-                    // Una "Relation" nei due sensi (dal 21/10/2026): le righe
-                    // collegate all'originale hanno anche la copia fra le loro.
-                    sourceColumns.forEach { column ->
-                        val reverse = column.relationConfig()?.reverse ?: return@forEach
-                        if (databaseDao.getColumnById(reverse)?.relationConfig()?.reverse != column.id) return@forEach
-                        relationIds(sourceCells.find { it.columnId == column.id }?.value).forEach { other ->
-                            val cell = databaseDao.getCell(other, reverse)
-                            val ids = relationIds(cell?.value)
-                            if (rowId in ids) return@forEach
-                            if (cell != null) {
-                                databaseDao.updateCell(cell.copy(value = encodeRelationIds(ids + rowId)))
-                            } else {
-                                databaseDao.insertCell(DatabaseCellEntity(rowId = other, columnId = reverse, value = rowId))
-                            }
-                        }
-                    }
-                }
+                sourceRow != null -> copyRowNextTo(sourceRow, copyTitle, copyId, now, rowCells, copyImage)
                 sourceLink != null -> {
                     blockDao.shiftOrderIndexes(
                         sourceLink.pageId,
@@ -1639,6 +1598,81 @@ class PageRepository(private val db: AppDatabase) {
             }
             copyId
         }
+    }
+
+    /**
+     * La copia di [sourceRow] subito sotto di lei, con [title], la pagina [pageId] e le sue proprietà, ognuna al posto
+     * suo (vedi `duplicatePage`); [rowCells] al posto dei suoi valori. L'id della riga nuova. Dentro una transazione.
+     */
+    private suspend fun copyRowNextTo(
+        sourceRow: DatabaseRowEntity,
+        title: String,
+        pageId: String?,
+        now: Long,
+        rowCells: Map<String, String>,
+        copyImage: suspend (String) -> String?
+    ): String {
+        val databaseDao = db.databaseDao()
+        databaseDao.shiftRowOrder(sourceRow.pageId, sourceRow.orderIndex + 1, 1)
+        val rowId = UUID.randomUUID().toString()
+        databaseDao.insertRow(
+            sourceRow.copy(
+                id = rowId,
+                title = title,
+                linkedPageId = pageId,
+                orderIndex = sourceRow.orderIndex + 1,
+                createdAt = now,
+                updatedAt = now
+            )
+        )
+        // Le proprietà vengono con lei: una riga duplicata
+        // senza i suoi valori sarebbe solo una riga nuova.
+        // Un'immagine ("Image") ha il suo file: la copia ne ha uno suo,
+        // o cambiandola in una riga sparirebbe anche dall'altra.
+        val sourceColumns = databaseDao.getColumnsForPageOnce(sourceRow.pageId)
+        val imageColumns = sourceColumns.filter { it.type == ColumnType.IMAGE }.mapTo(HashSet()) { it.id }
+        val sourceCells = databaseDao.getCellsForRowOnce(sourceRow.id)
+        sourceCells.forEach { cell ->
+            val value = rowCells[cell.columnId] ?: if (cell.columnId in imageColumns && cell.value.isNotEmpty()) {
+                copyImage(cell.value) ?: cell.value
+            } else {
+                cell.value
+            }
+            databaseDao.insertCell(cell.copy(id = UUID.randomUUID().toString(), rowId = rowId, value = value))
+        }
+        // Una "Relation" nei due sensi (dal 21/10/2026): le righe
+        // collegate all'originale hanno anche la copia fra le loro.
+        sourceColumns.forEach { column ->
+            val reverse = column.relationConfig()?.reverse ?: return@forEach
+            if (databaseDao.getColumnById(reverse)?.relationConfig()?.reverse != column.id) return@forEach
+            relationIds(sourceCells.find { it.columnId == column.id }?.value).forEach { other ->
+                val cell = databaseDao.getCell(other, reverse)
+                val ids = relationIds(cell?.value)
+                if (rowId in ids) return@forEach
+                if (cell != null) {
+                    databaseDao.updateCell(cell.copy(value = encodeRelationIds(ids + rowId)))
+                } else {
+                    databaseDao.insertCell(DatabaseCellEntity(rowId = other, columnId = reverse, value = rowId))
+                }
+            }
+        }
+        return rowId
+    }
+
+    /**
+     * **La copia di una volta di un evento** (dal 21/12/2026, vedi `DatabaseViewModel.moveEvent`): la riga [rowId]
+     * subito sotto di sé, con la copia della sua pagina se ne ha una (come "Duplicate") o senza, in un database semplice
+     * o se non è mai stata aperta; [cells] al posto dei suoi valori. L'id della riga nuova.
+     */
+    suspend fun copyRow(rowId: String, cells: Map<String, String>, copyImage: suspend (String) -> String?): String? {
+        val databaseDao = db.databaseDao()
+        val row = databaseDao.getRowById(rowId) ?: return null
+        row.linkedPageId?.let { pageId ->
+            val copyPage = duplicatePage(pageId, DuplicateTarget.NextToOriginal, titleSuffix = "", rowCells = cells, copyImage = copyImage)
+                ?: return null
+            return databaseDao.getRowsLinkingTo(copyPage).firstOrNull()?.id
+        }
+        return db.withTransaction { copyRowNextTo(row, row.title, null, System.currentTimeMillis(), cells, copyImage) }
     }
 
     /**

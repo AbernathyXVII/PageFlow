@@ -2,6 +2,13 @@ package com.gabriele.notionlocal.viewmodel
 
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import com.gabriele.notionlocal.data.entity.DateRange
+import com.gabriele.notionlocal.data.entity.RecurrenceEnd
+import com.gabriele.notionlocal.data.entity.cellValue
+import com.gabriele.notionlocal.data.entity.movedBy
+import com.gabriele.notionlocal.data.entity.movedWith
 import com.gabriele.notionlocal.ui.screen.hasWebTitle
 import com.gabriele.notionlocal.data.entity.linkShow
 import com.gabriele.notionlocal.data.entity.LinkColumnShow
@@ -2061,9 +2068,81 @@ class DatabaseViewModel(
         if (existingColumn == null) setCalendarDateColumn(column.id)
     }
 
-    /** **Il colore di un evento** dalle sue azioni (dal 21/12/2026, come nel clic destro di Google Calendar); null quello di sempre. */
+    /**
+     * **Il colore di un evento** dalle sue azioni (dal 21/12/2026, come nel clic destro di Google Calendar); null quello
+     * di sempre. Ctrl+Z rimette quello di prima e Ctrl+Y di nuovo questo (chiesto dall'utente).
+     */
     fun setEventColor(rowId: String, color: String?) {
-        viewModelScope.launch { repository.setRowEventColor(rowId, color) }
+        val before = _tableState.value.rows.find { it.id == rowId }?.eventColor
+        if (before == color) return
+        fun paint(value: String?) = viewModelScope.launch { repository.setRowEventColor(rowId, value) }
+        paint(color)
+        rememberChange(TableChange(undo = { paint(before) }, redo = { paint(color) }))
+    }
+
+    /** Quali volte di un evento che si ripete sposta il trascinamento di una (dal 21/12/2026, come su Google Calendar). */
+    enum class RepeatScope { THIS, FOLLOWING, ALL }
+
+    /** Uno spostamento alla volta, anche con Ctrl+Z e Ctrl+Y premuti in fretta: la copia di un evento nasce dopo. */
+    private val eventMoves = Mutex()
+
+    /**
+     * **Un evento trascinato nella Week** (dal 21/12/2026, chiesto dall'utente): [occurrence], la volta lasciata
+     * [minutes] minuti più in là. Se si ripete, [scope] dice quali volte, come su Google Calendar: "This event" ne fa una
+     * riga a parte, copiata dalla sua con la pagina, e la regola quel giorno la salta; "This and following events" finisce
+     * la regola il giorno prima e una copia riparte da qui; "All events" sposta la regola intera. Ctrl+Z e Ctrl+Y lo
+     * tolgono e lo rimettono (chiesto dall'utente), copia compresa.
+     */
+    fun moveEvent(row: DatabaseRowEntity, occurrence: DateRange, minutes: Long, scope: RepeatScope, imageStore: PageImageStore) {
+        val column = calendarDateColumn() ?: return
+        val before = _tableState.value.cellValues[row.id to column.id].orEmpty()
+        val stored = parseDateRange(before) ?: return
+        val zone = com.gabriele.notionlocal.data.settings.AppSettings.zoneId
+        val rule = stored.recurrence
+        val day = occurrence.start.toLocalDate()
+        val first = stored.start.toLocalDate()
+        // La volta trascinata, con gli avvisi della riga: quella del calendario non li ha.
+        val shown = occurrence.copy(notify = stored.notify, reminders = stored.reminders)
+        val (series, copy) = when {
+            rule == null || scope == RepeatScope.ALL || (scope == RepeatScope.FOLLOWING && day == first) ->
+                stored.movedWith(occurrence, minutes, zone) to null
+            scope == RepeatScope.THIS ->
+                stored.copy(recurrence = rule.copy(skipped = rule.skipped + day)) to
+                    shown.copy(recurrence = null).movedBy(minutes, zone)
+            else -> {
+                // "Dopo tante volte": la copia fa quelle che restavano, contando anche le saltate.
+                val end = (rule.end as? RecurrenceEnd.AfterCount)?.let { count ->
+                    val done = rule.copy(skipped = emptySet()).occurrences(first, first, day.minusDays(1)).size
+                    RecurrenceEnd.AfterCount((count.count - done).coerceAtLeast(1))
+                } ?: rule.end
+                stored.copy(recurrence = rule.copy(end = RecurrenceEnd.OnDate(day.minusDays(1).toEpochDay()))) to
+                    shown.copy(recurrence = rule.copy(end = end, skipped = rule.skipped.filterTo(HashSet()) { it > day }))
+                        .movedWith(occurrence, minutes, zone)
+            }
+        }
+        val after = series.cellValue()
+        var copyId: String? = null
+        fun locked(change: suspend () -> Unit) = viewModelScope.launch { eventMoves.withLock { change() } }
+        val apply = {
+            locked {
+                repository.setCellValue(row.id, column.id, after)
+                if (copy != null) copyId = pageRepository.copyRow(row.id, mapOf(column.id to copy.cellValue())) { imageStore.copy(it) }
+            }
+        }
+        apply()
+        rememberChange(TableChange(undo = {
+            locked {
+                repository.setCellValue(row.id, column.id, before)
+                copyId?.let { id -> repository.rowById(id)?.let { deleteEventCopy(it, imageStore) } }
+                copyId = null
+            }
+        }, redo = { apply() }))
+    }
+
+    /** La copia di un evento tolta con Ctrl+Z: era nata col trascinamento, e se ne va con la sua pagina come "Delete". */
+    private suspend fun deleteEventCopy(row: DatabaseRowEntity, imageStore: PageImageStore) {
+        val pageId = repository.deleteRow(row) ?: return
+        pageRepository.deleteRowPage(pageId).forEach { imageStore.delete(it) }
     }
 
     /**

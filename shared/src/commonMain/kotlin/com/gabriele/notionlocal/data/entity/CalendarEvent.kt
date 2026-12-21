@@ -6,6 +6,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
 
 /**
@@ -294,6 +295,18 @@ fun DateRange.movedBy(minutes: Long, zone: ZoneId): DateRange {
     val moved = Instant.ofEpochMilli(start).atZone(zone).toLocalDateTime().plusMinutes(minutes)
         .atZone(zone).toInstant().toEpochMilli()
     return copy(start = moved, end = end?.let { it + moved - start })
+}
+
+/**
+ * La data di un evento trascinato nella Week (dal 21/12/2026): [occurrence] è la volta lasciata [minutes] minuti più in
+ * là. Se si ripete, la regola va dietro al giorno nuovo (vedi `Recurrence.movedBy`).
+ */
+fun DateRange.movedWith(occurrence: DateRange, minutes: Long, zone: ZoneId): DateRange {
+    val moved = movedBy(minutes, zone)
+    val rule = recurrence ?: return moved
+    fun dayOf(range: DateRange) = Instant.ofEpochMilli(range.start).atZone(zone).toLocalDate()
+    val day = dayOf(occurrence.movedBy(minutes, zone))
+    return moved.copy(recurrence = rule.movedBy(ChronoUnit.DAYS.between(dayOf(occurrence), day), day))
 }
 
 /** Il valore della cella di questa data. */

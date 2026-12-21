@@ -603,6 +603,10 @@ object DbStrings {
     // --- Da quando si ripete (dal 26/09/2026) ---
 
     val repeatStarts get() = t("Starts", "Inizia", "Beginnt", "Commence", "Empieza", "开始", "시작", "開始")
+    val editRecurringEvent get() = t("Edit recurring event", "Modifica evento ricorrente", "Wiederkehrenden Termin bearbeiten", "Modifier l'événement périodique", "Editar evento periódico", "修改重复活动", "반복 일정 수정", "定期的な予定の編集")
+    val thisEvent get() = t("This event", "Questo evento", "Dieser Termin", "Cet événement", "Este evento", "此活动", "이 일정", "この予定")
+    val thisAndFollowingEvents get() = t("This and following events", "Questo evento e tutti i successivi", "Dieser und alle folgenden Termine", "Cet événement et les suivants", "Este evento y los siguientes", "此活动及后续活动", "이 일정 및 향후 일정", "これ以降のすべての予定")
+    val allEvents get() = t("All events", "Tutti gli eventi", "Alle Termine", "Tous les événements", "Todos los eventos", "所有活动", "모든 일정", "すべての予定")
     val repeatFromTitle get() = t("Repeat from", "Ripeti a partire da", "Wiederholen ab", "Répéter à partir de", "Repetir desde", "重复开始于", "반복 시작", "繰り返しの開始")
     val repeatFromToday get() = t(
         "From today until 2100", "Da oggi fino al 2100", "Ab heute bis 2100", "À partir d'aujourd'hui jusqu'en 2100",

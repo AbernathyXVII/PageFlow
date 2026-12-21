@@ -63,7 +63,13 @@ data class Recurrence(
     /** Solo MONTHLY con NTH_WEEKDAY: quale settimana, 1–4, o `LAST_WEEK` per l'ultima. */
     val nthWeek: Int? = null,
     /** Solo MONTHLY con NTH_WEEKDAY: che giorno della settimana. */
-    val nthWeekday: DayOfWeek? = null
+    val nthWeekday: DayOfWeek? = null,
+    /**
+     * **I giorni saltati** (dal 21/12/2026, "Solo questo evento" trascinando una volta nella Week, come su Google
+     * Calendar): quella volta è diventata una riga a parte, e la regola quel giorno non la mostra più. Contano lo
+     * stesso per "dopo tante volte", come le eccezioni di Google.
+     */
+    val skipped: Set<LocalDate> = emptySet()
 ) {
     /**
      * I giorni in cui la cosa capita dentro la finestra chiesta,
@@ -89,7 +95,7 @@ data class Recurrence(
             if (limitDate != null && day.isAfter(limitDate)) return false
             if (maxCount != null && produced >= maxCount) return false
             produced++
-            if (!day.isBefore(from) && !day.isAfter(to)) result.add(day)
+            if (day !in skipped && !day.isBefore(from) && !day.isAfter(to)) result.add(day)
             return true
         }
 
@@ -231,6 +237,7 @@ object RecurrenceCodec {
             is RecurrenceEnd.AfterCount -> parts += "COUNT=${end.count}"
             RecurrenceEnd.Never -> Unit
         }
+        if (rule.skipped.isNotEmpty()) parts += "SKIP=" + rule.skipped.sorted().joinToString(",") { it.toEpochDay().toString() }
         return parts.joinToString(";")
     }
 
@@ -258,6 +265,7 @@ object RecurrenceCodec {
             monthDay = fields["MDAY"]?.toIntOrNull()?.takeIf { it in 1..31 },
             nthWeek = fields["NTH"]?.toIntOrNull()?.takeIf { it in 1..Recurrence.LAST_WEEK },
             nthWeekday = fields["NWD"]?.let { name -> DayOfWeek.entries.find { it.name == name } },
+            skipped = fields["SKIP"].orEmpty().split(",").mapNotNull { it.toLongOrNull()?.let(LocalDate::ofEpochDay) }.toSet(),
             end = when {
                 fields["UNTIL"] != null ->
                     fields["UNTIL"]?.toLongOrNull()
@@ -271,6 +279,26 @@ object RecurrenceCodec {
             }
         )
     }
+}
+
+/**
+ * **La regola di un evento spostato di [days] giorni** (dal 21/12/2026, trascinandolo nella Week): [day] è il giorno
+ * in cui ora cade la volta trascinata. I giorni scelti apposta vanno dietro a lei (ogni giovedì → ogni venerdì, il 1°
+ * del mese → il 2, l'ultima domenica → l'ultimo lunedì), e così la fine e i giorni saltati. Quelli presi dalla data di
+ * partenza la seguono da soli.
+ */
+fun Recurrence.movedBy(days: Long, day: LocalDate): Recurrence {
+    if (days == 0L) return this
+    val inLastWeek = day.plusWeeks(1).month != day.month
+    val nth = (day.dayOfMonth - 1) / 7 + 1
+    return copy(
+        weekdays = weekdays.mapTo(HashSet()) { it.plus(days) },
+        monthDay = monthDay?.let { day.dayOfMonth },
+        nthWeek = nthWeek?.let { if (nth > 4 || (it == Recurrence.LAST_WEEK && inLastWeek)) Recurrence.LAST_WEEK else nth },
+        nthWeekday = nthWeekday?.let { day.dayOfWeek },
+        end = (end as? RecurrenceEnd.OnDate)?.let { RecurrenceEnd.OnDate(it.epochDay + days) } ?: end,
+        skipped = skipped.mapTo(HashSet()) { it.plusDays(days) }
+    )
 }
 
 /**
