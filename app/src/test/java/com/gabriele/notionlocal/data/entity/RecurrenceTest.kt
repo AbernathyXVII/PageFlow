@@ -71,4 +71,36 @@ class RecurrenceTest {
         assertNull(old.nthWeekday)
         assertTrue(old.occurrences(today, today, today.plusMonths(1)).isNotEmpty())
     }
+
+    /** "This event" trascinando una volta (21/12/2026): quel giorno la regola non lo mostra, ma conta per "dopo tante volte". */
+    @Test
+    fun aSkippedDayIsNotShownButStillCounts() {
+        val start = LocalDate.of(2026, 12, 21)
+        val rule = Recurrence(RecurrenceFreq.DAILY, end = RecurrenceEnd.AfterCount(3), skipped = setOf(start.plusDays(1)))
+        assertEquals(listOf(start, start.plusDays(2)), rule.occurrences(start, start, start.plusDays(10)))
+        assertEquals(rule, RecurrenceCodec.decode(RecurrenceCodec.encode(rule)))
+    }
+
+    /** Un evento trascinato a un altro giorno (21/12/2026): i giorni scelti apposta vanno dietro a lui. */
+    @Test
+    fun movingAnEventMovesTheChosenDays() {
+        val thursday = LocalDate.of(2026, 12, 24)
+        val weekly = Recurrence(
+            RecurrenceFreq.WEEKLY,
+            weekdays = setOf(DayOfWeek.THURSDAY),
+            end = RecurrenceEnd.OnDate(LocalDate.of(2027, 3, 4).toEpochDay()),
+            skipped = setOf(thursday.plusWeeks(1))
+        )
+        val friday = weekly.movedBy(1, thursday.plusDays(1))
+        assertEquals(setOf(DayOfWeek.FRIDAY), friday.weekdays)
+        assertEquals(RecurrenceEnd.OnDate(LocalDate.of(2027, 3, 5).toEpochDay()), friday.end)
+        assertEquals(setOf(thursday.plusWeeks(1).plusDays(1)), friday.skipped)
+        assertEquals("solo l'ora: la regola resta", weekly, weekly.movedBy(0, thursday))
+        // L'ultima domenica del mese spostata al lunedì dopo, il 28/12: l'ultimo lunedì.
+        val lastSunday = Recurrence(RecurrenceFreq.MONTHLY, monthlyMode = MonthlyMode.NTH_WEEKDAY, nthWeek = Recurrence.LAST_WEEK, nthWeekday = DayOfWeek.SUNDAY)
+        val lastMonday = lastSunday.movedBy(1, LocalDate.of(2026, 12, 28))
+        assertEquals(DayOfWeek.MONDAY, lastMonday.nthWeekday)
+        assertEquals(Recurrence.LAST_WEEK, lastMonday.nthWeek)
+        assertEquals("il 1° del mese diventa il 2", 2, Recurrence(RecurrenceFreq.MONTHLY, monthDay = 1).movedBy(1, LocalDate.of(2027, 1, 2)).monthDay)
+    }
 }

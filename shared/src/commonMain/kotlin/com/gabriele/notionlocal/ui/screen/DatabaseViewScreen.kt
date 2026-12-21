@@ -1456,6 +1456,18 @@ private fun DatabaseViewBody(
     // "Edit event" (`eventFullEditor`).
     var eventDraft by remember { mutableStateOf<EventDraft?>(null) }
     var eventFullEditor by remember { mutableStateOf(false) }
+    // **Una volta di un evento che si ripete, appena trascinata** (dal 21/12/2026): la riga, la volta e di quanti
+    // minuti, finché non si sceglie quali volte spostare (`RepeatScopeDialog`).
+    var repeatMove by remember { mutableStateOf<Triple<DatabaseRowEntity, DateRange, Long>?>(null) }
+    repeatMove?.let { (row, occurrence, minutes) ->
+        RepeatScopeDialog(
+            onPick = { scope ->
+                repeatMove = null
+                sized { viewModel.moveEvent(row, occurrence, minutes, scope, imageStore) }
+            },
+            onDismiss = { repeatMove = null }
+        )
+    }
     // Dove la si è toccata, se è una riga della tabella: "Move up" e "Move
     // down" ci sono solo lì, dove l'ordine delle righe si vede.
     var rowPlace by remember { mutableStateOf<RowPlace?>(null) }
@@ -2262,8 +2274,15 @@ private fun DatabaseViewBody(
                     onMoveEvent = if (contentLocked) {
                         null
                     } else {
-                        { row, value -> viewModel.calendarDateColumn()?.let { viewModel.setCellValue(row, it, value) } }
+                        { row, occurrence, minutes ->
+                            if (occurrence.recurrence == null) {
+                                sized { viewModel.moveEvent(row, occurrence, minutes, DatabaseViewModel.RepeatScope.ALL, imageStore) }
+                            } else {
+                                repeatMove = Triple(row, occurrence, minutes)
+                            }
+                        }
                     },
+                    askingMove = repeatMove != null,
                     onAddDateProperty = {
                         focusManager.clearFocus()
                         propertyTarget = PropertyTarget.New(ColumnType.DATE)
@@ -2663,7 +2682,7 @@ private fun DatabaseViewBody(
                 onEventColor = if (page?.databaseLayout == DatabaseLayout.CALENDAR && !contentLocked) {
                     { color ->
                         rowActionsFor = null
-                        viewModel.setEventColor(live.id, color)
+                        sized { viewModel.setEventColor(live.id, color) }
                     }
                 } else {
                     null
@@ -4988,8 +5007,10 @@ private fun CalendarLayout(
     draft: EventDraft? = null,
     /** Un quadratino vuoto del giorno toccato: null col database bloccato. */
     onSlotTap: ((LocalDateTime) -> Unit)? = null,
-    /** Un evento trascinato nella settimana a un'altra ora: la riga e il valore nuovo della data; null col database bloccato. */
-    onMoveEvent: ((DatabaseRowEntity, String) -> Unit)? = null,
+    /** Un evento trascinato nella settimana: la riga, la volta lasciata e di quanti minuti (`CalendarWeekView`); null col database bloccato. */
+    onMoveEvent: ((DatabaseRowEntity, DateRange, Long) -> Unit)? = null,
+    /** Si sta scegliendo quali volte spostare: il blocco resta al posto nuovo. */
+    askingMove: Boolean = false,
     onAddDateProperty: () -> Unit
 ) {
     // **Senza proprietà data il calendario si vede lo stesso**, vuoto,
@@ -5310,6 +5331,7 @@ private fun CalendarLayout(
                 onRowLongPress = onRowLongPress,
                 onSlotTap = onSlotTap,
                 onMoveEvent = onMoveEvent,
+                asking = askingMove,
                 onWeekChange = { anchor = it }
             )
             HorizontalDivider()
@@ -10605,6 +10627,39 @@ private fun DateEditorSheet(
  * se si è scelto il terzo martedì. Sono le stesse scorciatoie di
  * Google Calendar, e coprono quasi tutti i casi senza aprire niente.
  */
+/**
+ * **"Edit recurring event"** (dal 21/12/2026, chiesto dall'utente: "come Google"): trascinata una volta di un evento
+ * che si ripete, quali volte spostare. Come su Google Calendar, la prima scelta è già segnata.
+ */
+@Composable
+private fun RepeatScopeDialog(onPick: (DatabaseViewModel.RepeatScope) -> Unit, onDismiss: () -> Unit) {
+    var scope by remember { mutableStateOf(DatabaseViewModel.RepeatScope.THIS) }
+    FitAlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = { onPick(scope) }) { Text(DbStrings.ok) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(Strings.cancel) } },
+        title = { Text(DbStrings.editRecurringEvent) },
+        text = {
+            Column {
+                listOf(
+                    DatabaseViewModel.RepeatScope.THIS to DbStrings.thisEvent,
+                    DatabaseViewModel.RepeatScope.FOLLOWING to DbStrings.thisAndFollowingEvents,
+                    DatabaseViewModel.RepeatScope.ALL to DbStrings.allEvents
+                ).forEach { (choice, label) ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().clickable { scope = choice }.padding(vertical = pcOr(2.dp, 4.dp))
+                    ) {
+                        RadioButton(selected = scope == choice, onClick = null)
+                        Spacer(modifier = Modifier.size(12.dp))
+                        Text(label, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        }
+    )
+}
+
 @Composable
 fun RepeatPresetDialog(
     start: LocalDate,
@@ -10659,7 +10714,8 @@ fun RepeatPresetDialog(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onPick(rule) }
+                            // I giorni saltati restano: là c'è già la copia spostata (vedi `Recurrence.skipped`).
+                            .clickable { onPick(rule?.copy(skipped = current?.skipped.orEmpty())) }
                             .padding(vertical = pcOr(6.dp, 12.dp))
                     )
                 }
@@ -10768,7 +10824,8 @@ fun CustomRecurrenceDialog(
                                 endCount.toIntOrNull()?.coerceIn(1, 999) ?: 1
                             )
                             else -> RecurrenceEnd.Never
-                        }
+                        },
+                        skipped = initial?.skipped.orEmpty()
                     )
                 )
             }) { Text(Strings.done) }

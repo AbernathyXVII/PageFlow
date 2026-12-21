@@ -21,6 +21,8 @@ import com.gabriele.notionlocal.data.entity.DatabaseColumnEntity
 import com.gabriele.notionlocal.data.entity.DatabaseLayout
 import com.gabriele.notionlocal.data.entity.DatabaseRowEntity
 import com.gabriele.notionlocal.data.entity.PageEntity
+import com.gabriele.notionlocal.data.entity.Recurrence
+import com.gabriele.notionlocal.data.entity.RecurrenceFreq
 import com.gabriele.notionlocal.data.entity.encodeDateRange
 import com.gabriele.notionlocal.data.entity.parseDateRange
 import com.gabriele.notionlocal.data.settings.AppSettings
@@ -159,5 +161,53 @@ class CalendarWeekDragPhoneTest {
         compose.onNodeWithText("Riunione").performTouchInput { longClick() }
         compose.waitForIdle()
         pickTomato()
+    }
+
+    /**
+     * **Anche quelli che si ripetono** (21/12/2026, chiesto dall'utente: "non posso spostare quelli futuri"): ogni
+     * lunedì da una settimana fa, la volta di questa settimana tenuta e trascinata a martedì chiede quali volte
+     * spostare, come Google Calendar; con "This event", già scelta, diventa una riga a parte e la regola salta lunedì.
+     */
+    @Test
+    fun aRepeatingEventDraggedAsksWhichTimes() {
+        runBlocking {
+            val dao = AppDatabase.getInstance(context).databaseDao()
+            dao.insertRow(DatabaseRowEntity(id = "c", pageId = "data", title = "Corsa", orderIndex = 1))
+            val rule = Recurrence(RecurrenceFreq.WEEKLY, weekdays = setOf(DayOfWeek.MONDAY))
+            val value = encodeDateRange(
+                millis(monday.minusWeeks(1).atTime(hour, 0)), millis(monday.minusWeeks(1).atTime(hour + 1, 0)), hasTime = true, recurrence = rule
+            )
+            dao.insertCell(DatabaseCellEntity(rowId = "c", columnId = "quando", value = value))
+        }
+        show()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Corsa").fetchSemanticsNodes().isNotEmpty() }
+        // Le settimane accanto sono già montate, fuori dallo schermo: quella sullo schermo.
+        val shown = compose.onAllNodesWithText("Corsa").fetchSemanticsNodes()
+            .indexOfFirst { it.boundsInRoot.width > 0f && it.boundsInRoot.left >= 0f && it.boundsInRoot.right <= 400f }
+        compose.onAllNodesWithText("Corsa")[shown].performTouchInput {
+            down(center)
+            repeat(10) {
+                advanceEventTime(100)
+                moveBy(Offset.Zero)
+            }
+            // Una colonna a destra: martedì.
+            repeat(5) { moveBy(Offset(10f, 0f)) }
+            up()
+        }
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Edit recurring event").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("OK").performClick()
+        val dao = AppDatabase.getInstance(context).databaseDao()
+        // La copia nasce a più riprese sul thread principale: lo si lascia girare mentre si aspetta.
+        val end = System.currentTimeMillis() + 10_000
+        while (runBlocking { dao.getRowsForPageOnce("data").size } != 3) {
+            if (System.currentTimeMillis() > end) throw AssertionError("manca la copia di martedì")
+            compose.waitForIdle()
+            Thread.sleep(50)
+        }
+        val copy = runBlocking { dao.getRowsForPageOnce("data").single { it.id != "r" && it.id != "c" } }
+        val moved = runBlocking { parseDateRange(dao.getCell(copy.id, "quando")!!.value)!! }
+        assertEquals(monday.plusDays(1).atTime(hour, 0), local(moved.start))
+        val series = runBlocking { parseDateRange(dao.getCell("c", "quando")!!.value)!! }
+        assertEquals(setOf(monday), series.recurrence!!.skipped)
     }
 }
