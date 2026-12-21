@@ -71,6 +71,13 @@ class RowSelection {
     var selected by mutableStateOf<Set<String>>(emptySet())
     var all by mutableStateOf<List<String>>(emptyList())
 
+    /**
+     * Le righe nell'ordine in cui si vedono, per [extendTo]: coi gruppi, gruppo dopo gruppo e senza quelle dei
+     * gruppi chiusi (21/12/2026, trovato dall'utente in un database coi gruppi: con l'ordine di [all] il Ctrl + clic prendeva
+     * anche righe di altri gruppi). La mette chi mostra la tabella; di suo, [all].
+     */
+    var shown: () -> List<String> = { all }
+
     /** La riga spuntata o tolta per ultima: Ctrl + clic sceglie da lei (vedi [extendTo]). */
     private var anchor: String? = null
 
@@ -85,10 +92,11 @@ class RowSelection {
      * aggiungono tutte quelle da [anchor] a [rowId], nell'ordine della vista. Senza [anchor], come un clic.
      */
     fun extendTo(rowId: String) {
-        val from = anchor?.let { all.indexOf(it) } ?: -1
-        val to = all.indexOf(rowId)
+        val order = shown()
+        val from = anchor?.let { order.indexOf(it) } ?: -1
+        val to = order.indexOf(rowId)
         if (from < 0 || to < 0) return toggle(rowId)
-        selected = selected + all.subList(minOf(from, to), maxOf(from, to) + 1)
+        selected = selected + order.subList(minOf(from, to), maxOf(from, to) + 1)
     }
 
     /** La casella dei titoli, come in Esplora file: le sceglie tutte, e se lo erano già le toglie. */

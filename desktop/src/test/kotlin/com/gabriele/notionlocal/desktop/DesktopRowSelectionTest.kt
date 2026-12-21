@@ -9,9 +9,13 @@ import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
@@ -361,6 +365,81 @@ class DesktopRowSelectionTest {
             scene.chooseAndCheck("d", "rowselect_grouped")
         } finally {
             onWindowThread { scene.close() }
+        }
+    }
+
+    /**
+     * **Ctrl + clic coi gruppi** (21/12/2026, trovato dall'utente in un database coi gruppi): sceglie le righe in mezzo come si vedono,
+     * gruppo dopo gruppo, e salta quelle dei gruppi chiusi; prima prendeva anche righe di altri gruppi, quelle in mezzo
+     * nell'ordine della tabella senza gruppi.
+     */
+    @Test
+    fun ctrlClickInAGroupStaysInTheGroupsShown() {
+        runBlocking {
+            val db = AppDatabase.getInstance(context)
+            db.databaseDao().insertColumn(DatabaseColumnEntity(id = "kind", pageId = "esempi", name = "Tipo", type = ColumnType.SELECT, orderIndex = 0, optionsJson = """[{"label":"Uno"},{"label":"Due"},{"label":"Tre"}]"""))
+            // Nella tabella a, b, c, d, e; coi gruppi Uno: a, d; Due: b; Tre: c, e.
+            mapOf("a" to "Uno", "b" to "Due", "c" to "Tre", "d" to "Uno", "e" to "Tre").forEach { (row, kind) ->
+                db.databaseDao().insertCell(DatabaseCellEntity(rowId = row, columnId = "kind", value = kind))
+            }
+            val page = db.pageDao().getById("esempi")!!
+            db.pageDao().update(page.copy(tableGroupRulesJson = encodeGroupRules(listOf(GroupRuleSpec("kind")))))
+        }
+        fun ImageComposeScene.box(name: String): Offset {
+            val r = nodes().last { it.first == name }.second
+            mouse(PointerEventType.Move, Offset(r.center.x + 100f, r.center.y))
+            frames(3)
+            return nodes().filter { it.first == "Select" }.map { it.second }.minByOrNull { abs(it.center.y - r.center.y) }?.center
+                ?: throw AssertionError("manca la casella di $name")
+        }
+        // Come con la tastiera vera: Ctrl giù prima del clic, su dopo.
+        fun ImageComposeScene.ctrlClick(at: Offset) {
+            val keys = PointerKeyboardModifiers(isCtrlPressed = true)
+            onWindowThread {
+                sendKeyEvent(KeyEvent(Key.CtrlLeft, KeyEventType.KeyDown, isCtrlPressed = true))
+                sendPointerEvent(PointerEventType.Move, at, type = PointerType.Mouse, keyboardModifiers = keys)
+                sendPointerEvent(PointerEventType.Press, at, type = PointerType.Mouse, buttons = PointerButtons(isPrimaryPressed = true), keyboardModifiers = keys, button = PointerButton.Primary)
+                sendPointerEvent(PointerEventType.Release, at, type = PointerType.Mouse, buttons = PointerButtons(), keyboardModifiers = keys, button = PointerButton.Primary)
+                sendKeyEvent(KeyEvent(Key.CtrlLeft, KeyEventType.KeyUp))
+            }
+            frames(5)
+        }
+        fun ImageComposeScene.count() = nodes().map { it.first }.filter { it.endsWith(" selected") }
+        val scene = databaseScene()
+        try {
+            scene.frames(40)
+            // Dentro "Uno": a e poi Ctrl su d sceglie solo loro due, non b e c che stanno in mezzo nella tabella.
+            scene.click(scene.box("a"))
+            scene.ctrlClick(scene.box("d"))
+            scene.shot("rowselect_ctrl_group")
+            assertEquals(listOf("2 selected"), scene.count())
+            // Tolte (la casella dei titoli, una per gruppo, le sceglie tutte, poi le toglie); da "Uno" a "Tre": a, d, b, c, come si vedono.
+            repeat(2) {
+                scene.click(scene.nodes().first { it.first == "Select all" }.second.center)
+                scene.frames(4)
+            }
+            assertEquals(emptyList<String>(), scene.count())
+            scene.click(scene.box("a"))
+            scene.ctrlClick(scene.box("c"))
+            assertEquals(listOf("4 selected"), scene.count())
+        } finally {
+            onWindowThread { scene.close() }
+        }
+        // Con "Due" chiuso b non si vede, e da a a e non la prende: a, d, c, e.
+        runBlocking {
+            val dao = AppDatabase.getInstance(context).pageDao()
+            dao.update(dao.getById("esempi")!!.copy(tableGroupRulesJson = encodeGroupRules(listOf(GroupRuleSpec("kind", collapsed = listOf("Due"))))))
+        }
+        val closed = databaseScene()
+        try {
+            closed.frames(40)
+            assertTrue("b nel gruppo chiuso non si vede: ${closed.nodes().map { it.first }}", closed.nodes().none { it.first == "b" })
+            closed.click(closed.box("a"))
+            closed.ctrlClick(closed.box("e"))
+            closed.shot("rowselect_ctrl_collapsed")
+            assertEquals(listOf("4 selected"), closed.count())
+        } finally {
+            onWindowThread { closed.close() }
         }
     }
 
