@@ -7,6 +7,19 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.gabriele.notionlocal.data.entity.cellValue
+import com.gabriele.notionlocal.data.entity.dragShiftMinutes
+import com.gabriele.notionlocal.data.entity.dragTarget
+import com.gabriele.notionlocal.data.entity.movedBy
+import com.gabriele.notionlocal.platform.isPc
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -113,13 +126,16 @@ import com.gabriele.notionlocal.platform.rememberRootHeight
  * da 30dp, che col dito si prende senza sbagliare.
  */
 private val DAY_HOUR_HEIGHT = 60.dp
-private val DAY_LABEL_WIDTH = 52.dp
+internal val DAY_LABEL_WIDTH = 52.dp
 
 /**
  * Il margine a destra dei blocchi, come su Google Calendar: lì c'è sempre
  * un pezzo di griglia da toccare, anche in un'ora già occupata.
  */
 private val DAY_BLOCK_GAP_END = 12.dp
+
+/** Nella settimana le colonne sono strette: fra un blocco e il giorno dopo resta solo un filo. */
+private val WEEK_BLOCK_GAP_END = 2.dp
 
 /**
  * Quanto spazio sopra la griglia prendono la barra, il nome della vista e
@@ -142,7 +158,7 @@ private val DAY_ALL_DAY_HEIGHT = 24.dp
  * centoventi milioni di pixel, i conti andavano a passi di otto, e
  * scorrendo col dito il giorno si fermava a una ventina di pixel dal
  * bordo, con un filo del giorno accanto. Così sono dodici milioni e mezzo,
- * come la settimana (`WEEK_PAGER_PAGES`).
+ * e le settimane (`CalendarWeekView`) usano lo stesso numero.
  */
 private const val DAY_PAGER_PAGES = 20_001
 private const val DAY_PAGER_CENTER = DAY_PAGER_PAGES / 2
@@ -218,13 +234,7 @@ fun CalendarDayView(
     onDayChange: (LocalDate) -> Unit
 ) {
     val zone = AppSettings.zoneId
-    // "Adesso", rinfrescato allo scoccare di ogni minuto.
-    val now by produceState(LocalDateTime.now(zone), zone) {
-        while (true) {
-            delay(60_000L - System.currentTimeMillis() % 60_000L)
-            value = LocalDateTime.now(zone)
-        }
-    }
+    val now = rememberNow()
 
     val allDay = remember(day, dated) { allDayOn(day, dated, zone) }
     if (allDay.isNotEmpty()) {
@@ -246,19 +256,6 @@ fun CalendarDayView(
     // Si apre un'ora prima di adesso: quello che interessa è quasi sempre
     // quello che viene, e un po' di quello appena passato.
     val scroll = rememberScrollState(((now.hour - 1).coerceAtLeast(0) * hourPx).toInt())
-    // **La griglia finisce dove finisce lo schermo**: alla prima
-    // impaginazione si guarda dove comincia e la si fa arrivare in fondo.
-    // Con un'altezza fissa usciva di sotto, e le ore in basso si vedevano
-    // solo spostando la pagina intera — che col dito sulla griglia non si
-    // sposta, perché il dito scorre le ore. Si misura una volta sola: poi
-    // la pagina si può scorrere senza che la griglia cambi altezza.
-    // Più in basso di così (la vista in fondo a una pagina lunga) resta
-    // alta almeno `DAY_MIN_VIEWPORT`.
-    val screenHeight = screenHeightDp()
-    var fitted by remember { mutableStateOf<Dp?>(null) }
-    val viewport = fitted ?: (screenHeight - DAY_CHROME_HEIGHT).coerceIn(DAY_MIN_VIEWPORT, DAY_HOUR_HEIGHT * 24)
-    val rootHeight = rememberRootHeight()
-    val bottomInset = WindowInsets.navigationBars.getBottom(density)
 
     val origin = dayPagerOrigin(day)
     fun pageOf(date: LocalDate) = DAY_PAGER_CENTER + ChronoUnit.DAYS.between(origin, date).toInt()
@@ -281,18 +278,7 @@ fun CalendarDayView(
             }
         }
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(viewport)
-                .onGloballyPositioned { coordinates ->
-                    if (fitted == null) {
-                        val top = coordinates.positionInWindow().y
-                        val free = with(density) { (rootHeight() - bottomInset - top).toDp() } - DAY_BOTTOM_MARGIN
-                        fitted = free.coerceIn(DAY_MIN_VIEWPORT, DAY_HOUR_HEIGHT * 24)
-                    }
-                }
-        ) {
+        HourGridViewport {
             Row(modifier = Modifier.fillMaxSize().verticalScroll(scroll)) {
                 HourLabels(modifier = Modifier.width(DAY_LABEL_WIDTH).height(DAY_HOUR_HEIGHT * 24))
                 HorizontalPager(
@@ -315,6 +301,249 @@ fun CalendarDayView(
                 }
             }
         }
+    }
+}
+
+/** Cosa fa la settimana di un blocco preso, spostato e lasciato (vedi `CalendarWeekView`). */
+private class EventDrag(
+    val start: (DayBlock) -> Unit,
+    val move: (Offset) -> Unit,
+    val end: () -> Unit,
+    val cancel: () -> Unit
+)
+
+/** Il blocco che si sta trascinando: da che giorno della settimana (0–6) e di quanto si è mosso il dito. */
+private data class Moving(
+    val block: DayBlock,
+    val day: Int,
+    val offset: Offset = Offset.Zero,
+    /** Il dito è andato oltre la soglia di un tocco: prima, lasciarlo non sposta niente. */
+    val moved: Boolean = false,
+    /** Lasciato: resta disegnato al posto nuovo finché la data nuova non arriva dal database. */
+    val released: Boolean = false
+)
+
+/**
+ * **La modalità Week a ore** (dal 21/12/2026, chiesto dall'utente: "spostare i blocchi degli
+ * eventi nel calendario in vista Week, come fa Google Calendar"): i sette giorni affiancati con
+ * le ventiquattro ore, come il giorno (`CalendarDayView`), e in cima a ogni settimana [header],
+ * i numeri dei giorni con le pagine senza ora o lunghe un giorno o più. Prima la settimana era
+ * una riga di barre, senza ore.
+ *
+ * Un blocco si trascina a un'altra ora e a un altro giorno della settimana, a quarti d'ora
+ * (`dragTarget`): col mouse subito, col dito dopo averlo tenuto premuto. Lasciato, la data si
+ * sposta con la stessa durata ([onMoveEvent], null col database bloccato).
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun CalendarWeekView(
+    weekStart: LocalDate,
+    dated: List<Pair<DatabaseRowEntity, DateRange>>,
+    draft: EventDraft?,
+    header: @Composable (LocalDate) -> Unit,
+    onOpenRow: (DatabaseRowEntity) -> Unit,
+    onRowLongPress: (DatabaseRowEntity) -> Unit,
+    onSlotTap: ((LocalDateTime) -> Unit)?,
+    onMoveEvent: ((DatabaseRowEntity, String) -> Unit)?,
+    onWeekChange: (LocalDate) -> Unit
+) {
+    val now = rememberNow()
+    val hourPx = with(LocalDensity.current) { DAY_HOUR_HEIGHT.toPx() }
+    val scroll = rememberScrollState(((now.hour - 1).coerceAtLeast(0) * hourPx).toInt())
+
+    // Le settimane si contano da quella con cui si è aperto: le pagine bastano per secoli.
+    val origin = remember { weekStart }
+    fun pageOf(date: LocalDate) = DAY_PAGER_CENTER + ChronoUnit.WEEKS.between(origin, date).toInt()
+    fun weekOf(page: Int) = origin.plusWeeks((page - DAY_PAGER_CENTER).toLong())
+    val pagerState = rememberPagerState(initialPage = pageOf(weekStart), pageCount = { DAY_PAGER_PAGES })
+    // La striscia in cima scorre insieme alle ore: un secondo pager, mosso dal primo.
+    val headerState = rememberPagerState(initialPage = pageOf(weekStart), pageCount = { DAY_PAGER_PAGES })
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.currentPage to pagerState.currentPageOffsetFraction }
+            .collect { (page, fraction) -> headerState.scrollToPage(page, fraction) }
+    }
+    // Come nel giorno: la settimana cambia a scorrimento finito, e se cambia da fuori (frecce,
+    // Today) il pager ci salta senza animazione.
+    LaunchedEffect(pagerState.settledPage) {
+        val settled = weekOf(pagerState.settledPage)
+        if (settled != weekStart) onWeekChange(settled)
+    }
+    LaunchedEffect(weekStart) {
+        val target = pageOf(weekStart)
+        if (pagerState.currentPage != target && !pagerState.isScrollInProgress) pagerState.scrollToPage(target)
+    }
+
+    Row(modifier = Modifier.fillMaxWidth()) {
+        Spacer(modifier = Modifier.width(DAY_LABEL_WIDTH))
+        HorizontalPager(
+            state = headerState,
+            userScrollEnabled = false,
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.Top,
+            beyondViewportPageCount = 1
+        ) { page -> header(weekOf(page)) }
+    }
+    HorizontalDivider()
+    HourGridViewport {
+        Row(modifier = Modifier.fillMaxSize().verticalScroll(scroll)) {
+            HourLabels(modifier = Modifier.width(DAY_LABEL_WIDTH).height(DAY_HOUR_HEIGHT * 24))
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.weight(1f).height(DAY_HOUR_HEIGHT * 24),
+                verticalAlignment = Alignment.Top,
+                beyondViewportPageCount = 1
+            ) { page ->
+                WeekColumns(weekOf(page), dated, now, draft, onOpenRow, onRowLongPress, onSlotTap, onMoveEvent)
+            }
+        }
+    }
+}
+
+/** I sette giorni di una settimana nella griglia, e sopra il blocco che si sta trascinando. */
+@Composable
+private fun WeekColumns(
+    weekStart: LocalDate,
+    dated: List<Pair<DatabaseRowEntity, DateRange>>,
+    now: LocalDateTime,
+    draft: EventDraft?,
+    onOpenRow: (DatabaseRowEntity) -> Unit,
+    onRowLongPress: (DatabaseRowEntity) -> Unit,
+    onSlotTap: ((LocalDateTime) -> Unit)?,
+    onMoveEvent: ((DatabaseRowEntity, String) -> Unit)?
+) {
+    val zone = AppSettings.zoneId
+    val hourPx = with(LocalDensity.current) { DAY_HOUR_HEIGHT.toPx() }
+    val slop = LocalViewConfiguration.current.touchSlop
+    val days = remember(weekStart, dated) { (0..6).map { dayBlocks(weekStart.plusDays(it.toLong()), dated, zone) } }
+    // Si azzera quando arrivano le date nuove: fino ad allora il blocco lasciato resta al posto nuovo.
+    var moving by remember(dated) { mutableStateOf<Moving?>(null) }
+    // Una data che non cambia (una proprietà che non si scrive) non lo azzererebbe mai.
+    LaunchedEffect(moving?.released) {
+        if (moving?.released == true) {
+            delay(2_000)
+            moving = null
+        }
+    }
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(DAY_HOUR_HEIGHT * 24)) {
+        val columnPx = constraints.maxWidth / 7f
+        fun Moving.target() =
+            if (moved) dragTarget(block, day, offset.x / columnPx, offset.y / hourPx * 60f) else day to block.startMinute
+
+        Row(modifier = Modifier.fillMaxSize()) {
+            days.forEachIndexed { index, blocks ->
+                val day = weekStart.plusDays(index.toLong())
+                val drag = onMoveEvent?.let { move ->
+                    EventDrag(
+                        start = { block -> moving = Moving(block, index) },
+                        move = { amount ->
+                            moving = moving?.takeIf { !it.released }?.let {
+                                val offset = it.offset + amount
+                                it.copy(offset = offset, moved = it.moved || offset.getDistance() > slop)
+                            }
+                        },
+                        end = {
+                            val m = moving
+                            if (m != null && !m.released) {
+                                val shift = dragShiftMinutes(m.block, m.day, m.target())
+                                if (shift != 0L) {
+                                    move(m.block.row, m.block.range.movedBy(shift, zone).cellValue())
+                                    moving = m.copy(released = true)
+                                } else {
+                                    moving = null
+                                    // Sul telefono, tenuto premuto e lasciato lì, è il tocco lungo di sempre.
+                                    if (!m.moved && !isPc) onRowLongPress(m.block.row)
+                                }
+                            }
+                        },
+                        cancel = { if (moving?.released == false) moving = null }
+                    )
+                }
+                DayColumn(
+                    day = day,
+                    blocks = blocks,
+                    nowMinute = if (now.toLocalDate() == day) now.hour * 60 + now.minute else null,
+                    draft = draft?.takeIf { it.rowId == null && !it.allDay && it.start.toLocalDate() == day },
+                    onOpenRow = onOpenRow,
+                    onRowLongPress = onRowLongPress,
+                    onSlotTap = onSlotTap,
+                    modifier = Modifier.weight(1f),
+                    gapEnd = WEEK_BLOCK_GAP_END,
+                    drag = drag,
+                    movingRowId = moving?.block?.row?.id
+                )
+            }
+        }
+
+        // Il blocco sotto il dito, già al quarto d'ora dove andrà e con l'ora nuova scritta sopra.
+        moving?.let { m ->
+            val (toDay, toMinute) = m.target()
+            val length = m.block.endMinute - m.block.startMinute
+            val column = maxWidth / 7
+            EventBlock(
+                block = m.block.copy(
+                    range = m.block.range.movedBy(dragShiftMinutes(m.block, m.day, toDay to toMinute), zone),
+                    startMinute = toMinute,
+                    endMinute = toMinute + length
+                ),
+                onOpen = {},
+                onLongPress = {},
+                modifier = Modifier
+                    .offset(x = column * toDay, y = DAY_HOUR_HEIGHT * (toMinute / 60f))
+                    .width(column - WEEK_BLOCK_GAP_END)
+                    .height(DAY_HOUR_HEIGHT * (length.coerceAtLeast(EVENT_MIN_VISIBLE_MINUTES) / 60f))
+                    .padding(start = 1.dp, end = 1.dp, bottom = 1.dp)
+                    .shadow(6.dp, RoundedCornerShape(4.dp))
+            )
+        }
+    }
+}
+
+/** "Adesso", rinfrescato allo scoccare di ogni minuto. */
+@Composable
+private fun rememberNow(): LocalDateTime {
+    val zone = AppSettings.zoneId
+    val now by produceState(LocalDateTime.now(zone), zone) {
+        while (true) {
+            delay(60_000L - System.currentTimeMillis() % 60_000L)
+            value = LocalDateTime.now(zone)
+        }
+    }
+    return now
+}
+
+/**
+ * Il riquadro in cui scorrono le ore, del giorno e della settimana.
+ *
+ * **La griglia finisce dove finisce lo schermo**: alla prima
+ * impaginazione si guarda dove comincia e la si fa arrivare in fondo.
+ * Con un'altezza fissa usciva di sotto, e le ore in basso si vedevano
+ * solo spostando la pagina intera — che col dito sulla griglia non si
+ * sposta, perché il dito scorre le ore. Si misura una volta sola: poi
+ * la pagina si può scorrere senza che la griglia cambi altezza.
+ * Più in basso di così (la vista in fondo a una pagina lunga) resta
+ * alta almeno `DAY_MIN_VIEWPORT`.
+ */
+@Composable
+private fun HourGridViewport(content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    val screenHeight = screenHeightDp()
+    var fitted by remember { mutableStateOf<Dp?>(null) }
+    val viewport = fitted ?: (screenHeight - DAY_CHROME_HEIGHT).coerceIn(DAY_MIN_VIEWPORT, DAY_HOUR_HEIGHT * 24)
+    val rootHeight = rememberRootHeight()
+    val bottomInset = WindowInsets.navigationBars.getBottom(density)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(viewport)
+            .onGloballyPositioned { coordinates ->
+                if (fitted == null) {
+                    val top = coordinates.positionInWindow().y
+                    val free = with(density) { (rootHeight() - bottomInset - top).toDp() } - DAY_BOTTOM_MARGIN
+                    fitted = free.coerceIn(DAY_MIN_VIEWPORT, DAY_HOUR_HEIGHT * 24)
+                }
+            }
+    ) {
+        content()
     }
 }
 
@@ -353,13 +582,19 @@ private fun DayColumn(
     draft: EventDraft?,
     onOpenRow: (DatabaseRowEntity) -> Unit,
     onRowLongPress: (DatabaseRowEntity) -> Unit,
-    onSlotTap: ((LocalDateTime) -> Unit)?
+    onSlotTap: ((LocalDateTime) -> Unit)?,
+    modifier: Modifier = Modifier,
+    gapEnd: Dp = DAY_BLOCK_GAP_END,
+    /** Nella settimana: i blocchi si trascinano (vedi `CalendarWeekView`); null nel giorno e col database bloccato. */
+    drag: EventDrag? = null,
+    /** La pagina che si sta trascinando: i suoi blocchi restano al loro posto, sbiaditi. */
+    movingRowId: String? = null
 ) {
     val lineColor = MaterialTheme.colorScheme.outlineVariant
     val hourPx = with(LocalDensity.current) { DAY_HOUR_HEIGHT.toPx() }
     val currentSlotTap by rememberUpdatedState(onSlotTap)
     BoxWithConstraints(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(DAY_HOUR_HEIGHT * 24)
             .drawBehind {
@@ -388,7 +623,7 @@ private fun DayColumn(
             )
         }
 
-        val usable = maxWidth - DAY_BLOCK_GAP_END
+        val usable = maxWidth - gapEnd
         blocks.forEach { block ->
             val width = usable / block.columns
             val minutes = (block.endMinute - block.startMinute).coerceAtLeast(EVENT_MIN_VISIBLE_MINUTES)
@@ -396,11 +631,16 @@ private fun DayColumn(
                 block = block,
                 onOpen = { onOpenRow(block.row) },
                 onLongPress = { onRowLongPress(block.row) },
+                // shortcut: una pagina che si ripete non si trascina (spostarla sposterebbe tutte le volte,
+                // e la regola può dipendere dal giorno); se servirà, chiedere "solo questa / tutte" come Google.
+                drag = drag?.takeIf { block.range.recurrence == null },
                 modifier = Modifier
                     .offset(x = width * block.column, y = DAY_HOUR_HEIGHT * (block.startMinute / 60f))
                     .width(width)
                     .height(DAY_HOUR_HEIGHT * (minutes / 60f))
                     .padding(start = 1.dp, end = 1.dp, bottom = 1.dp)
+                    // Dopo lo spostamento: lo strato dell'alpha taglia ai suoi bordi, e prima taglierebbe via il blocco.
+                    .alpha(if (block.row.id == movingRowId) 0.35f else 1f)
             )
         }
 
@@ -450,19 +690,45 @@ private fun EventBlock(
     block: DayBlock,
     onOpen: () -> Unit,
     onLongPress: () -> Unit,
-    modifier: Modifier
+    modifier: Modifier,
+    drag: EventDrag? = null
 ) {
     val shape = RoundedCornerShape(4.dp)
     val content = eventContentColor(block.row.eventColor)
     val time = eventTimeText(block.range)
+    val currentBlock by rememberUpdatedState(block)
+    val currentDrag by rememberUpdatedState(drag)
+    val draggable = drag != null
     Box(
         modifier = modifier
             .clip(shape)
             .background(eventBackground(block.row.eventColor))
             .foundInside(block.row.id, shape)
             .onRightClick { onLongPress() }
-            .pointerInput(block.row.id) {
-                detectTapGestures(onTap = { onOpen() }, onLongPress = { onLongPress() })
+            .pointerInput(block.row.id, draggable) {
+                // Sul telefono, trascinabile, tenerlo premuto lo prende: le azioni della riga
+                // arrivano lasciandolo senza averlo spostato (vedi `CalendarWeekView`).
+                detectTapGestures(
+                    onTap = { onOpen() },
+                    onLongPress = if (draggable && !isPc) null else { _ -> onLongPress() }
+                )
+            }
+            .pointerInput(block.row.id, draggable) {
+                if (!draggable) return@pointerInput
+                val start: (Offset) -> Unit = { currentDrag?.start?.invoke(currentBlock) }
+                val end = { currentDrag?.end?.invoke() ?: Unit }
+                val cancel = { currentDrag?.cancel?.invoke() ?: Unit }
+                val move: (PointerInputChange, Offset) -> Unit = { change, amount ->
+                    change.consume()
+                    currentDrag?.move?.invoke(amount)
+                }
+                // Col mouse si trascina subito, come su Google Calendar; col dito dopo averlo
+                // tenuto premuto, sennò ogni scorrimento delle ore sposterebbe un evento.
+                if (isPc) {
+                    detectDragGestures(onDragStart = start, onDragEnd = end, onDragCancel = cancel, onDrag = move)
+                } else {
+                    detectDragGesturesAfterLongPress(onDragStart = start, onDragEnd = end, onDragCancel = cancel, onDrag = move)
+                }
             }
             .padding(horizontal = 4.dp, vertical = 2.dp)
     ) {
@@ -946,10 +1212,13 @@ private fun ColorDot(hex: String?, size: Int) {
     )
 }
 
-/** I colori di Google Calendar, e per primo quello di sempre; quello scelto ha la spunta. */
+/**
+ * I colori di Google Calendar, e per primo quello di sempre; quello scelto ha la spunta. Anche in cima
+ * alle azioni di un evento (vedi `RowActionsSheet`), come nel clic destro di Google Calendar.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun EventColorPalette(selected: String?, onPick: (String?) -> Unit, modifier: Modifier = Modifier) {
+internal fun EventColorPalette(selected: String?, onPick: (String?) -> Unit, modifier: Modifier = Modifier) {
     FlowRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -964,13 +1233,14 @@ private fun EventColorPalette(selected: String?, onPick: (String?) -> Unit, modi
                     .then(
                         if (hex == null) Modifier.border(1.dp, MaterialTheme.colorScheme.outline, CircleShape) else Modifier
                     )
-                    .clickable { onPick(hex) },
+                    .clickable { onPick(hex) }
+                    .semantics { contentDescription = eventColorName(hex) },
                 contentAlignment = Alignment.Center
             ) {
                 if (hex == selected) {
                     Icon(
                         Icons.Filled.Check,
-                        contentDescription = eventColorName(hex),
+                        contentDescription = null,
                         tint = eventContentColor(hex),
                         modifier = Modifier.size(18.dp)
                     )

@@ -1126,6 +1126,45 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🆕 v0.163 — 21/12/2026 · 18:47 — The Week view with hours; events dragged and colored as in Google Calendar
+*(Claude Code on the PC; not yet tested by the user; not installed on the phone, which was disconnected; 1563 tests passed)*
+
+- **[New feature]** **[📱 Mobile · 💻 PC]** **The Week view of the
+  calendar has the hours, and an event is moved by dragging its block,
+  a quarter of an hour at a time, as in Google Calendar.** Before,
+  the week was a row of bars without hours
+  - The seven days side by side with the 24 hours, as in the Day view: an
+    event with a time is a block as tall as it lasts. At the top of each
+    week, the day numbers and the pages without a time (or a day long or
+    more), five per day and then "Show more", as in the month
+  - A block is dragged to another hour and to another day of the week: on
+    the PC with the mouse right away, on the phone after holding it
+    pressed. While it moves, it shows where it will go and its new times;
+    the start snaps to the nearest quarter of an hour and the length stays
+    the same. The block stays faded in its old place until it is dropped
+  - On the phone, holding a block and releasing it without moving opens
+    the row actions as before; a tap opens its page
+  - A tap on an empty square of the grid creates an event there, as in the
+    Day view
+  - A block stays inside the week shown, and the hours do not scroll by
+    themselves at the edges
+  - Repeating events are not dragged (moving one would move all of them),
+    and nothing is dragged in a locked database
+- **[New feature]** **[📱 Mobile · 💻 PC]** **The color of an event is
+  chosen from its actions, as with the right click of Google
+  Calendar.** The right click on its block or bar (on the phone,
+  holding it pressed) opens the actions with the twelve colors at the top:
+  one tap colors the block in the Week and Day views and the bar in the
+  month, and closes the actions. The first circle is the default color.
+  Before, the color was chosen only from "Edit event"
+- **[Project]** `CalendarWeekView` and `WeekColumns` in `CalendarDay.kt`:
+  the strip at the top is a second pager moved by the one of the hours;
+  `DayColumn` and `EventBlock` take an `EventDrag`; `dragTarget`,
+  `dragShiftMinutes` and `DateRange.movedBy` in `CalendarEvent.kt`. The
+  old `CalendarWeekSwiper` is gone. `EventColorPalette` in
+  `RowActionsSheet` (`onEventColor`, `DatabaseViewModel.setEventColor`).
+  Tests `DesktopCalendarWeekDragTest`, `CalendarWeekDragPhoneTest`
+
 ### ✏️ v0.162.1 — 17/12/2026 · 23:34 — The "+" of a group: the new row on top, ready to name
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1558 tests passed)*
 

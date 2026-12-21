@@ -352,6 +352,7 @@ import com.gabriele.notionlocal.data.entity.DateRange
 import com.gabriele.notionlocal.data.entity.PageEntity
 import com.gabriele.notionlocal.data.entity.MULTI_VALUE_SEPARATOR
 import com.gabriele.notionlocal.data.entity.encodeDateRange
+import com.gabriele.notionlocal.data.entity.isAllDay
 import com.gabriele.notionlocal.data.entity.ColorCellValue
 import com.gabriele.notionlocal.data.entity.darkTextOn
 import com.gabriele.notionlocal.data.entity.encodeColorCell
@@ -493,12 +494,10 @@ private val BOARD_COLUMN_WIDTH = 260.dp
  * mese, e questo mette un tetto a quante barre ci stanno prima di
  * riassumere le altre con un "+N".
  *
- * Nella settimana invece l'altezza segue quante pagine ci sono davvero:
- * c'è una riga sola, lo spazio c'è, e nascondere pagine quando c'è posto
- * per mostrarle sarebbe gratuito.
+ * Nella settimana a ore (`CalendarWeekView`) la striscia in cima è alta
+ * solo quanto le pagine senza ora che ha: sotto ci sono le ore.
  */
 private val CALENDAR_MONTH_WEEK_HEIGHT = 84.dp
-private val CALENDAR_WEEK_MIN_HEIGHT = 120.dp
 private val CALENDAR_WEEK_HEADER = 20.dp
 private val CALENDAR_BAR_HEIGHT = 18.dp
 
@@ -534,13 +533,6 @@ private val YEAR_DAY_MAX_WIDTH = 26.dp
 private val YEAR_MONTH_GAP = 16.dp
 private val YEAR_DAY_FONT = 11.sp
 
-/**
- * Quante settimane si possono sfogliare col dito, e da quale si parte.
- * Il numero non è un limite vero: sono circa centonovant'anni per
- * parte, e le frecce e il pulsante Today portano ovunque comunque.
- */
-private const val WEEK_PAGER_PAGES = 20001
-private const val WEEK_PAGER_CENTER = WEEK_PAGER_PAGES / 2
 
 /**
  * Le misure della linea del tempo.
@@ -2267,6 +2259,11 @@ private fun DatabaseViewBody(
                             eventDraft = EventDraft.at(at)
                         }
                     },
+                    onMoveEvent = if (contentLocked) {
+                        null
+                    } else {
+                        { row, value -> viewModel.calendarDateColumn()?.let { viewModel.setCellValue(row, it, value) } }
+                    },
                     onAddDateProperty = {
                         focusManager.clearFocus()
                         propertyTarget = PropertyTarget.New(ColumnType.DATE)
@@ -2659,6 +2656,14 @@ private fun DatabaseViewBody(
                         }
                         eventFullEditor = true
                         eventDraft = EventDraft.of(live, range, AppSettings.zoneId, LocalDate.now().atTime(9, 0))
+                    }
+                } else {
+                    null
+                },
+                onEventColor = if (page?.databaseLayout == DatabaseLayout.CALENDAR && !contentLocked) {
+                    { color ->
+                        rowActionsFor = null
+                        viewModel.setEventColor(live.id, color)
                     }
                 } else {
                     null
@@ -4983,6 +4988,8 @@ private fun CalendarLayout(
     draft: EventDraft? = null,
     /** Un quadratino vuoto del giorno toccato: null col database bloccato. */
     onSlotTap: ((LocalDateTime) -> Unit)? = null,
+    /** Un evento trascinato nella settimana a un'altra ora: la riga e il valore nuovo della data; null col database bloccato. */
+    onMoveEvent: ((DatabaseRowEntity, String) -> Unit)? = null,
     onAddDateProperty: () -> Unit
 ) {
     // **Senza proprietà data il calendario si vede lo stesso**, vuoto,
@@ -5107,19 +5114,35 @@ private fun CalendarLayout(
         }
     }
     val rowIndexes = remember(baseDated) { calendarRowIndexes(baseDated) }
-    // Quante righe riserva ogni settimana. È lo stesso numero ovunque —
-    // la griglia delle righe è una cosa sola, non cambia da una
-    // settimana all'altra — e il tetto serve solo a non far diventare
-    // smisurato un database con moltissime pagine datate.
-    val reservedRows = rowIndexes.size.coerceAtMost(CALENDAR_MAX_ROWS)
 
     // **Le proprietà sotto il nome degli eventi** (dal 17/11/2026, vedi `CalendarProperties`).
     val properties = remember(state, dateColumn?.id) { CalendarProperties(state, dateColumn?.id) }
-    // Nella settimana ogni pagina ha la sua riga in tutte le settimane: alta quanto le proprietà della più lunga che ci sta.
-    val laneLines = remember(rowIndexes, properties) {
-        rowIndexes.entries.groupBy({ it.value }, { properties.count(it.key) }).mapValues { (_, counts) -> counts.max() }
+
+    // Una settimana del mese, o la striscia in cima alla settimana a ore: gli eventi nelle prime
+    // righe libere, cinque per giorno, gli altri con "Show more" (vedi `CompactWeek`).
+    @Composable
+    fun CompactWeekRow(weekStart: LocalDate, shownMonth: YearMonth?, segments: List<CalendarSegment>, minHeight: Dp) {
+        val compact = CompactWeek(
+            placed = remember(segments, rowIndexes) { packWeek(segments, rowIndexes) },
+            expanded = weekStart in openWeeks,
+            onToggle = { openWeeks = if (weekStart in openWeeks) openWeeks - weekStart else openWeeks + weekStart },
+            linesOf = properties::count
+        )
+        CalendarWeekRow(
+            weekStart = weekStart,
+            shownMonth = shownMonth,
+            today = today,
+            segments = segments,
+            rowIndexes = rowIndexes,
+            maxRows = CALENDAR_MAX_ROWS,
+            height = compact.height(minHeight),
+            laneHeight = compact::laneHeight,
+            onOpenRow = onOpenRow,
+            onRowLongPress = onRowLongPress,
+            onAddRowOnDate = onAddOnDate,
+            compact = compact
+        )
     }
-    val weekLane: (Int) -> Dp = { calendarLaneHeight(laneLines[it] ?: 0) }
 
     CompositionLocalProvider(LocalCalendarProperties provides properties) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -5245,7 +5268,7 @@ private fun CalendarLayout(
                 }
             )
         } else if (mode != CalendarMode.DAY) {
-            Row(modifier = Modifier.fillMaxWidth()) {
+            Row(modifier = Modifier.fillMaxWidth().padding(start = if (mode == CalendarMode.WEEK) DAY_LABEL_WIDTH else 0.dp)) {
                 (0..6).forEach { offset ->
                     val weekday = firstDayOfWeek.plus(offset.toLong())
                     Text(
@@ -5274,16 +5297,19 @@ private fun CalendarLayout(
             )
             HorizontalDivider()
         } else if (mode == CalendarMode.WEEK) {
-            CalendarWeekSwiper(
+            val allDay = remember(dated) { dated.filter { isAllDay(it.second, AppSettings.zoneId) } }
+            CalendarWeekView(
                 weekStart = shownWeekStart,
-                today = today,
                 dated = dated,
-                rowIndexes = rowIndexes,
-                reservedRows = reservedRows,
-                laneHeight = weekLane,
+                draft = draft,
+                header = { start ->
+                    val segments = remember(start, allDay) { calendarSegments(start, allDay) }
+                    CompactWeekRow(start, shownMonth = null, segments = segments, minHeight = CALENDAR_WEEK_HEADER)
+                },
                 onOpenRow = onOpenRow,
                 onRowLongPress = onRowLongPress,
-                onAddRowOnDate = onAddOnDate,
+                onSlotTap = onSlotTap,
+                onMoveEvent = onMoveEvent,
                 onWeekChange = { anchor = it }
             )
             HorizontalDivider()
@@ -5302,26 +5328,7 @@ private fun CalendarLayout(
                 // righe libere e ne mostra cinque per giorno, gli altri con "Show more"
                 // (vedi `packWeek`). Prima ogni pagina datata aveva una riga sua in tutte
                 // le settimane, fino a venti, e le settimane erano alte e quasi vuote.
-                val compact = CompactWeek(
-                    placed = remember(weekSegments, rowIndexes) { packWeek(weekSegments, rowIndexes) },
-                    expanded = weekStart in openWeeks,
-                    onToggle = { openWeeks = if (weekStart in openWeeks) openWeeks - weekStart else openWeeks + weekStart },
-                    linesOf = properties::count
-                )
-                CalendarWeekRow(
-                    weekStart = weekStart,
-                    shownMonth = shownMonth,
-                    today = today,
-                    segments = weekSegments,
-                    rowIndexes = rowIndexes,
-                    maxRows = CALENDAR_MAX_ROWS,
-                    height = compact.height(),
-                    laneHeight = compact::laneHeight,
-                    onOpenRow = onOpenRow,
-                    onRowLongPress = onRowLongPress,
-                    onAddRowOnDate = onAddOnDate,
-                    compact = compact
-                )
+                CompactWeekRow(weekStart, shownMonth, weekSegments, minHeight = CALENDAR_MONTH_WEEK_HEIGHT)
                 HorizontalDivider()
             }
         }
@@ -5432,12 +5439,12 @@ internal class CompactWeek(
     /** Una riga è alta quanto l'evento con più proprietà che ci sta. */
     fun laneHeight(index: Int): Dp = calendarLaneHeight(lines[index] ?: 0)
 
-    /** Alta quanto le righe che si vedono, più quella di "Show more" o "Show less", mai meno di prima. */
-    fun height(): Dp {
+    /** Alta quanto le righe che si vedono, più quella di "Show more" o "Show less", mai meno di [min]. */
+    fun height(min: Dp = CALENDAR_MONTH_WEEK_HEIGHT): Dp {
         val shown = if (expanded) rows else minOf(rows, CALENDAR_COMPACT_ROWS)
         val more = if (rows > CALENDAR_COMPACT_ROWS) CALENDAR_BAR_HEIGHT else 0.dp
         val lanes = (0 until shown).fold(0.dp) { sum, index -> sum + laneHeight(index) }
-        return (CALENDAR_WEEK_HEADER + lanes + more).coerceAtLeast(CALENDAR_MONTH_WEEK_HEIGHT)
+        return (CALENDAR_WEEK_HEADER + lanes + more).coerceAtLeast(min)
     }
 }
 
@@ -5471,112 +5478,6 @@ private fun Modifier.weekendTint(day: DayOfWeek): Modifier =
 private fun startOfWeek(date: LocalDate, firstDayOfWeek: DayOfWeek): LocalDate {
     val shift = ((date.dayOfWeek.value - firstDayOfWeek.value) + 7) % 7
     return date.minusDays(shift.toLong())
-}
-
-/** Quanto è alta una settimana quando è l'unica cosa sullo schermo: [laneHeight] di ognuna delle sue righe. */
-private fun weekViewHeight(barCount: Int, laneHeight: (Int) -> Dp): Dp =
-    (CALENDAR_WEEK_HEADER + (0 until barCount).fold(0.dp) { sum, index -> sum + laneHeight(index) })
-        .coerceAtLeast(CALENDAR_WEEK_MIN_HEIGHT)
-
-/**
- * La settimana che si sposta col dito.
- *
- * Lo scorrimento è un `HorizontalPager`, cioè lo stesso componente con
- * cui si sfogliano le pagine ovunque su Android. **Prima era scritto a
- * mano**: tre settimane affiancate, uno scostamento seguito col dito e
- * una molla per farlo atterrare. Funzionava sulla carta e nelle misure
- * fatte con trascinamenti sintetici risultava perfettamente fluido, ma
- * sotto il dito vero restava uno scatto che tre tentativi non hanno
- * tolto. Rifarsi la fisica dello scorrimento vuol dire rifare anche il
- * lancio, l'aggancio alla pagina, il gesto afferrato a metà corsa e la
- * velocità al rilascio: ognuna di quelle cose è un modo di sbagliare, e
- * quella giusta esiste già.
- *
- * Il pager conta le settimane da `origin`, che resta ferma per tutta la
- * vita del componente: così il numero di pagina di una settimana non
- * cambia mai sotto i piedi dello scorrimento.
- */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun CalendarWeekSwiper(
-    weekStart: LocalDate,
-    today: LocalDate,
-    dated: List<Pair<DatabaseRowEntity, DateRange>>,
-    rowIndexes: Map<String, Int>,
-    reservedRows: Int,
-    laneHeight: (Int) -> Dp,
-    onOpenRow: (DatabaseRowEntity) -> Unit,
-    onRowLongPress: (DatabaseRowEntity) -> Unit,
-    onAddRowOnDate: (LocalDate) -> Unit,
-    onWeekChange: (LocalDate) -> Unit
-) {
-    val origin = remember { weekStart }
-    fun pageOf(date: LocalDate) =
-        WEEK_PAGER_CENTER + ChronoUnit.WEEKS.between(origin, date).toInt()
-
-    fun weekOf(page: Int) = origin.plusWeeks((page - WEEK_PAGER_CENTER).toLong())
-
-    val pagerState = rememberPagerState(
-        initialPage = pageOf(weekStart),
-        pageCount = { WEEK_PAGER_PAGES }
-    )
-
-    // Chi guarda deve sapere dove siamo arrivati, ma solo a scorrimento
-    // finito: aggiornarlo mentre il dito è ancora giù rifarebbe i conti
-    // delle righe a metà gesto.
-    LaunchedEffect(pagerState.settledPage) {
-        val settled = weekOf(pagerState.settledPage)
-        if (settled != weekStart) onWeekChange(settled)
-    }
-
-    // E viceversa: se la settimana cambia da fuori (le frecce, Today)
-    // il pager ci va senza animazione, perché il salto può essere di
-    // mesi.
-    LaunchedEffect(weekStart) {
-        val target = pageOf(weekStart)
-        if (pagerState.currentPage != target && !pagerState.isScrollInProgress) {
-            pagerState.scrollToPage(target)
-        }
-    }
-
-    // Tutte le settimane sono alte uguali: se ognuna prendesse la
-    // propria altezza, sfogliando si vedrebbe la riga crescere e
-    // rimpicciolirsi. L'altezza tiene conto delle righe **riservate**,
-    // non di quante barre ci sono davvero in una settimana: una riga
-    // lasciata vuota da una pagina finita occupa spazio come le altre.
-    val height = weekViewHeight(reservedRows, laneHeight)
-
-    HorizontalPager(
-        state = pagerState,
-        modifier = Modifier.fillMaxWidth().height(height),
-        verticalAlignment = Alignment.Top,
-        // Le settimane ai lati vengono preparate **prima** che il dito
-        // si muova. Senza, la settimana accanto viene composta e
-        // misurata nell'istante in cui comincia il trascinamento — una
-        // ventina di testi da impaginare proprio nel fotogramma in cui
-        // serve tutto il tempo per scorrere, ed è lì che si vedeva lo
-        // scatto.
-        beyondViewportPageCount = 1
-    ) { page ->
-        val start = weekOf(page)
-        // Ricalcolare i pezzi ad ogni fotogramma di scorrimento è la
-        // stessa scansione fatta sessanta volte al secondo per niente:
-        // dipende solo dalla settimana e dalle date.
-        val segments = remember(start, dated) { calendarSegments(start, dated) }
-        CalendarWeekRow(
-            weekStart = start,
-            shownMonth = null,
-            today = today,
-            segments = segments,
-            rowIndexes = rowIndexes,
-            maxRows = reservedRows,
-            height = height,
-            laneHeight = laneHeight,
-            onOpenRow = onOpenRow,
-            onRowLongPress = onRowLongPress,
-            onAddRowOnDate = onAddRowOnDate
-        )
-    }
 }
 
 /**
@@ -11348,6 +11249,8 @@ private fun RowActionsSheet(
     onRowHeight: (() -> Unit)? = null,
     /** "Edit event": solo nel calendario (dal 30/09/2026, il time-blocking). */
     onEditEvent: (() -> Unit)? = null,
+    /** I colori dell'evento in cima, come nel clic destro di Google Calendar: solo nel calendario, col database non bloccato. */
+    onEventColor: ((String?) -> Unit)? = null,
     columns: List<DatabaseColumnEntity>,
     cellValues: Map<Pair<String, String>, String>,
     onDismiss: () -> Unit,
@@ -11447,6 +11350,9 @@ private fun RowActionsSheet(
                         RowMoveGroup(move, onCreateSubRow, onRowHeight)
                         Spacer(modifier = Modifier.size(12.dp))
                     }
+                    if (onEventColor != null) {
+                        EventColorPalette(row.eventColor, onEventColor, Modifier.padding(bottom = 12.dp))
+                    }
                     SheetGroup {
                         if (onEditEvent != null) {
                             SheetAction(Icons.Filled.Event, DbStrings.editEvent) { onEditEvent() }
@@ -11475,6 +11381,9 @@ private fun RowActionsSheet(
                     if (move != null) {
                         RowMoveGroup(move, onCreateSubRow, onRowHeight)
                         Spacer(modifier = Modifier.size(12.dp))
+                    }
+                    if (onEventColor != null) {
+                        EventColorPalette(row.eventColor, onEventColor, Modifier.padding(bottom = 12.dp))
                     }
                     SheetGroup {
                         if (onEditEvent != null) {
