@@ -79,7 +79,11 @@ class PageHistoryScreenTest {
     }
 
     @After
-    fun tearDown() = AppDatabase.resetForTests()
+    fun tearDown() {
+        // Prima la schermata (e i suoi ViewModel), poi il database: vedi CellSpoilerTest.
+        compose.activityRule.scenario.close()
+        AppDatabase.resetForTests()
+    }
 
     private fun open(locked: Boolean = false) {
         // Con la sua query: riscrivere la pagina intera (REPLACE) porterebbe via i blocchi a cascata.

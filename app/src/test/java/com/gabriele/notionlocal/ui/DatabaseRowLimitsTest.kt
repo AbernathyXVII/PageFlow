@@ -71,6 +71,8 @@ class DatabaseRowLimitsTest {
 
     @After
     fun tearDown() {
+        // Prima la schermata (e i suoi ViewModel), poi il database: vedi CellSpoilerTest.
+        compose.activityRule.scenario.close()
         AppDatabase.resetForTests()
     }
 

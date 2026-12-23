@@ -67,6 +67,8 @@ class ShareScreenTest {
     @After
     fun tearDown() {
         AppSettings.sharePageId = null
+        // Prima la schermata (e i suoi ViewModel), poi il database: vedi CellSpoilerTest.
+        compose.activityRule.scenario.close()
         AppDatabase.resetForTests()
     }
 
@@ -178,6 +180,8 @@ class QuickNoteScreenTest {
     fun tearDown() {
         AppSettings.sharePageId = null
         QuickNotes.requested.value = false
+        // Prima la schermata (e i suoi ViewModel), poi il database: vedi CellSpoilerTest.
+        compose.activityRule.scenario.close()
         AppDatabase.resetForTests()
     }
 

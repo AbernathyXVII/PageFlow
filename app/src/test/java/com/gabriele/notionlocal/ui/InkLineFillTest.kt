@@ -62,7 +62,11 @@ class InkLineFillTest {
     }
 
     @After
-    fun tearDown() = AppDatabase.resetForTests()
+    fun tearDown() {
+        // Prima la schermata (e i suoi ViewModel), poi il database: vedi CellSpoilerTest.
+        compose.activityRule.scenario.close()
+        AppDatabase.resetForTests()
+    }
 
     private fun saved() = runBlocking { AppDatabase.getInstance(context).inkDao().getForPageOnce("p").associateBy { it.id } }
 

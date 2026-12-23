@@ -67,7 +67,11 @@ class BackToTopTest {
     }
 
     @After
-    fun tearDown() = AppDatabase.resetForTests()
+    fun tearDown() {
+        // Prima la schermata (e i suoi ViewModel), poi il database: vedi CellSpoilerTest.
+        compose.activityRule.scenario.close()
+        AppDatabase.resetForTests()
+    }
 
     private fun backShown() = compose.onAllNodesWithTag(BACK_TO_TOP_TAG).fetchSemanticsNodes().isNotEmpty()
 

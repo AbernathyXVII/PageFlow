@@ -109,6 +109,8 @@ class PageFocusRecomposeTest {
             override fun traceEventEnd() = Unit
             override fun isTraceInProgress() = false
         })
+        // Prima la schermata (e i suoi ViewModel), poi il database: vedi CellSpoilerTest.
+        compose.activityRule.scenario.close()
         AppDatabase.resetForTests()
     }
 

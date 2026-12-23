@@ -106,6 +106,8 @@ class ButtonScreenTest {
         compose.waitForIdle()
         Thread.sleep(300)
         compose.waitForIdle()
+        // Prima la schermata (e i suoi ViewModel), poi il database: vedi CellSpoilerTest.
+        compose.activityRule.scenario.close()
         AppDatabase.resetForTests()
     }
 
