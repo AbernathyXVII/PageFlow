@@ -253,6 +253,13 @@ val LocalPageTextMenu = staticCompositionLocalOf<PageTextMenuHost?> { null }
 expect fun PageTextMenuArea(content: @Composable (keys: Modifier) -> Unit)
 
 /**
+ * **Ctrl+Maiusc+V nel campo dentro [content]** (sul PC; vedi `pasteModeOf`): l'incolla vero del campo, col modo
+ * del tasto. [content] mette `keys` nel modifier del campo; il menu del tasto destro resta quello di prima.
+ */
+@Composable
+expect fun PasteShortcuts(content: @Composable (keys: Modifier) -> Unit)
+
+/**
  * **Col clic destro il cursore va dove si è cliccato**, come in Windows: a
  * meno che il punto non sia dentro il testo già selezionato, che allora resta
  * selezionato per le voci del menu (grassetto, colore, copia). Il clic non si

@@ -1126,6 +1126,19 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🔧 v0.164.1.1 — 23/12/2026 · 16:10 — Ctrl+Shift+V pastes in the database cells
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1573 tests passed)*
+
+- **[Bug fix]** **[💻 PC]** **Ctrl+Shift+V pastes in the cells of the
+  databases too**: in the name of a row, in the text, number, URL,
+  email and phone cells, and in the box with the whole text of a cell.
+  Before, it pasted nothing there
+- **[Project]** `PasteShortcuts` keeps the paste of the text field for the
+  keys and leaves the right-click menu as it was; `PageTextMenuArea` uses
+  it too. Test `DesktopCellPasteShiftTest`. `CellSpoilerTest` closes the
+  screen before the database: closed under it, the database made the test
+  fail now and then
+
 ### ✏️ v0.164.1 — 23/12/2026 · 12:33 — The super cups in the Sport widget
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1572 tests passed)*
 

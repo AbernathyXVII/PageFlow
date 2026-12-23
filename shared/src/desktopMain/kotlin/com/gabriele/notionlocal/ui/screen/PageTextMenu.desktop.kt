@@ -43,35 +43,65 @@ import com.gabriele.notionlocal.ui.navigation.pasteModeOf
 actual fun PageTextMenuArea(content: @Composable (keys: Modifier) -> Unit) {
     val host = LocalPageTextMenu.current
     if (host == null) {
-        content(Modifier)
+        PasteShortcuts(content)
         return
     }
     val menu = remember(host) { PageTextContextMenu(host) }
     CompositionLocalProvider(LocalTextContextMenu provides menu) {
-        content(Modifier.onPreviewKeyEvent(menu::onKey))
+        PasteShortcuts { paste -> content(Modifier.onPreviewKeyEvent(menu::onKey).then(paste)) }
+    }
+}
+
+/**
+ * Il menu di prima (quello della pagina, o di Compose) con in più l'incolla del campo da tenere a mano: lo dà
+ * Compose solo al menu, in [TextContextMenu.Area]. Dal 23/12/2026 anche nelle celle dei database (chiesto
+ * dall'utente).
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+actual fun PasteShortcuts(content: @Composable (keys: Modifier) -> Unit) {
+    val outer = LocalTextContextMenu.current
+    val clipboard = LocalClipboardManager.current as? LinkClipboard
+    val menu = remember(outer) { PasteKeysMenu(outer) }
+    CompositionLocalProvider(LocalTextContextMenu provides menu) {
+        content(
+            Modifier.onPreviewKeyEvent { event ->
+                // **Ctrl+Maiusc+V** incolla con la formattazione di dove arriva (dal 26/11/2026, chiesto dall'utente),
+                // come "Match Destination Formatting" del menu; e così i tasti dati a un incolla in "Custom shortcuts".
+                val mode = pasteModeOf(event) ?: return@onPreviewKeyEvent false
+                val paste = menu.manager?.paste?.takeIf { it.enabled } ?: return@onPreviewKeyEvent false
+                clipboard?.nextPasteMode = mode
+                paste.execute?.invoke()
+                true
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+private class PasteKeysMenu(private val outer: TextContextMenu) : TextContextMenu {
+    var manager: TextContextMenu.TextManager? = null
+
+    @Composable
+    override fun Area(textManager: TextContextMenu.TextManager, state: ContextMenuState, content: @Composable () -> Unit) {
+        SideEffect { manager = textManager }
+        outer.Area(textManager, state, content)
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 private class PageTextContextMenu(private val host: PageTextMenuHost) : TextContextMenu {
-    /** Incolla come dice il modo, se il campo può incollare: messo da [Area], che ha le azioni del campo. */
-    private var pasteWith: (PasteMode) -> Boolean = { false }
-
     fun onKey(event: KeyEvent): Boolean {
         if (event.key == Key.Escape && event.type == KeyEventType.KeyDown && host.isOpen()) {
             host.close()
             return true
         }
-        // **Ctrl+Maiusc+V** incolla con la formattazione di dove arriva (dal 26/11/2026, chiesto dall'utente), come
-        // "Match Destination Formatting" del menu; e così i tasti dati a un incolla in "Custom shortcuts". La stessa
-        // strada del menu: il modo, poi l'incolla vero del campo.
-        return pasteWith(pasteModeOf(event) ?: return false)
+        return false
     }
 
     @Composable
     override fun Area(textManager: TextContextMenu.TextManager, state: ContextMenuState, content: @Composable () -> Unit) {
         val manager by rememberUpdatedState(textManager)
-        val clipboard = LocalClipboardManager.current as? LinkClipboard
         val where = remember { arrayOfNulls<LayoutCoordinates>(1) }
         val edit = remember {
             fun run(action: () -> TextContextMenu.Action?) {
@@ -82,17 +112,6 @@ private class PageTextContextMenu(private val host: PageTextMenuHost) : TextCont
                 copy = { run { manager.copy } },
                 paste = { run { manager.paste } }
             )
-        }
-        SideEffect {
-            pasteWith = { mode ->
-                if (manager.paste?.enabled != true) {
-                    false
-                } else {
-                    clipboard?.nextPasteMode = mode
-                    edit.paste()
-                    true
-                }
-            }
         }
         Box(
             modifier = Modifier

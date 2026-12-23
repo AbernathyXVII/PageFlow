@@ -190,24 +190,27 @@ fun FullTextPopup(
                 .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(6.dp))
                 .padding(horizontal = FULL_TEXT_PADDING_H, vertical = FULL_TEXT_PADDING_V)
         ) {
-            AutoCaps {
-                BasicTextField(
-                    value = field,
-                    onValueChange = { next ->
-                        // Una cella sta su una riga: gli a capo incollati si tolgono.
-                        val clean = next.text.replace("\n", "")
-                        field = if (clean == next.text) next else TextFieldValue(clean, TextRange(clean.length))
-                        if (clean != value) onValueChange(clean)
-                    },
-                    readOnly = locked,
-                    keyboardOptions = keyboardOptions,
-                    keyboardActions = KeyboardActions(onDone = { onDismiss() }),
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onBackground),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.onBackground),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusRequester(focusRequester)
-                )
+            PasteShortcuts { keys ->
+                AutoCaps {
+                    BasicTextField(
+                        value = field,
+                        onValueChange = { next ->
+                            // Una cella sta su una riga: gli a capo incollati si tolgono.
+                            val clean = next.text.replace("\n", "")
+                            field = if (clean == next.text) next else TextFieldValue(clean, TextRange(clean.length))
+                            if (clean != value) onValueChange(clean)
+                        },
+                        readOnly = locked,
+                        keyboardOptions = keyboardOptions,
+                        keyboardActions = KeyboardActions(onDone = { onDismiss() }),
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onBackground),
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.onBackground),
+                        modifier = Modifier
+                            .then(keys)
+                            .fillMaxWidth()
+                            .focusRequester(focusRequester)
+                    )
+                }
             }
         }
         LaunchedEffect(Unit) { focusRequester.requestFocus() }
@@ -301,40 +304,43 @@ fun TextLikeCell(
         contentAlignment = alignment.box
     ) {
         if (editing) {
-            AutoCaps {
-                BasicTextField(
-                    value = fieldValue,
-                    onValueChange = { next ->
-                        val clean = next.text.replace("\n", "")
-                        if (numeric && !numberEditAllowed(localValue, clean)) return@BasicTextField
-                        fieldValue = if (clean == next.text) next else TextFieldValue(clean, TextRange(clean.length))
-                        if (clean != localValue) {
-                            localValue = clean
-                            onValueChange(clean)
-                        }
-                    },
-                    singleLine = !wrap,
-                    visualTransformation = emojiTransformation,
-                    readOnly = LocalDatabaseLocked.current,
-                    keyboardOptions = keyboardOptions,
-                    keyboardActions = KeyboardActions(onDone = { editing = false }),
-                    textStyle = textStyle,
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.onBackground),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusRequester(focusRequester)
-                        .markFocusChanges()
-                        .onPreviewKeyEvent { event ->
-                            cellArrow(event, fieldValue, grid, cellKey) ||
-                                // Esc: si smette di scrivere, e basta (dal 15/12/2026: il pallino viene col mouse sopra).
-                                (choice != null && event.type == KeyEventType.KeyDown && event.key == Key.Escape).also { leave ->
-                                    if (leave) editing = false
-                                }
-                        }
-                        .onFocusChanged { state ->
-                            if (state.isFocused) everFocused = true else if (everFocused) editing = false
-                        }
-                )
+            PasteShortcuts { keys ->
+                AutoCaps {
+                    BasicTextField(
+                        value = fieldValue,
+                        onValueChange = { next ->
+                            val clean = next.text.replace("\n", "")
+                            if (numeric && !numberEditAllowed(localValue, clean)) return@BasicTextField
+                            fieldValue = if (clean == next.text) next else TextFieldValue(clean, TextRange(clean.length))
+                            if (clean != localValue) {
+                                localValue = clean
+                                onValueChange(clean)
+                            }
+                        },
+                        singleLine = !wrap,
+                        visualTransformation = emojiTransformation,
+                        readOnly = LocalDatabaseLocked.current,
+                        keyboardOptions = keyboardOptions,
+                        keyboardActions = KeyboardActions(onDone = { editing = false }),
+                        textStyle = textStyle,
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.onBackground),
+                        modifier = Modifier
+                            .then(keys)
+                            .fillMaxWidth()
+                            .focusRequester(focusRequester)
+                            .markFocusChanges()
+                            .onPreviewKeyEvent { event ->
+                                cellArrow(event, fieldValue, grid, cellKey) ||
+                                    // Esc: si smette di scrivere, e basta (dal 15/12/2026: il pallino viene col mouse sopra).
+                                    (choice != null && event.type == KeyEventType.KeyDown && event.key == Key.Escape).also { leave ->
+                                        if (leave) editing = false
+                                    }
+                            }
+                            .onFocusChanged { state ->
+                                if (state.isFocused) everFocused = true else if (everFocused) editing = false
+                            }
+                    )
+                }
             }
             LaunchedEffect(Unit) {
                 everFocused = false

@@ -8786,54 +8786,57 @@ private fun NameCell(
                 contentAlignment = Alignment.CenterStart
             ) {
                 if (editing) {
-                    AutoCaps {
-                        BasicTextField(
-                            value = fieldValue,
-                            onValueChange = { newValue ->
-                                // Niente a capo nei nomi delle righe. `singleLine`
-                                // fa già mostrare alla tastiera "fine" al posto di
-                                // invio, ma non copre l'incolla di un testo che
-                                // contiene a capo: quelli li togliamo qui.
-                                val singleLineTitle = newValue.text.replace("\n", "")
-                                fieldValue = if (singleLineTitle == newValue.text) {
-                                    newValue
-                                } else {
-                                    TextFieldValue(singleLineTitle, TextRange(singleLineTitle.length))
-                                }
-                                // Spostare il cursore non cambia il nome: si scrive solo se cambia.
-                                if (singleLineTitle != localTitle) {
-                                    localTitle = singleLineTitle
-                                    onTitleChange(singleLineTitle)
-                                }
-                            },
-                            visualTransformation = emojiTransformation,
-                            singleLine = !wrap,
-                            // Database bloccato: il nome della riga si legge e
-                            // si seleziona, non si riscrive.
-                            readOnly = LocalDatabaseLocked.current,
-                            keyboardOptions = KeyboardOptions(
-                                capitalization = KeyboardCapitalization.Sentences,
-                                imeAction = ImeAction.Done
-                            ),
-                            keyboardActions = KeyboardActions(onDone = { editing = false }),
-                            textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                color = MaterialTheme.colorScheme.onBackground
-                            ),
-                            cursorBrush = SolidColor(MaterialTheme.colorScheme.onBackground),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .cellWrapPadding()
-                                .focusRequester(focusRequester)
-                                .markFocusChanges()
-                                .onPreviewKeyEvent { cellArrow(it, fieldValue, grid, gridKey) }
-                                .onFocusChanged { focusState ->
-                                    if (focusState.isFocused) {
-                                        everFocused = true
-                                    } else if (everFocused) {
-                                        editing = false
+                    PasteShortcuts { keys ->
+                        AutoCaps {
+                            BasicTextField(
+                                value = fieldValue,
+                                onValueChange = { newValue ->
+                                    // Niente a capo nei nomi delle righe. `singleLine`
+                                    // fa già mostrare alla tastiera "fine" al posto di
+                                    // invio, ma non copre l'incolla di un testo che
+                                    // contiene a capo: quelli li togliamo qui.
+                                    val singleLineTitle = newValue.text.replace("\n", "")
+                                    fieldValue = if (singleLineTitle == newValue.text) {
+                                        newValue
+                                    } else {
+                                        TextFieldValue(singleLineTitle, TextRange(singleLineTitle.length))
                                     }
-                                }
-                        )
+                                    // Spostare il cursore non cambia il nome: si scrive solo se cambia.
+                                    if (singleLineTitle != localTitle) {
+                                        localTitle = singleLineTitle
+                                        onTitleChange(singleLineTitle)
+                                    }
+                                },
+                                visualTransformation = emojiTransformation,
+                                singleLine = !wrap,
+                                // Database bloccato: il nome della riga si legge e
+                                // si seleziona, non si riscrive.
+                                readOnly = LocalDatabaseLocked.current,
+                                keyboardOptions = KeyboardOptions(
+                                    capitalization = KeyboardCapitalization.Sentences,
+                                    imeAction = ImeAction.Done
+                                ),
+                                keyboardActions = KeyboardActions(onDone = { editing = false }),
+                                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                    color = MaterialTheme.colorScheme.onBackground
+                                ),
+                                cursorBrush = SolidColor(MaterialTheme.colorScheme.onBackground),
+                                modifier = Modifier
+                                    .then(keys)
+                                    .fillMaxWidth()
+                                    .cellWrapPadding()
+                                    .focusRequester(focusRequester)
+                                    .markFocusChanges()
+                                    .onPreviewKeyEvent { cellArrow(it, fieldValue, grid, gridKey) }
+                                    .onFocusChanged { focusState ->
+                                        if (focusState.isFocused) {
+                                            everFocused = true
+                                        } else if (everFocused) {
+                                            editing = false
+                                        }
+                                    }
+                            )
+                        }
                     }
                     LaunchedEffect(Unit) {
                         everFocused = false
