@@ -83,18 +83,26 @@ data class CatalogEntry(val sport: Sport, val league: String, val name: String) 
     fun toCompetition(): SportCompetition = SportCompetition(sport = sport.path, league = league, name = name)
 }
 
-/** Le competizioni fra cui scegliere, per sport (tutte provate su ESPN il 17/10/2026). */
+/**
+ * Le competizioni fra cui scegliere, per sport (tutte provate su ESPN il 17/10/2026; le supercoppe il 23/12/2026,
+ * chieste dall'utente, ognuna accanto al campionato del suo paese).
+ */
 val SPORT_CATALOG: List<CatalogEntry> = listOf(
     CatalogEntry(Sport.SOCCER, "ita.1", "Serie A"),
     CatalogEntry(Sport.SOCCER, "ita.2", "Serie B"),
     CatalogEntry(Sport.SOCCER, "ita.coppa_italia", "Coppa Italia"),
+    CatalogEntry(Sport.SOCCER, "ita.super_cup", "Supercoppa Italiana"),
     CatalogEntry(Sport.SOCCER, "uefa.champions", "Champions League"),
     CatalogEntry(Sport.SOCCER, "uefa.europa", "Europa League"),
     CatalogEntry(Sport.SOCCER, "uefa.europa.conf", "Conference League"),
     CatalogEntry(Sport.SOCCER, "eng.1", "Premier League"),
+    CatalogEntry(Sport.SOCCER, "eng.charity", "Community Shield"),
     CatalogEntry(Sport.SOCCER, "esp.1", "LaLiga"),
+    CatalogEntry(Sport.SOCCER, "esp.super_cup", "Supercopa de España"),
     CatalogEntry(Sport.SOCCER, "ger.1", "Bundesliga"),
+    CatalogEntry(Sport.SOCCER, "ger.super_cup", "DFL-Supercup"),
     CatalogEntry(Sport.SOCCER, "fra.1", "Ligue 1"),
+    CatalogEntry(Sport.SOCCER, "fra.super_cup", "Trophée des Champions"),
     CatalogEntry(Sport.SOCCER, "uefa.nations", "Nations League"),
     CatalogEntry(Sport.SOCCER, "fifa.world", "FIFA World Cup"),
     CatalogEntry(Sport.SOCCER, "fifa.worldq.uefa", "World Cup Qualifying (UEFA)"),
