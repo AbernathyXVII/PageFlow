@@ -1126,6 +1126,21 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🆕 v0.164 — 23/12/2026 · 11:11 — The board and the calendar show what Property visibility shows
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1570 tests passed)*
+
+- **[New feature]** **[📱 Mobile · 💻 PC]** **The cards of the Board view
+  and the events of the Calendar view show all the properties turned on
+  in Property visibility.** Before, the cards left out the
+  properties that make the columns and the sub-groups, and the events
+  left out the date that places them in the calendar, even when Property
+  visibility had them on: with sub-groups by week, a card did not say its
+  day. To leave one of them out, turn it off in Property visibility
+- **[Project]** `BoardCard` without `hiddenColumnIds`; `CalendarProperties`
+  without the date of the calendar. New test
+  `theCardsShowTheGroupPropertiesWhenVisible`; the tests that look for
+  the name of a group or for a date now hide those properties
+
 ### 🔧 v0.163.1.1 — 22/12/2026 · 00:06 — Ctrl+click on the checkboxes stays in the groups shown
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1569 tests passed)*
 

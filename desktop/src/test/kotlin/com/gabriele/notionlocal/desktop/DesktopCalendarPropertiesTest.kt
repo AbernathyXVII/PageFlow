@@ -52,7 +52,8 @@ import java.time.ZoneId
  * chiesto dall'utente: "fai come fa Notion, che nella vista Calendar posso
  * vedere i valori delle proprietà, in ordine manuale che si può decidere
  * sempre dentro Property visibility"): l'evento di oggi ha il nome e sotto
- * Luogo e Note (non la data: dice già dove sta); nascosta Note, resta Luogo.
+ * la data, Luogo e Note (la data dal 23/12/2026, chiesto dall'utente: si vede
+ * quello che Property visibility mostra); nascosta Note, restano la data e Luogo.
  */
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
 class DesktopCalendarPropertiesTest {
@@ -152,12 +153,12 @@ class DesktopCalendarPropertiesTest {
                 return bands.takeWhile { band -> band.none { y -> (neighbor - 40 until neighbor + 40).any { x -> visible(bitmap.getColor(x, y)) } } }
             }
             val shown = lines(first)
-            assertEquals("il nome, Luogo e Note: $shown", 3, shown.size)
-            // Note nascosta in Property visibility: sotto il nome resta Luogo.
+            assertEquals("il nome, la data, Luogo e Note: $shown", 4, shown.size)
+            // Note nascosta in Property visibility: sotto il nome restano la data e Luogo.
             runBlocking { db.databaseDao().updateColumn(note.copy(hidden = true)) }
             frames(20)
             val hidden = lines(shot("calendar_properties_hidden"))
-            assertEquals("il nome e Luogo: $hidden", 2, hidden.size)
+            assertEquals("il nome, la data e Luogo: $hidden", 3, hidden.size)
             // Property visibility, dalle impostazioni della vista.
             fun click(x: Float, y: Float) = onWindowThread {
                 val at = androidx.compose.ui.geometry.Offset(x, y)

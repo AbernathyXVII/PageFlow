@@ -84,7 +84,8 @@ class DesktopCalendarHeaderTest {
                 databaseLayout = DatabaseLayout.CALENDAR, calendarMode = CalendarMode.MONTH
             )
         )
-        db.databaseDao().insertColumn(DatabaseColumnEntity(id = "quando", pageId = "eventi", name = "Date", type = ColumnType.DATE, orderIndex = 0))
+        // La data nascosta in Property visibility (dal 23/12/2026 sennò si vede sotto il nome degli eventi): il calendario la usa lo stesso.
+        db.databaseDao().insertColumn(DatabaseColumnEntity(id = "quando", pageId = "eventi", name = "Date", type = ColumnType.DATE, orderIndex = 0, hidden = true))
         // Uno nel mese e uno in un giorno del mese prima, nella prima settimana della griglia.
         listOf("dentro" to first.plusDays(14), "fuori" to gridStart).forEachIndexed { i, (id, day) ->
             db.databaseDao().insertRow(DatabaseRowEntity(id = id, pageId = "eventi", title = id.uppercase(), orderIndex = i))
