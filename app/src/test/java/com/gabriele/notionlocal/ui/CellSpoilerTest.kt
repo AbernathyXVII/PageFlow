@@ -71,7 +71,12 @@ class CellSpoilerTest {
     }
 
     @After
-    fun tearDown() = AppDatabase.resetForTests()
+    fun tearDown() {
+        // Prima la schermata, poi il database: chiuso sotto i ViewModel ancora vivi, una loro lettura in ritardo finiva
+        // sul database chiuso (23/12/2026, una volta in due giri della suite).
+        compose.activityRule.scenario.close()
+        AppDatabase.resetForTests()
+    }
 
     private fun stored() = runBlocking { PageParagraph.parse(AppDatabase.getInstance(context).pageDao().getById("parole")!!.paragraphJson) }
 
