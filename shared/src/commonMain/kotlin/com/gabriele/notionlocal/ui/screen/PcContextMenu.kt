@@ -245,10 +245,12 @@ val LocalPageTextMenu = staticCompositionLocalOf<PageTextMenuHost?> { null }
 /**
  * Sul PC il clic destro sul campo dentro [content] apre il menu della pagina
  * (vedi [LocalPageTextMenu]) al posto di quello di Compose (taglia, copia,
- * incolla); sul telefono, o senza pagina, il campo resta com'è.
+ * incolla); sul telefono, o senza pagina, il campo resta com'è. [content]
+ * mette `keys` nel modifier del campo: Esc che chiude il menu e Ctrl+Maiusc+V
+ * (i tasti arrivano al campo e a quello che lo contiene, non dentro).
  */
 @Composable
-expect fun PageTextMenuArea(content: @Composable () -> Unit)
+expect fun PageTextMenuArea(content: @Composable (keys: Modifier) -> Unit)
 
 /**
  * **Col clic destro il cursore va dove si è cliccato**, come in Windows: a

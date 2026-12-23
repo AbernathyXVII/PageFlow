@@ -7373,7 +7373,7 @@ private fun MergedTextRunField(
         val mapping = mergedTransformation.filter(fieldValue.annotatedString).offsetMapping
         arrivalOffset(layout, coords, mapping, start, end, arrow)?.let { fieldValue = fieldValue.copy(selection = TextRange(it)) }
     }
-    PageTextMenuArea {
+    PageTextMenuArea { keys ->
     AutoCaps {
         BasicTextField(
             value = fieldValue,
@@ -7713,7 +7713,7 @@ private fun MergedTextRunField(
             } else {
                 { inner -> Box(Modifier.fillMaxWidth().atLeastLane(sideLane, (2 * sidePadPx).roundToInt()), propagateMinConstraints = true) { inner() } }
             },
-            modifier = Modifier
+            modifier = Modifier.then(keys)
                 .fillMaxWidth()
                 .atLeastLane(sideLane, (2 * sidePadPx).roundToInt())
                 .drawBehind { drawMisspellings(textLayout) }
@@ -8958,7 +8958,7 @@ private fun BlockRow(
                 editState = editState.copy(fieldValue = editState.fieldValue.copy(selection = TextRange(it)))
             }
         }
-        PageTextMenuArea {
+        PageTextMenuArea { keys ->
         AutoCaps {
             BasicTextField(
                 value = editState.fieldValue,
@@ -9326,7 +9326,7 @@ private fun BlockRow(
                         }
                     }
                 },
-                modifier = Modifier
+                modifier = Modifier.then(keys)
                     .weight(1f)
                     .sideLane(sideLane)
                     .bringIntoViewRequester(islandCaret)
@@ -10051,7 +10051,7 @@ fun TableBlockContent(
                             )
                         }
                         CompositionLocalProvider(LocalPageTextMenu provides cellMenuHost) {
-                        PageTextMenuArea {
+                        PageTextMenuArea { keys ->
                         val shown = texts[r to c] ?: ""
                         // Il testo cambiato da fuori (Annulla, celle svuotate, l'altro dispositivo): il cursore in fondo.
                         val value = fields[r to c]?.takeIf { it.text == shown } ?: TextFieldValue(shown, TextRange(shown.length))
@@ -10068,7 +10068,7 @@ fun TableBlockContent(
                                 onTextLayout = { layouts[r to c] = it },
                                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = NotionWhite).cellStyled(cellStyles["$r:$c"]),
                                 cursorBrush = SolidColor(NotionWhite),
-                                modifier = Modifier
+                                modifier = Modifier.then(keys)
                                     .fillMaxSize()
                                     .focusRequester(focusOf(r to c))
                                     // Esc: la cella resta scelta, e le frecce si muovono fra le celle.
