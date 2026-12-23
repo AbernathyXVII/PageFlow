@@ -1126,6 +1126,19 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v0.164.1 — 23/12/2026 · 12:33 — The super cups in the Sport widget
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1572 tests passed)*
+
+- **[Change]** **[📱 Mobile · 💻 PC]** **The Sport widget can follow the
+  super cups: Supercoppa Italiana, Community Shield, Supercopa de España,
+  DFL-Supercup and Trophée des Champions.** In "Add a
+  competition" each one is under the league of its country, with its
+  flag. The Supercoppa Italiana and the Supercopa de España show the
+  semi-finals and the final; there is no table, as for the Coppa Italia
+- **[Project]** Five entries in `SPORT_CATALOG` (`ita.super_cup`,
+  `eng.charity`, `esp.super_cup`, `ger.super_cup`, `fra.super_cup`), tried
+  on ESPN with the code of the widget
+
 ### 🔧 v0.164.0.1 — 23/12/2026 · 12:32 — Ctrl+Shift+V pastes
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1572 tests passed)*
 
