@@ -202,6 +202,23 @@ class DesktopPcMenuTest {
     }
 
     /**
+     * **Esc chiude il menu** (dal 23/12/2026): il menu non prende il fuoco, Esc arriva al campo, e lì i tasti del menu
+     * (`keys` di `PageTextMenuArea`). Prima li leggeva un riquadro dentro il campo, dove i tasti non arrivano.
+     */
+    @Test
+    fun escClosesTheMenu() = withPage {
+        val y = textLines(shot("pcmenu_page_esc"))
+        val terza = y.last()
+        click(110f, terza.toFloat(), right = true)
+        frames(5)
+        firstRow(shot("pcmenu_open_esc"), 110, terza)
+        key(Key.Escape, false)
+        frames(5)
+        val closed = shot("pcmenu_closed_esc")
+        assertTrue("il menu si è chiuso", (terza - 4 until terza + 60).none { closed.getColor(190, it) == MENU_BACKGROUND })
+    }
+
+    /**
      * **Testo selezionato, clic destro dentro, Aa e Bold**: la selezione resta
      * (il clic dentro non sposta il cursore) e diventa grassetto. Aa si apre
      * di lato passandoci sopra, come i sottomenu di Windows.

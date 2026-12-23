@@ -1126,6 +1126,18 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🔧 v0.164.0.1 — 23/12/2026 · 12:32 — Ctrl+Shift+V pastes
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1572 tests passed)*
+
+- **[Bug fix]** **[💻 PC]** **Ctrl+Shift+V pastes, with the formatting of
+  the place where the text arrives.** Text copied from a browser, or
+  any other text, was not pasted at all: the keys were read inside the
+  text field, where they never arrive. The same fix lets Esc close the
+  right-click menu of the text, as it was meant to
+- **[Project]** `PageTextMenuArea` gives its content a `keys` modifier,
+  set on the text fields of the page and of the table cells. Test
+  `DesktopPasteShiftTest`
+
 ### 🆕 v0.164 — 23/12/2026 · 11:11 — The board and the calendar show what Property visibility shows
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1570 tests passed)*
 
