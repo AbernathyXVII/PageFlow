@@ -4640,9 +4640,6 @@ fun BoardLayout(
         group.key to if (colorCards) tagColor(group.color ?: TAG_COLORS.first().hex) else null
     }
     fun accentOf(tint: Color?) = tint?.let { lerp(it, onPage, BOARD_ACCENT_LIGHT) }
-    // Le proprietà che fanno da colonna e da fascia non si ripetono sulle
-    // schede: sono già scritte in cima.
-    val hidden = levels.mapTo(HashSet()) { it.column.id }
     val bandLevels = levels.drop(1)
 
     val boardScroll = rememberScrollState()
@@ -4668,7 +4665,6 @@ fun BoardLayout(
                         rows = group.rows,
                         limitKey = "board:" + group.key,
                         state = state,
-                        hiddenColumnIds = hidden,
                         tint = tint,
                         accent = accentOf(tint),
                         onOpenRow = onOpenRow,
@@ -4730,7 +4726,6 @@ fun BoardLayout(
                                     rows = cards,
                                     limitKey = "board:" + key + SUB_GROUP_KEY_SEPARATOR + group.key,
                                     state = state,
-                                    hiddenColumnIds = hidden,
                                     tint = tint,
                                     accent = accentOf(tint),
                                     onOpenRow = onOpenRow,
@@ -4833,7 +4828,6 @@ private fun BoardColumnCards(
     /** Quale colonna (e fascia): le sue prime schede e "Load more", vedi `RowLimits`. */
     limitKey: String,
     state: DatabaseTableState,
-    hiddenColumnIds: Set<String>,
     tint: Color?,
     accent: Color?,
     onOpenRow: (DatabaseRowEntity) -> Unit,
@@ -4850,7 +4844,6 @@ private fun BoardColumnCards(
         BoardCard(
             row = row,
             state = state,
-            hiddenColumnIds = hiddenColumnIds,
             tint = tint,
             onOpen = { onOpenRow(row) },
             onLongPress = { onRowLongPress(row) }
@@ -4931,8 +4924,6 @@ private fun MissingPropertyNotice(
 private fun BoardCard(
     row: DatabaseRowEntity,
     state: DatabaseTableState,
-    /** Le proprietà che non si ripetono sulla scheda: quella delle colonne, e delle fasce. */
-    hiddenColumnIds: Set<String>,
     /** Il colore del tag della colonna, o null per la scheda di sempre. */
     tint: Color? = null,
     onOpen: () -> Unit,
@@ -4970,18 +4961,16 @@ private fun BoardCard(
             )
         }
 
-        // La proprietà che fa da colonna non si ripete sulle schede:
-        // è già scritta in cima alla colonna che le contiene (e quella
-        // delle fasce in cima alla fascia).
-        state.visibleColumns
-            .filter { it.id !in hiddenColumnIds }
-            .forEach { column ->
-                val value = state.cellValues[row.id to column.id].orEmpty()
-                if (value.isNotBlank()) {
-                    Spacer(modifier = Modifier.size(6.dp))
-                    CardPropertyValue(column, value, linkLabel = state.linkLabels[row.id to column.id])
-                }
+        // **Le proprietà che Property visibility mostra, tutte** (dal 23/12/2026, chiesto dall'utente): anche quelle
+        // delle colonne e delle fasce, che prima non si ripetevano. Con le fasce per settimana la data diceva solo la
+        // settimana; chi non le vuole sulle schede le spegne in Property visibility.
+        state.visibleColumns.forEach { column ->
+            val value = state.cellValues[row.id to column.id].orEmpty()
+            if (value.isNotBlank()) {
+                Spacer(modifier = Modifier.size(6.dp))
+                CardPropertyValue(column, value, linkLabel = state.linkLabels[row.id to column.id])
             }
+        }
     }
 }
 
@@ -5147,7 +5136,7 @@ private fun CalendarLayout(
     val rowIndexes = remember(baseDated) { calendarRowIndexes(baseDated) }
 
     // **Le proprietà sotto il nome degli eventi** (dal 17/11/2026, vedi `CalendarProperties`).
-    val properties = remember(state, dateColumn?.id) { CalendarProperties(state, dateColumn?.id) }
+    val properties = remember(state) { CalendarProperties(state) }
 
     // Una settimana del mese, o la striscia in cima alla settimana a ore: gli eventi nelle prime
     // righe libere, cinque per giorno, gli altri con "Show more" (vedi `CompactWeek`).
@@ -5410,11 +5399,11 @@ private fun CalendarLayout(
  * valori delle proprietà, in ordine manuale che si può decidere sempre dentro
  * Property visibility"): quelle che Property visibility mostra, nel suo
  * ordine, una riga ciascuna sotto il nome dell'evento; quelle vuote no.
- * Non la data del calendario ([dateColumnId]): come la proprietà delle
- * colonne sulle schede della bacheca, dice dove sta l'evento e basta.
+ * Dal 23/12/2026 (chiesto dall'utente) anche la data del calendario, che
+ * prima si saltava: si vede quello che Property visibility dice, e basta.
  */
-internal class CalendarProperties(val state: DatabaseTableState, dateColumnId: String? = null) {
-    private val columns = state.visibleColumns.filter { it.id != dateColumnId }
+internal class CalendarProperties(val state: DatabaseTableState) {
+    private val columns = state.visibleColumns
 
     /** Le proprietà con un valore della riga [rowId], dall'alto in basso. */
     fun of(rowId: String): List<DatabaseColumnEntity> = columns.filter { !state.cellValues[rowId to it.id].isNullOrBlank() }

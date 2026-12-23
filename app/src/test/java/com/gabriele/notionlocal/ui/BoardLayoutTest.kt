@@ -44,11 +44,14 @@ class BoardLayoutTest {
 
     private val shop = DatabaseColumnEntity(
         id = "shop", pageId = "food", name = "Supermercato", type = ColumnType.SELECT, orderIndex = 0,
-        optionsJson = """[{"label":"IPERPOLI","color":"#E03E3E"},{"label":"Lidl","color":"#3A6590"}]"""
+        optionsJson = """[{"label":"IPERPOLI","color":"#E03E3E"},{"label":"Lidl","color":"#3A6590"}]""",
+        // Nascoste in Property visibility, come le prove le vogliono: dal 23/12/2026 sennò stanno anche sulle schede.
+        hidden = true
     )
     private val kind = DatabaseColumnEntity(
         id = "kind", pageId = "food", name = "Tipologia", type = ColumnType.SELECT, orderIndex = 1,
-        optionsJson = """[{"label":"Cibo","color":"#3F6F55"},{"label":"Casa","color":"#9065B0"},{"label":"Altro","color":"#787774"}]"""
+        optionsJson = """[{"label":"Cibo","color":"#3F6F55"},{"label":"Casa","color":"#9065B0"},{"label":"Altro","color":"#787774"}]""",
+        hidden = true
     )
     private val bought = DatabaseColumnEntity(id = "bought", pageId = "food", name = "Preso", type = ColumnType.CHECKBOX, orderIndex = 2)
 
@@ -83,7 +86,8 @@ class BoardLayoutTest {
         hideNew: Boolean = false,
         colorCards: Boolean = false,
         /** Le fasce dentro le fasce (dal 28/10/2026). */
-        more: List<GroupLevel> = emptyList()
+        more: List<GroupLevel> = emptyList(),
+        tableState: DatabaseTableState = state
     ) {
         // Dal 28/10/2026 la bacheca riceve i livelli: le colonne, poi le fasce.
         val levels = listOf(GroupLevel(group, hideEmptyGroups)) +
@@ -93,7 +97,7 @@ class BoardLayoutTest {
             var shut by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(emptyMap<String, Set<String>>()) }
             NotionLocalTheme {
                 BoardLayout(
-                    state = state,
+                    state = tableState,
                     levels = levels.map { it.copy(collapsed = shut[it.column.id].orEmpty()) },
                     onCollapseGroup = { column, key, closed ->
                         val keys = shut[column].orEmpty()
@@ -136,9 +140,22 @@ class BoardLayoutTest {
         assertInColumn("Shampoo", "Lidl")
         assertTrue(bounds("Cibo").top < bounds("Pasta").top && bounds("Pasta").top < bounds("Casa").top)
         assertTrue(bounds("Casa").top < bounds("Shampoo").top)
-        // Il valore delle colonne e quello delle fasce non si ripetono sulle schede.
+        // Nascoste in Property visibility, le proprietà delle colonne e delle fasce non sono sulle schede.
         assertEquals(1, compose.onAllNodesWithText("IPERPOLI").fetchSemanticsNodes().size)
         assertEquals(1, compose.onAllNodesWithText("Cibo").fetchSemanticsNodes().size)
+    }
+
+    /**
+     * **Le schede mostrano quello che Property visibility mostra** (dal 23/12/2026, chiesto dall'utente): anche le
+     * proprietà delle colonne e delle fasce, che prima non si ripetevano.
+     */
+    @Test
+    fun theCardsShowTheGroupPropertiesWhenVisible() {
+        val shown = state.copy(columns = listOf(shop.copy(hidden = false), kind.copy(hidden = false), bought))
+        show(shop, kind, tableState = shown)
+        // "IPERPOLI" in cima alla colonna e "Cibo" in cima alla fascia, e tutti e due sulle schede di Pasta e Sale.
+        assertEquals(3, compose.onAllNodesWithText("IPERPOLI").fetchSemanticsNodes().size)
+        assertEquals(3, compose.onAllNodesWithText("Cibo").fetchSemanticsNodes().size)
     }
 
     @Test

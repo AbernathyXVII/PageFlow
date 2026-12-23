@@ -73,7 +73,8 @@ class DesktopCalendarTest {
         val repo = PageRepository(db)
         repo.createPage(PageEntity(id = "agenda", title = "Agenda"))
         repo.createPage(PageEntity(id = "eventi", title = "EVENTI", isDatabase = true, parentId = "agenda", databaseLayout = DatabaseLayout.CALENDAR))
-        db.databaseDao().insertColumn(DatabaseColumnEntity(id = "quando", pageId = "eventi", name = "Date", type = ColumnType.DATE, orderIndex = 0))
+        // La data nascosta in Property visibility (dal 23/12/2026 sennò si vede sotto il nome degli eventi): il calendario la usa lo stesso.
+        db.databaseDao().insertColumn(DatabaseColumnEntity(id = "quando", pageId = "eventi", name = "Date", type = ColumnType.DATE, orderIndex = 0, hidden = true))
         fun millis(day: LocalDate, hour: Int) = day.atTime(hour, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         // Otto eventi oggi, due in un altro giorno dello stesso mese.
         val other = if (today.dayOfMonth > 15) today.minusDays(9) else today.plusDays(9)
