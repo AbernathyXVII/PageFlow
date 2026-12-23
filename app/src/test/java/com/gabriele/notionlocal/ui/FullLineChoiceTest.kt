@@ -65,6 +65,8 @@ class FullLineChoiceTest {
     @After
     fun tearDown() {
         AppSettings.fullLineView = true
+        // Prima la schermata (e i suoi ViewModel), poi il database: vedi CellSpoilerTest.
+        compose.activityRule.scenario.close()
         AppDatabase.resetForTests()
     }
 

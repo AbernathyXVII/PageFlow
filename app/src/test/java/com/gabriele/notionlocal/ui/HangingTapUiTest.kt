@@ -71,7 +71,11 @@ class HangingTapUiTest {
     }
 
     @After
-    fun tearDown() = AppDatabase.resetForTests()
+    fun tearDown() {
+        // Prima la schermata (e i suoi ViewModel), poi il database: vedi CellSpoilerTest.
+        compose.activityRule.scenario.close()
+        AppDatabase.resetForTests()
+    }
 
     private fun stored() = runBlocking {
         AppDatabase.getInstance(context).blockDao().getBlocksForPageOnce("p").sortedBy { it.orderIndex }.map { it.textJson }

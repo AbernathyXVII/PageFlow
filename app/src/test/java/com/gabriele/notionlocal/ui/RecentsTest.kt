@@ -67,7 +67,11 @@ class RecentsTest {
     }
 
     @After
-    fun tearDown() = AppDatabase.resetForTests()
+    fun tearDown() {
+        // Prima la schermata (e i suoi ViewModel), poi il database: vedi CellSpoilerTest.
+        compose.activityRule.scenario.close()
+        AppDatabase.resetForTests()
+    }
 
     private fun shown(n: Int) = compose.onAllNodesWithText("Pagina numero $n").fetchSemanticsNodes().isNotEmpty()
 

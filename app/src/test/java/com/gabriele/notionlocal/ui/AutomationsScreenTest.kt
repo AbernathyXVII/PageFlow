@@ -86,6 +86,8 @@ class AutomationsScreenTest {
     fun tearDown() {
         compose.waitForIdle()
         Thread.sleep(300)
+        // Prima la schermata (e i suoi ViewModel), poi il database: vedi CellSpoilerTest.
+        compose.activityRule.scenario.close()
         AppDatabase.resetForTests()
     }
 

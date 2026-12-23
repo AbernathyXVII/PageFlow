@@ -75,6 +75,8 @@ class BackupScreenTest {
     fun tearDown() {
         compose.waitForIdle()
         Thread.sleep(200)
+        // Prima la schermata (e i suoi ViewModel), poi il database: vedi CellSpoilerTest.
+        compose.activityRule.scenario.close()
         AppDatabase.resetForTests()
         Backups.storageOverride = null
         File(context.filesDir, "restore-pending").deleteRecursively()
