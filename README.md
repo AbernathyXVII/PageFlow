@@ -1126,6 +1126,37 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### 🆕 v0.165 — 29/12/2026 · 10:13 — The calendar blocks in the color of a property
+*(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1572 tests passed)*
+
+- **[New feature]** **[📱 Mobile · 💻 PC]** **The events of the Calendar
+  view can take the color of one of their properties, as "Color columns"
+  does for the cards of the Board view.** In the settings of the
+  database (≡), under "Date property", "Color blocks as" says where the
+  color comes from, in the Month, Week and Day views, for every time of
+  an event that repeats and for the events of the whole day
+  - **"One by one"**, as before: the color chosen for each event, in its
+    window or with the right click
+  - **a Select property**: each event has the color of its tag (a
+    Priority with Low green, Medium yellow and High red colors the events
+    green, yellow and red)
+  - **a Color cell property**: each event has the color of its cell
+  - An event with that property empty has the usual color. While a
+    property gives the color, the event window and the right click do not
+    offer the colors one by one; the colors already chosen are kept and
+    come back with "One by one". Each view of the database has its own
+    choice
+- **[Project]** Database version 75: `PageEntity.calendarColorColumnId`,
+  with the migration on the phone and on the PC (`MIGRATION_74_75_SQL`);
+  the Wi‑Fi sync needs the same version on both: update the phone and the
+  PC together. `CalendarProperties.colorOf` and `blockColor` give the color
+  to `CalendarBar`, `EventBlock`, `AllDayItem` and `DraftBlock`;
+  `DatabaseViewModel.calendarColorColumn`. A copied database keeps the
+  choice, on its copy of the property, and deleting the starting view
+  takes the choice of the next one. Tests:
+  `DesktopCalendarColorBlocksTest` (also a copied database),
+  `DesktopPageCommentsTest` (a version 70 database is updated)
+
 ### 🔧 v0.164.1.1 — 23/12/2026 · 16:10 — Ctrl+Shift+V pastes in the database cells
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1573 tests passed)*
 

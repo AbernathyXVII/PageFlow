@@ -2259,6 +2259,7 @@ private fun DatabaseViewBody(
                 DatabaseLayout.CALENDAR -> CalendarLayout(
                     state = state,
                     dateColumn = viewModel.calendarDateColumn(),
+                    colorColumn = viewModel.calendarColorColumn(),
                     mode = page?.calendarMode ?: CalendarMode.MONTH,
                     newRowTick = newRowTick,
                     onSetMode = { viewModel.setCalendarMode(it) },
@@ -2501,6 +2502,8 @@ private fun DatabaseViewBody(
                 choosingChartType = true
             },
             onSetDateColumn = { viewModel.setCalendarDateColumn(it.id) },
+            colorColumn = viewModel.calendarColorColumn(),
+            onSetColorColumn = { viewModel.setCalendarColorColumn(it) },
             galleryPreview = page?.galleryCardPreview ?: GALLERY_DEFAULT_PREVIEW,
             gallerySize = page?.galleryCardSize ?: GALLERY_DEFAULT_SIZE,
             simple = simple,
@@ -2689,7 +2692,8 @@ private fun DatabaseViewBody(
                 } else {
                     null
                 },
-                onEventColor = if (page?.databaseLayout == DatabaseLayout.CALENDAR && !contentLocked) {
+                // Con "Color blocks as" su una proprietà (dal 29/12/2026) il colore lo dà lei: niente tavolozza.
+                onEventColor = if (page?.databaseLayout == DatabaseLayout.CALENDAR && !contentLocked && viewModel.calendarColorColumn() == null) {
                     { color ->
                         rowActionsFor = null
                         sized { viewModel.setEventColor(live.id, color) }
@@ -2768,7 +2772,8 @@ private fun DatabaseViewBody(
                 draft = draft,
                 onChange = { eventDraft = it },
                 onSave = saveDraft,
-                onDismiss = { eventDraft = null }
+                onDismiss = { eventDraft = null },
+                showColor = viewModel.calendarColorColumn() == null
             )
         } else {
             EventQuickDialog(
@@ -2776,7 +2781,8 @@ private fun DatabaseViewBody(
                 onChange = { eventDraft = it },
                 onSave = saveDraft,
                 onMoreOptions = { eventFullEditor = true },
-                onDismiss = { eventDraft = null }
+                onDismiss = { eventDraft = null },
+                showColor = viewModel.calendarColorColumn() == null
             )
         }
     }
@@ -4996,6 +5002,8 @@ private const val BOARD_ACCENT_LIGHT = 0.35f
 private fun CalendarLayout(
     state: DatabaseTableState,
     dateColumn: DatabaseColumnEntity?,
+    /** "Color blocks as" (dal 29/12/2026): la proprietà che colora i blocchi; null = il colore di ogni evento. */
+    colorColumn: DatabaseColumnEntity? = null,
     mode: CalendarMode,
     newRowTick: Int,
     onSetMode: (CalendarMode) -> Unit,
@@ -5136,7 +5144,7 @@ private fun CalendarLayout(
     val rowIndexes = remember(baseDated) { calendarRowIndexes(baseDated) }
 
     // **Le proprietà sotto il nome degli eventi** (dal 17/11/2026, vedi `CalendarProperties`).
-    val properties = remember(state) { CalendarProperties(state) }
+    val properties = remember(state, colorColumn) { CalendarProperties(state, colorColumn) }
 
     // Una settimana del mese, o la striscia in cima alla settimana a ore: gli eventi nelle prime
     // righe libere, cinque per giorno, gli altri con "Show more" (vedi `CompactWeek`).
@@ -5402,8 +5410,21 @@ private fun CalendarLayout(
  * Dal 23/12/2026 (chiesto dall'utente) anche la data del calendario, che
  * prima si saltava: si vede quello che Property visibility dice, e basta.
  */
-internal class CalendarProperties(val state: DatabaseTableState) {
+internal class CalendarProperties(val state: DatabaseTableState, private val colorColumn: DatabaseColumnEntity? = null) {
     private val columns = state.visibleColumns
+    private val tagColors = colorColumn?.takeIf { it.type == ColumnType.SELECT }
+        ?.let { column -> parseSelectOptionsFull(column.optionsJson).associate { it.label to it.color } }.orEmpty()
+
+    /**
+     * **Il colore del blocco** della riga [rowId] ([manual] è quello scelto evento per evento): con "Color blocks
+     * as" (dal 29/12/2026) quello del suo tag o della sua Color cell, null se la cella è vuota. Le volte di un evento
+     * che si ripete sono la stessa riga, quindi hanno tutte lo stesso colore.
+     */
+    fun colorOf(rowId: String?, manual: String?): String? {
+        val column = colorColumn ?: return manual
+        val value = rowId?.let { state.cellValues[it to column.id] }.orEmpty()
+        return if (column.type == ColumnType.COLOR) parseColorCell(value).color else tagColors[value]
+    }
 
     /** Le proprietà con un valore della riga [rowId], dall'alto in basso. */
     fun of(rowId: String): List<DatabaseColumnEntity> = columns.filter { !state.cellValues[rowId to it.id].isNullOrBlank() }
@@ -5413,6 +5434,11 @@ internal class CalendarProperties(val state: DatabaseTableState) {
 
 /** Le proprietà della vista calendario (vedi [CalendarProperties]); null fuori dal calendario. */
 internal val LocalCalendarProperties = compositionLocalOf<CalendarProperties?> { null }
+
+/** Il colore del blocco di [rowId] (vedi `CalendarProperties.colorOf`); fuori dal calendario, [manual]. */
+@Composable
+internal fun blockColor(rowId: String?, manual: String?): String? =
+    LocalCalendarProperties.current.let { if (it == null) manual else it.colorOf(rowId, manual) }
 
 /** Una riga del calendario con un evento che ha [lines] proprietà da mostrare. */
 internal fun calendarLaneHeight(lines: Int): Dp = CALENDAR_BAR_HEIGHT + CALENDAR_PROPERTY_LINE * lines
@@ -5834,7 +5860,7 @@ private fun CalendarBar(
 ) {
     val round = 4.dp
     val flat = 0.dp
-    val eventColor = segment.row.eventColor
+    val eventColor = blockColor(segment.row.id, segment.row.eventColor)
     Column(
         modifier = modifier
             .fillMaxHeight()
@@ -11266,6 +11292,8 @@ private enum class SettingsPage {
     /** Quali colonne si vedono nella tabella e quali no. */
     PROPERTY_VISIBILITY,
     DATE_PROPERTY,
+    /** "Color blocks as" (dal 29/12/2026): "One by one" o la proprietà Select o Color cell che colora i blocchi. */
+    COLOR_BLOCKS,
     /** Cosa mostra la parte alta delle schede della galleria. */
     CARD_PREVIEW,
     /** Quanto sono grandi le schede della galleria. */
@@ -11980,6 +12008,9 @@ private fun SettingsSheet(
     onDismiss: () -> Unit,
     onSetLayout: (DatabaseLayout) -> Unit,
     onSetDateColumn: (DatabaseColumnEntity) -> Unit,
+    /** "Color blocks as" del calendario (dal 29/12/2026): la proprietà scelta, null = "One by one". */
+    colorColumn: DatabaseColumnEntity? = null,
+    onSetColorColumn: (String?) -> Unit = {},
     /** Anteprima e dimensione delle schede: contano solo per la galleria. */
     galleryPreview: GalleryCardPreview = GALLERY_DEFAULT_PREVIEW,
     gallerySize: GalleryCardSize = GALLERY_DEFAULT_SIZE,
@@ -12061,6 +12092,7 @@ private fun SettingsSheet(
                         SettingsPage.LOAD_LIMIT -> DbStrings.loadLimit
                         SettingsPage.PROPERTY_VISIBILITY -> DbStrings.propertyVisibility
                         SettingsPage.DATE_PROPERTY -> DbStrings.dateProperty
+                        SettingsPage.COLOR_BLOCKS -> DbStrings.colorBlocksAs
                         SettingsPage.CARD_PREVIEW -> DbStrings.cardPreview
                         SettingsPage.CARD_SIZE -> DbStrings.cardSize
                         SettingsPage.CHART -> chartPageTitle(chartPage, chartSettings)
@@ -12299,6 +12331,16 @@ private fun SettingsSheet(
                                 value = dateColumn?.name?.let(DbStrings::columnName) ?: DbStrings.none,
                                 onClick = { page = SettingsPage.DATE_PROPERTY }
                             )
+                            // **"Color blocks as"** (dal 29/12/2026, chiesto dall'utente come "Color columns" della
+                            // bacheca): i blocchi degli eventi del colore scelto uno per uno, o di una loro proprietà.
+                            HorizontalDivider()
+                            SettingsRow(
+                                icon = Icons.Filled.Palette,
+                                label = DbStrings.colorBlocksAs,
+                                enabled = !viewLocked,
+                                value = colorColumn?.name?.let(DbStrings::columnName) ?: DbStrings.oneByOne,
+                                onClick = { page = SettingsPage.COLOR_BLOCKS }
+                            )
                         }
                         // Le due voci della galleria, dove le mette Notion:
                         // subito sotto la vista. Sono impaginazione, quindi
@@ -12418,6 +12460,25 @@ private fun SettingsSheet(
                                 )
                             }
                         }
+                    }
+                }
+
+                // Come per la proprietà data, scelta una voce la finestra resta qui.
+                SettingsPage.COLOR_BLOCKS -> SheetGroup {
+                    SettingsRow(
+                        icon = Icons.Filled.Palette,
+                        label = DbStrings.oneByOne,
+                        value = if (colorColumn == null) "✓" else null,
+                        onClick = { onSetColorColumn(null) }
+                    )
+                    columns.filter { it.type == ColumnType.SELECT || it.type == ColumnType.COLOR }.forEach { column ->
+                        HorizontalDivider()
+                        SettingsRow(
+                            icon = column.type.icon(),
+                            label = DbStrings.columnName(column.name),
+                            value = if (column.id == colorColumn?.id) "✓" else null,
+                            onClick = { onSetColorColumn(column.id) }
+                        )
                     }
                 }
 

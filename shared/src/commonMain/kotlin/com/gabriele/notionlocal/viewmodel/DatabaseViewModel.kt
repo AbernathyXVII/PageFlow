@@ -1971,6 +1971,23 @@ class DatabaseViewModel(
         viewModelScope.launch { pageRepository.updatePage(updated) }
     }
 
+    /**
+     * **"Color blocks as"** (dal 29/12/2026, chiesto dall'utente): la proprietà Select o Color cell che dà il colore
+     * ai blocchi del calendario. Null = "One by one", anche se quella scelta è sparita o ha cambiato tipo.
+     */
+    fun calendarColorColumn(): DatabaseColumnEntity? {
+        val id = _page.value?.calendarColorColumnId ?: return null
+        return _tableState.value.columns.find { it.id == id }?.takeIf { it.type == ColumnType.SELECT || it.type == ColumnType.COLOR }
+    }
+
+    /** [columnId] null = "One by one": i colori scelti evento per evento restano sulle righe e tornano. */
+    fun setCalendarColorColumn(columnId: String?) {
+        val current = _page.value ?: return
+        val updated = current.copy(calendarColorColumnId = columnId)
+        _page.value = updated
+        viewModelScope.launch { pageRepository.updatePage(updated) }
+    }
+
     /** Aggiunge una riga già datata: creandola su un giorno ci si aspetta che ci resti. */
     /**
      * Mette una pagina su un giorno del calendario, **creando al volo

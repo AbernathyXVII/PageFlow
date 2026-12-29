@@ -81,7 +81,7 @@ class DesktopPageCommentsTest {
         dir.deleteRecursively()
     }
 
-    /** Un database della versione 70 (senza la colonna dei commenti né quelle della 72, della 73 e della 74) si apre, si aggiorna e non perde niente. */
+    /** Un database della versione 70 (senza la colonna dei commenti né quelle della 72, della 73, della 74 e della 75) si apre, si aggiorna e non perde niente. */
     @Test
     fun aVersion70DatabaseIsUpdated() {
         val file = File(dir, "notion_local.db")
@@ -99,6 +99,8 @@ class DesktopPageCommentsTest {
             listOf("lineBlockId", "lineOffset", "pageWidth").forEach { connection.execSQL("ALTER TABLE ink_strokes DROP COLUMN $it") }
             // E senza quella della 74 (dal 15/12/2026): i post-it.
             connection.execSQL("ALTER TABLE pages DROP COLUMN postItsJson")
+            // E senza quella della 75 (dal 29/12/2026): "Color blocks as" del calendario.
+            connection.execSQL("ALTER TABLE pages DROP COLUMN calendarColorColumnId")
             connection.execSQL("PRAGMA user_version = 70")
         }
         runBlocking {
@@ -113,6 +115,8 @@ class DesktopPageCommentsTest {
             assertEquals(412f, db.inkDao().getForPageOnce("vecchia").single().pageWidth)
             repo.setPostIts("vecchia", """[{"id":"n","text":"Nota"}]""")
             assertEquals("""[{"id":"n","text":"Nota"}]""", db.pageDao().getById("vecchia")?.postItsJson)
+            db.pageDao().update(db.pageDao().getById("vecchia")!!.copy(calendarColorColumnId = "priorita"))
+            assertEquals("priorita", db.pageDao().getById("vecchia")?.calendarColorColumnId)
             db.close()
         }
     }

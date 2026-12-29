@@ -21,7 +21,7 @@ actual fun buildAppDatabase(context: PlatformContext): AppDatabase =
     Room.databaseBuilder<AppDatabase>(name = File((context as DesktopContext).dataDir, "notion_local.db").absolutePath)
         .setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(Dispatchers.IO)
-        .addMigrations(PcMigrations.MIGRATION_70_71, PcMigrations.MIGRATION_71_72, PcMigrations.MIGRATION_72_73, PcMigrations.MIGRATION_73_74)
+        .addMigrations(PcMigrations.MIGRATION_70_71, PcMigrations.MIGRATION_71_72, PcMigrations.MIGRATION_72_73, PcMigrations.MIGRATION_73_74, PcMigrations.MIGRATION_74_75)
         .build()
 
 /** Le migrazioni del PC, dalla 70 (la prima che ha avuto): con l'SQLite di Room, come vuole il PC. */
@@ -44,6 +44,11 @@ internal object PcMigrations {
     val MIGRATION_73_74 = object : Migration(73, 74) {
         override fun migrate(connection: SQLiteConnection) {
             connection.execSQL(MIGRATION_73_74_SQL)
+        }
+    }
+    val MIGRATION_74_75 = object : Migration(74, 75) {
+        override fun migrate(connection: SQLiteConnection) {
+            connection.execSQL(MIGRATION_74_75_SQL)
         }
     }
 }

@@ -806,6 +806,10 @@ object DbStrings {
     )
     val propertyVisibility get() = t("Property visibility", "Visibilità delle proprietà", "Sichtbarkeit der Eigenschaften", "Visibilité des propriétés", "Visibilidad de propiedades", "属性可见性", "속성 표시", "プロパティの表示")
     val dateProperty get() = t("Date property", "Proprietà data", "Datumseigenschaft", "Propriété de date", "Propiedad de fecha", "日期属性", "날짜 속성", "日付プロパティ")
+    /** "Color blocks as" (dal 29/12/2026): nelle impostazioni del calendario, da dove prendono il colore i blocchi degli eventi. */
+    val colorBlocksAs get() = t("Color blocks as", "Colora i blocchi per", "Blöcke einfärben nach", "Colorer les blocs selon", "Colorear bloques según", "块颜色依据", "블록 색상 기준", "ブロックの色分け")
+    /** Il colore scelto evento per evento, in "Color blocks as". */
+    val oneByOne get() = t("One by one", "Uno per uno", "Einzeln", "Un par un", "Uno por uno", "逐个设置", "하나씩", "個別に")
     val hideEmptyGroups get() = t("Hide empty groups", "Nascondi i gruppi vuoti", "Leere Gruppen ausblenden", "Masquer les groupes vides", "Ocultar grupos vacíos", "隐藏空分组", "빈 그룹 숨기기", "空のグループを非表示")
 
     /** "Hide New" della bacheca (dal 26/10/2026), con la parola del pulsante com'è scritta sotto le schede. */

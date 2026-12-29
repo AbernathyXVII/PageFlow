@@ -1798,6 +1798,7 @@ class PageRepository(private val db: AppDatabase) {
                     tableGroupRulesJson = encodeGroupRulesMapped(original.tableGroupRulesJson) { column(it) ?: it },
                     boardGroupRulesJson = encodeGroupRulesMapped(original.boardGroupRulesJson) { column(it) ?: it },
                     calendarDateColumnId = column(original.calendarDateColumnId),
+                    calendarColorColumnId = column(original.calendarColorColumnId),
                     sortRulesJson = original.sortRulesJson?.let { json ->
                         encodeSortRules(parseSortRules(json).map { it.copy(column = column(it.column) ?: it.column) })
                     },
@@ -3447,6 +3448,7 @@ class PageRepository(private val db: AppDatabase) {
                 colorBoardCards = next.colorBoardCards,
                 boardHideNew = next.boardHideNew,
                 calendarDateColumnId = next.calendarDateColumnId,
+                calendarColorColumnId = next.calendarColorColumnId,
                 calendarWeekView = next.calendarWeekView,
                 calendarMode = next.calendarMode,
                 timelineZoom = next.timelineZoom,

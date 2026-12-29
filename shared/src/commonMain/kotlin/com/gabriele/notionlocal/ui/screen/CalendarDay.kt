@@ -695,7 +695,8 @@ private fun EventBlock(
     drag: EventDrag? = null
 ) {
     val shape = RoundedCornerShape(4.dp)
-    val content = eventContentColor(block.row.eventColor)
+    val color = blockColor(block.row.id, block.row.eventColor)
+    val content = eventContentColor(color)
     val time = eventTimeText(block.range)
     val currentBlock by rememberUpdatedState(block)
     val currentDrag by rememberUpdatedState(drag)
@@ -703,7 +704,7 @@ private fun EventBlock(
     Box(
         modifier = modifier
             .clip(shape)
-            .background(eventBackground(block.row.eventColor))
+            .background(eventBackground(color))
             .foundInside(block.row.id, shape)
             .onRightClick { onLongPress() }
             .pointerInput(block.row.id, draggable) {
@@ -780,12 +781,13 @@ private fun EventBlock(
 @Composable
 private fun DraftBlock(draft: EventDraft, modifier: Modifier) {
     val shape = RoundedCornerShape(4.dp)
-    val content = eventContentColor(draft.color)
+    val color = blockColor(draft.rowId, draft.color)
+    val content = eventContentColor(color)
     Column(
         modifier = modifier
             .shadow(4.dp, shape)
             .clip(shape)
-            .background(eventBackground(draft.color))
+            .background(eventBackground(color))
             .padding(horizontal = 4.dp, vertical = 2.dp)
     ) {
         Text(
@@ -808,12 +810,13 @@ private fun DraftBlock(draft: EventDraft, modifier: Modifier) {
 @Composable
 private fun AllDayItem(row: DatabaseRowEntity, onOpen: () -> Unit, onLongPress: () -> Unit) {
     val shape = RoundedCornerShape(4.dp)
+    val color = blockColor(row.id, row.eventColor)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(DAY_ALL_DAY_HEIGHT)
             .clip(shape)
-            .background(eventBackground(row.eventColor))
+            .background(eventBackground(color))
             .foundInside(row.id, shape)
             .onRightClick { onLongPress() }
             .pointerInput(row.id) {
@@ -826,7 +829,7 @@ private fun AllDayItem(row: DatabaseRowEntity, onOpen: () -> Unit, onLongPress: 
         Text(
             text = highlightedTitle(row.title),
             style = MaterialTheme.typography.labelMedium,
-            color = eventContentColor(row.eventColor),
+            color = eventContentColor(color),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -849,7 +852,9 @@ fun EventQuickDialog(
     onChange: (EventDraft) -> Unit,
     onSave: () -> Unit,
     onMoreOptions: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    /** False con "Color blocks as" su una proprietà (dal 29/12/2026): il colore non si sceglie qui. */
+    showColor: Boolean = true
 ) {
     var pick by remember { mutableStateOf<EventPick?>(null) }
     var colorsOpen by remember { mutableStateOf(false) }
@@ -899,7 +904,7 @@ fun EventQuickDialog(
                         }
                     }
 
-                    EventIconRow(icon = { Icon(Icons.Filled.Palette, contentDescription = null) }) {
+                    if (showColor) EventIconRow(icon = { Icon(Icons.Filled.Palette, contentDescription = null) }) {
                         Box {
                             Row(
                                 modifier = Modifier
@@ -957,7 +962,9 @@ fun EventEditorSheet(
     draft: EventDraft,
     onChange: (EventDraft) -> Unit,
     onSave: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    /** Come in `EventQuickDialog`. */
+    showColor: Boolean = true
 ) {
     var pick by remember { mutableStateOf<EventPick?>(null) }
     NoteBottomSheet(
@@ -1058,25 +1065,27 @@ fun EventEditorSheet(
                 )
             }
 
-            HorizontalDivider()
-            EditorLine(icon = { Icon(Icons.Filled.Palette, contentDescription = null) }, onClick = null) {
-                Text(
-                    text = DbStrings.color,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    text = eventColorName(draft.color),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+            if (showColor) {
+                HorizontalDivider()
+                EditorLine(icon = { Icon(Icons.Filled.Palette, contentDescription = null) }, onClick = null) {
+                    Text(
+                        text = DbStrings.color,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = eventColorName(draft.color),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                EventColorPalette(
+                    selected = draft.color,
+                    onPick = { onChange(draft.copy(color = it)) },
+                    modifier = Modifier.fillMaxWidth().padding(start = 56.dp, end = 16.dp, bottom = 8.dp)
                 )
             }
-            EventColorPalette(
-                selected = draft.color,
-                onPick = { onChange(draft.copy(color = it)) },
-                modifier = Modifier.fillMaxWidth().padding(start = 56.dp, end = 16.dp, bottom = 8.dp)
-            )
         }
     }
     EventPickers(pick = pick, draft = draft, onChange = onChange, onPick = { pick = it })

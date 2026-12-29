@@ -171,7 +171,8 @@ class DesktopCalendarPropertiesTest {
             click(1003f, 99f)
             frames(15)
             shot("calendar_properties_settings")
-            click(488f, 561f)
+            // Property visibility: una riga più giù dal 29/12/2026, sotto "Color blocks as".
+            click(488f, 592f)
             frames(15)
             val visibility = shot("calendar_properties_visibility")
             // Le tre lineette di Note (l'ultima riga), trascinate sopra Luogo: l'ordine cambia anche sugli eventi.

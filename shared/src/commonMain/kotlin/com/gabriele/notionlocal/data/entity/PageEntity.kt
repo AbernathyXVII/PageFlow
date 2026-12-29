@@ -491,7 +491,11 @@ data class PageEntity(
     var rowHeights: String? = null,
     // **I post-it della pagina** (dal 15/12/2026, versione 74 del database, chiesto dall'utente): JSON di una lista di
     // `PostIt` (vedi `PostIts.kt`); null = nessuno. Sui database li ha il database, non le sue viste.
-    var postItsJson: String? = null
+    var postItsJson: String? = null,
+    // **"Color blocks as" del calendario** (dal 29/12/2026, versione 75, chiesto dall'utente come "Color columns"
+    // della bacheca): la proprietà Select o Color cell che dà il colore ai blocchi degli eventi di questa vista.
+    // null = "One by one", il colore scelto evento per evento (`DatabaseRowEntity.eventColor`).
+    var calendarColorColumnId: String? = null
 ) {
     companion object {
         // ID fisso invece di un UUID casuale: è l'unica vera pagina

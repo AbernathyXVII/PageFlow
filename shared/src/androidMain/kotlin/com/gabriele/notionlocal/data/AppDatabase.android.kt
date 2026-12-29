@@ -862,6 +862,13 @@ private object PhoneMigrations {
         }
     }
 
+    /** "Color blocks as" del calendario (dal 29/12/2026): vedi `MIGRATION_74_75_SQL`. */
+    private val MIGRATION_74_75 = object : Migration(74, 75) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(MIGRATION_74_75_SQL)
+        }
+    }
+
     /** I post-it delle pagine (dal 15/12/2026): vedi `MIGRATION_73_74_SQL`. */
     private val MIGRATION_73_74 = object : Migration(73, 74) {
         override fun migrate(db: SupportSQLiteDatabase) {
@@ -1088,6 +1095,7 @@ private object PhoneMigrations {
         MIGRATION_70_71,
         MIGRATION_71_72,
         MIGRATION_72_73,
-        MIGRATION_73_74
+        MIGRATION_73_74,
+        MIGRATION_74_75
     )
 }
