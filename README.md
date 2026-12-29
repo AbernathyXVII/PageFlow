@@ -1127,7 +1127,7 @@ say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
 ### 🆕 v0.165 — 29/12/2026 · 10:13 — The calendar blocks in the color of a property
-*(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1572 tests passed)*
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1572 tests passed)*
 
 - **[New feature]** **[📱 Mobile · 💻 PC]** **The events of the Calendar
   view can take the color of one of their properties, as "Color columns"
