@@ -45,13 +45,13 @@ import kotlin.math.abs
 // colorano e, lasciato il mouse, prendono il suo valore. **Col mouse sopra,
 // piccolo** (dal 15/12/2026, chiesto dall'utente): prima veniva con Esc, e solo
 // nelle celle di testo e numeri; ora Esc smette di scrivere e basta. Si vede solo
-// col mouse proprio sull'angolo, non passando sulla cella (v0.157.8).
+// col mouse proprio sull'angolo, non passando sulla cella (v1.93.8).
 // ---------------------------------------------------------------------------
 
 /** C'è solo mentre si vede il pallino: per i test. */
 const val CELL_FILL_HANDLE_TAG = "cellFillHandle"
 
-/** Le celle col pallino: i tipi della lista dell'utente (15/12/2026), e le caselle (v0.157.9). */
+/** Le celle col pallino: i tipi della lista dell'utente (15/12/2026), e le caselle (v1.93.9). */
 val FILLABLE_TYPES = setOf(
     ColumnType.TEXT, ColumnType.NUMBER, ColumnType.SELECT, ColumnType.MULTI_SELECT, ColumnType.STATUS,
     ColumnType.DATE, ColumnType.PEOPLE, ColumnType.URL, ColumnType.COLOR, ColumnType.CHECKBOX

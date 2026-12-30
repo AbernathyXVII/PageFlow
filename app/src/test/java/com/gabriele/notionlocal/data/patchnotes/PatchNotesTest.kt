@@ -79,25 +79,32 @@ class PatchNotesTest {
     fun theNumbersFollowEachOther() {
         // Dal 21/10/2026: un'aggiunta fa salire il secondo numero, una
         // modifica il terzo, una correzione il quarto (v0.8, v0.8.1, v0.8.1.1).
+        // Dal 30/12/2026: la prima versione dell'app per PC (04/11/2026) è la 1.0.
+        var major = 0
         var added = 0
         var changed = 0
         var fixed = 0
         notes().versions.asReversed().forEach { v ->
             val expected = when (v.kind) {
                 PatchKind.RELEASE -> {
-                    added++
+                    if (v.version == "1.0") {
+                        major = 1
+                        added = 0
+                    } else {
+                        added++
+                    }
                     changed = 0
                     fixed = 0
-                    "0.$added"
+                    "$major.$added"
                 }
                 PatchKind.CHANGE -> {
                     changed++
                     fixed = 0
-                    "0.$added.$changed"
+                    "$major.$added.$changed"
                 }
                 PatchKind.FIX -> {
                     fixed++
-                    "0.$added.$changed.$fixed"
+                    "$major.$added.$changed.$fixed"
                 }
             }
             assertEquals(v.title, expected, v.version)

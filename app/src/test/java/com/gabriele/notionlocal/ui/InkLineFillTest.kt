@@ -30,7 +30,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * **I disegni di prima della v0.156.41** (08/12/2026): non sapevano su che riga stavano né quanto era larga la
+ * **I disegni di prima della v1.86.1** (08/12/2026): non sapevano su che riga stavano né quanto era larga la
  * pagina. Aprendo la pagina sul telefono l'editor lo scrive: il tratto in cima va sulla prima riga, quello più in
  * basso su una riga più giù, e la larghezza è quella dello schermo.
  */

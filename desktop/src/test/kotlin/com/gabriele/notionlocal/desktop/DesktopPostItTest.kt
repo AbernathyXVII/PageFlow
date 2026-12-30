@@ -413,7 +413,7 @@ class DesktopPostItTest {
         assertTrue(two.all { it.open && it.x == 1f })
         assertEquals(emptyList<PostIt>(), parsePostIts("non è JSON"))
         assertEquals(emptyList<PostIt>(), parsePostIts(null))
-        // Quelli della v0.159, senza misura né colore: gialli e di 200.
+        // Quelli della v1.95, senza misura né colore: gialli e di 200.
         val old = parsePostIts("""[{"id":"n","text":"Nota"}]""").single()
         assertEquals(listOf(200f, 200f), listOf(old.w, old.h))
         assertEquals("Yellow", old.color)

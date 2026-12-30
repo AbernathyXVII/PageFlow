@@ -48,7 +48,7 @@ import com.gabriele.notionlocal.ui.theme.DarkSurface
  * **L'indice della pagina, a destra** (dal 18/11/2026, chiesto dall'utente, come la "Table of
  * contents" di Notion): nel margine a destra della pagina (anche nei peek), una lineetta per ogni
  * blocco segnato con "Flag (for Table of contents)" ([targets], vedi `tocTargetsOf`; fino alla
- * v0.155.39.1 c'erano tutte le destinazioni dei collegamenti, titoli grandi compresi). Più corta
+ * v1.54.1.1 c'erano tutte le destinazioni dei collegamenti, titoli grandi compresi). Più corta
  * quanto più è rientrata; quella del punto dove si è arrivati leggendo ([current]) è chiara. Sul PC
  * col mouse sopra si apre l'elenco coi nomi; **sul telefono** (dal 18/11/2026) un tocco lo apre in
  * una finestra dal basso. Un clic o un tocco su un nome porta lì ([onJump]).

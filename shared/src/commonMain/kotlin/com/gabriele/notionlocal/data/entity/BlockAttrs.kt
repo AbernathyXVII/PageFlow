@@ -150,7 +150,7 @@ data class BlockAttrs(
     /** Il titolo sopra l'immagine, che ne segue l'allineamento; null = nessuno. */
     val imageTitle: String? = null,
     /**
-     * Le larghezze delle colonne di una tabella in proporzione fra loro, come le scriveva la v0.156.6 (la tabella
+     * Le larghezze delle colonne di una tabella in proporzione fra loro, come le scriveva la v1.64 (la tabella
      * riempiva sempre la pagina). Si leggono ancora finché non c'è [tableColWidthsDp]; null = tutte uguali.
      */
     val tableColWidths: List<Float>? = null,

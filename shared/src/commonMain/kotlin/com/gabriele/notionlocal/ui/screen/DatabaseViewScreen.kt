@@ -5663,11 +5663,11 @@ private fun MiniMonth(
                         repeat(7) { dayOfWeek ->
                             val date = gridStart.plusDays((week * 7 + dayOfWeek).toLong())
                             // Anche i giorni dei mesi accanto, ma scuriti (dal 24/11/2026, chiesto dall'utente; nella
-                            // v0.155.50 dello stesso colore, come in Google). Oggi e i puntini solo nel suo mese.
+                            // v1.59.1 dello stesso colore, come in Google). Oggi e i puntini solo nel suo mese.
                             val ownDay = YearMonth.from(date) == month
                             Box(modifier = Modifier.width(dayWidth).height(YEAR_DAY_HEIGHT), contentAlignment = Alignment.Center) {
                                 // Oggi nel cerchio di Google, col numero blu come in Google (scelto dall'utente il 23/11/2026:
-                                // nella v0.155.50 era arancione; dal 24/11 blu anche nelle altre viste).
+                                // nella v1.59.1 era arancione; dal 24/11 blu anche nelle altre viste).
                                 if (ownDay && date == today) Box(Modifier.size(YEAR_DAY_HEIGHT).background(DarkSurfaceVariant, CircleShape))
                                 Text(
                                     text = date.dayOfMonth.toString(),
@@ -6044,7 +6044,7 @@ private fun CalendarWeekRow(
         }
 
         // **Il quadratino di oggi col contorno blu** (dal 23/11/2026, chiesto dall'utente, al posto del
-        // cerchietto bianco attorno al numero; arancione fino alla v0.155.51, blu dal 24/11 come nella vista
+        // cerchietto bianco attorno al numero; arancione fino alla v1.59.2, blu dal 24/11 come nella vista
         // Year). Sopra le barre, che altrimenti lo coprono; senza tocchi suoi, gli eventi sotto si cliccano.
         val todayIndex = java.time.temporal.ChronoUnit.DAYS.between(weekStart, today)
         if (todayIndex in 0..6) {

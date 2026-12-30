@@ -9865,7 +9865,7 @@ fun TableBlockContent(
     // **Le larghezze delle colonne col mouse** (dal 24/11/2026, chiesto dall'utente, come nei database): il bordo
     // destro di ogni colonna, anche dell'ultima, si trascina e cambia solo lei; la tabella è larga quanto le sue
     // colonne (il testo va a capo), e più larga della pagina scorre di lato. Finché nessuno le ha toccate le
-    // colonne riempiono la pagina, in parti uguali o nelle proporzioni della v0.156.6 (`BlockAttrs.tableColWidths`).
+    // colonne riempiono la pagina, in parti uguali o nelle proporzioni della v1.64 (`BlockAttrs.tableColWidths`).
     var fixed by remember(block.id, block.attrsJson) { mutableStateOf(block.attrs.tableColWidthsDp) }
     val proportions = remember(block.attrsJson) { block.attrs.tableColWidths.orEmpty() }
     fun proportionOf(c: Int) = proportions.getOrNull(c)?.takeIf { it > 0f } ?: 1f

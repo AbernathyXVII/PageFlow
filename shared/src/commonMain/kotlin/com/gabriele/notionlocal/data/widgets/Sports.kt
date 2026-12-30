@@ -172,7 +172,7 @@ data class SportReport(
  * La versione di `SportReport` (2 dalla v0.107.1: giornate, stemmi; 3 dalla
  * v0.110: la stagione). Quelli salvati prima si riscaricano subito,
  * altrimenti la classifica restava senza stemmi fino alla mezz'ora dopo (e
- * la stagione senza anno fino al giorno dopo). 4 dalla v0.156.42: nella
+ * la stagione senza anno fino al giorno dopo). 4 dalla v1.86.2: nella
  * classifica del calcio i gol fatti e subiti.
  */
 const val SPORT_REPORT_VERSION = 4

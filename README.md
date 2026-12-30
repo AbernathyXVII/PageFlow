@@ -479,7 +479,7 @@ its label (`[New feature]`, `[Change]`, `[Removed]`, `[Bug fix]`;
 it refers to: `[📱 Mobile]` the phone app, `[💻 PC]`, `[🍎 Mac]`,
 `[🌐 Web App]`, more than one together or `[🌍 All]`. For now there is
 the phone app; the PC one (Windows and Mac) has been under construction
-since 04/11/2026 (v0.153). The day and time are those (Italian time) of
+since 04/11/2026 (v1.0). The day and time are those (Italian time) of
 the commit that closes the entry; the new entry goes on top. The
 Changelog is also **Settings → Patch Notes** in the app, which copies it
 at every build, and `PatchNotesTest` checks that numbers, dates and order
@@ -1107,7 +1107,7 @@ the title come the entries, each with its label (`[New feature]`,
 and with **the platform** it refers to: **[📱 Mobile]** the phone app,
 **[💻 PC]**, **[🍎 Mac]**, **[🌐 Web App]**, more than one together or
 **[🌍 All]**. For now there is the phone app; the PC one has been under
-construction since 04/11/2026 (v0.153).
+construction since 04/11/2026 (v1.0).
 
 Next to the number, the day and the (Italian) time when the version was
 closed: that of the commit, or, for the work that has no commit (until
@@ -1126,7 +1126,7 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
-### 🆕 v0.165 — 29/12/2026 · 10:13 — The calendar blocks in the color of a property
+### 🆕 v1.103 — 29/12/2026 · 10:13 — The calendar blocks in the color of a property
 *(Claude Code on the PC; tested by the user on the PC on 29/12/2026 and on the phone on 30/12/2026; installed on the phone; 1572 tests passed)*
 
 - **[New feature]** **[📱 Mobile · 💻 PC]** **The events of the Calendar
@@ -1157,7 +1157,7 @@ say that **they still have to be verified on the phone**: when they are,
   `DesktopCalendarColorBlocksTest` (also a copied database),
   `DesktopPageCommentsTest` (a version 70 database is updated)
 
-### 🔧 v0.164.1.1 — 23/12/2026 · 16:10 — Ctrl+Shift+V pastes in the database cells
+### 🔧 v1.102.0.1 — 23/12/2026 · 16:10 — Ctrl+Shift+V pastes in the database cells
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1573 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **Ctrl+Shift+V pastes in the cells of the
@@ -1170,10 +1170,10 @@ say that **they still have to be verified on the phone**: when they are,
   screen before the database: closed under it, the database made the test
   fail now and then
 
-### ✏️ v0.164.1 — 23/12/2026 · 12:33 — The super cups in the Sport widget
+### 🆕 v1.102 — 23/12/2026 · 12:33 — The super cups in the Sport widget
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1572 tests passed)*
 
-- **[Change]** **[📱 Mobile · 💻 PC]** **The Sport widget can follow the
+- **[New feature]** **[📱 Mobile · 💻 PC]** **The Sport widget can follow the
   super cups: Supercoppa Italiana, Community Shield, Supercopa de España,
   DFL-Supercup and Trophée des Champions.** In "Add a
   competition" each one is under the league of its country, with its
@@ -1183,7 +1183,7 @@ say that **they still have to be verified on the phone**: when they are,
   `eng.charity`, `esp.super_cup`, `ger.super_cup`, `fra.super_cup`), tried
   on ESPN with the code of the widget
 
-### 🔧 v0.164.0.1 — 23/12/2026 · 12:32 — Ctrl+Shift+V pastes
+### 🔧 v1.101.0.1 — 23/12/2026 · 12:32 — Ctrl+Shift+V pastes
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1572 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **Ctrl+Shift+V pastes, with the formatting of
@@ -1195,7 +1195,7 @@ say that **they still have to be verified on the phone**: when they are,
   set on the text fields of the page and of the table cells. Test
   `DesktopPasteShiftTest`
 
-### 🆕 v0.164 — 23/12/2026 · 11:11 — The board and the calendar show what Property visibility shows
+### 🆕 v1.101 — 23/12/2026 · 11:11 — The board and the calendar show what Property visibility shows
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1570 tests passed)*
 
 - **[New feature]** **[📱 Mobile · 💻 PC]** **The cards of the Board view
@@ -1210,7 +1210,7 @@ say that **they still have to be verified on the phone**: when they are,
   `theCardsShowTheGroupPropertiesWhenVisible`; the tests that look for
   the name of a group or for a date now hide those properties
 
-### 🔧 v0.163.1.1 — 22/12/2026 · 00:06 — Ctrl+click on the checkboxes stays in the groups shown
+### 🔧 v1.100.1.1 — 22/12/2026 · 00:06 — Ctrl+click on the checkboxes stays in the groups shown
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1569 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **Ctrl+click on the checkboxes of the rows
@@ -1224,7 +1224,7 @@ say that **they still have to be verified on the phone**: when they are,
   `extendTo`, from `displayedRowIds` with the new `shownOnly` (without the
   closed groups). Test `ctrlClickInAGroupStaysInTheGroupsShown`
 
-### ✏️ v0.163.1 — 21/12/2026 · 23:32 — Repeating events dragged as in Google Calendar; Ctrl+Z and Ctrl+Y in the calendar
+### ✏️ v1.100.1 — 21/12/2026 · 23:32 — Repeating events dragged as in Google Calendar; Ctrl+Z and Ctrl+Y in the calendar
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1568 tests passed)*
 
 - **[Change]** **[📱 Mobile · 💻 PC]** **An event that repeats is also
@@ -1254,7 +1254,7 @@ say that **they still have to be verified on the phone**: when they are,
   `RepeatScopeDialog`. Tests `DesktopCalendarWeekDragTest`,
   `CalendarWeekDragPhoneTest`, `RecurrenceTest`, `PageRepositoryTest`
 
-### 🆕 v0.163 — 21/12/2026 · 18:47 — The Week view with hours; events dragged and colored as in Google Calendar
+### 🆕 v1.100 — 21/12/2026 · 18:47 — The Week view with hours; events dragged and colored as in Google Calendar
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1563 tests passed)*
 
 - **[New feature]** **[📱 Mobile · 💻 PC]** **The Week view of the
@@ -1293,7 +1293,7 @@ say that **they still have to be verified on the phone**: when they are,
   `RowActionsSheet` (`onEventColor`, `DatabaseViewModel.setEventColor`).
   Tests `DesktopCalendarWeekDragTest`, `CalendarWeekDragPhoneTest`
 
-### ✏️ v0.162.1 — 17/12/2026 · 23:34 — The "+" of a group: the new row on top, ready to name
+### ✏️ v1.99.1 — 17/12/2026 · 23:34 — The "+" of a group: the new row on top, ready to name
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1558 tests passed)*
 
 - **[Change]** **[📱 Mobile · 💻 PC]** **The "+" next to the name of a
@@ -1310,11 +1310,11 @@ say that **they still have to be verified on the phone**: when they are,
   group; `onAddRowOnTop` in `TableLayout`. Tests `DesktopGroupAddTest`,
   `GroupPlusOnTopTest`
 
-### 🆕 v0.162 — 17/12/2026 · 20:31 — Drawings from the phone on the PC
+### 🆕 v1.99 — 17/12/2026 · 20:31 — Drawings from the phone on the PC
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1556 tests passed)*
 
 - **[New feature]** **[💻 PC]** **"View as on phone" for drawings made on
-  the phone.** The reverse of v0.161: a drawing made on the phone
+  the phone.** The reverse of v1.98: a drawing made on the phone
   ended up on the PC in a narrow strip on the left and over the wrong
   things, because on the PC the text is smaller and wraps elsewhere, the
   rows of the databases are lower and columns sit side by side
@@ -1340,7 +1340,7 @@ say that **they still have to be verified on the phone**: when they are,
   `DesktopLinkHandTest` no longer fails at times in the full suite (it drew
   the frame before the state of the mouse over the link was published)
 
-### 🔧 v0.161.0.1 — 16/12/2026 · 23:53 — Never text and blocks chosen together
+### 🔧 v1.98.0.1 — 16/12/2026 · 23:53 — Never text and blocks chosen together
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1555 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **Never text and blocks chosen together.** With
@@ -1352,7 +1352,7 @@ say that **they still have to be verified on the phone**: when they are,
   focus at every choice made with the mouse, not only at the first. Test
   `aSecondDragFromTheTextLeavesNoTextChosen`
 
-### 🆕 v0.161 — 16/12/2026 · 23:08 — Drawings from the PC on the phone
+### 🆕 v1.98 — 16/12/2026 · 23:08 — Drawings from the PC on the phone
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1554 tests passed)*
 
 - **[New feature]** **[📱 Mobile]** **"View as on PC" for drawings made on
@@ -1377,7 +1377,7 @@ say that **they still have to be verified on the phone**: when they are,
   height, side-by-side columns, the database toolbar's handle and tabs,
   OPEN chips, natural width of images). Test `PcViewTest`
 
-### 🆕 v0.160 — 16/12/2026 · 11:03 — Tasks
+### 🆕 v1.97 — 16/12/2026 · 11:03 — Tasks
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1553 tests passed)*
 
 - **[New feature]** **[📱 Mobile · 💻 PC]** **"Tasks": the checkboxes of
@@ -1401,10 +1401,10 @@ say that **they still have to be verified on the phone**: when they are,
   `Routes.TASKS`, `TaskStrings`; the editor's `CheckboxMark` is shared.
   No new database version. Test `DesktopTasksTest`
 
-### ✏️ v0.159.1 — 15/12/2026 · 23:20 — Post-its: color and size
+### 🆕 v1.96 — 15/12/2026 · 23:20 — Post-its: color and size
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1551 tests passed)*
 
-- **[Change]** **[📱 Mobile · 💻 PC]** **Post-its in six colors, and of
+- **[New feature]** **[📱 Mobile · 💻 PC]** **Post-its in six colors, and of
   any size.**
   - **Color**: the right click on a post-it (a long press on the phone)
     shows "Color" with six colors above "Delete post-it": yellow, pink,
@@ -1418,7 +1418,7 @@ say that **they still have to be verified on the phone**: when they are,
   as before (no new database version); `PostItColors`,
   `diagonalResizeCursor`. Test `DesktopPostItTest`
 
-### 🆕 v0.159 — 15/12/2026 · 18:10 — Post-its
+### 🆕 v1.95 — 15/12/2026 · 18:10 — Post-its
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1550 tests passed)*
 
 - **[New feature]** **[📱 Mobile · 💻 PC]** **Post-its on pages and
@@ -1445,7 +1445,7 @@ say that **they still have to be verified on the phone**: when they are,
   `PostItStrings`. Tests: `DesktopPostItTest`, `DesktopPageCommentsTest`
   (a version 70 database is updated)
 
-### 🆕 v0.158 — 15/12/2026 · 17:32 — Arrows while typing
+### 🆕 v1.94 — 15/12/2026 · 17:32 — Arrows while typing
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1545 tests passed)*
 
 - **[New feature]** **[📱 Mobile · 💻 PC]** **"->" and "<-" become
@@ -1456,7 +1456,7 @@ say that **they still have to be verified on the phone**: when they are,
 - **[Project]** `TextFieldValue.withTypedArrow` in both text fields of
   the page editor. Test `ArrowShortcutTest`
 
-### 🔧 v0.157.9.1 — 15/12/2026 · 16:19 — Row names no longer emptied while the name property is deleted
+### 🔧 v1.93.9.1 — 15/12/2026 · 16:19 — Row names no longer emptied while the name property is deleted
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1543 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile · 💻 PC]** **Row names no longer emptied.** When
@@ -1468,7 +1468,7 @@ say that **they still have to be verified on the phone**: when they are,
 - **[Project]** `DatabaseRepository.syncTitle` and `syncTitles` in one
   transaction each; `TitleColumnTest` no longer fails now and then
 
-### ✏️ v0.157.9 — 15/12/2026 · 15:22 — The fill handle on checkboxes
+### ✏️ v1.93.9 — 15/12/2026 · 15:22 — The fill handle on checkboxes
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1543 tests passed)*
 
 - **[Change]** **[💻 PC]** **The fill handle on checkboxes too.** On
@@ -1479,7 +1479,7 @@ say that **they still have to be verified on the phone**: when they are,
   `DatabaseViewModel.fillCells` writes "true"/"false" to checkboxes.
   Test `DesktopCellFillTest`
 
-### ✏️ v0.157.8 — 15/12/2026 · 14:55 — The fill handle only under the mouse
+### ✏️ v1.93.8 — 15/12/2026 · 14:55 — The fill handle only under the mouse
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1543 tests passed)*
 
 - **[Change]** **[💻 PC]** **The fill handle shows only with the mouse on
@@ -1489,7 +1489,7 @@ say that **they still have to be verified on the phone**: when they are,
 - **[Project]** `CellChoice.handleAt` takes the hovered cell only with
   `onHandle`. Test `DesktopCellFillTest`
 
-### ✏️ v0.157.7 — 15/12/2026 · 13:15 — Ctrl+Z on the fill handle, and the handle easy to grab
+### ✏️ v1.93.7 — 15/12/2026 · 13:15 — Ctrl+Z on the fill handle, and the handle easy to grab
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1543 tests passed)*
 
 - **[Change]** **[💻 PC]** **Ctrl+Z and Ctrl+Y on the fill handle.**
@@ -1508,7 +1508,7 @@ say that **they still have to be verified on the phone**: when they are,
   undo history, `undoTableChange`, `Shortcuts.tableUndo`). Test
   `DesktopCellFillTest`
 
-### ✏️ v0.157.6 — 15/12/2026 · 12:15 — The fill handle comes with the mouse, and sub rows take the Select of their row
+### ✏️ v1.93.6 — 15/12/2026 · 12:15 — The fill handle comes with the mouse, and sub rows take the Select of their row
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1543 tests passed)*
 
 - **[Change]** **[💻 PC]** **The fill handle of the database cells comes
@@ -1536,7 +1536,7 @@ say that **they still have to be verified on the phone**: when they are,
   and `inheritTags`. Tests `DesktopCellFillTest` and three new in
   `SubRowsTest`
 
-### ✏️ v0.157.5 — 15/12/2026 · 10:40 — The PDF is never bigger than a document
+### ✏️ v1.93.5 — 15/12/2026 · 10:40 — The PDF is never bigger than a document
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1540 tests passed)*
 
 - **[Change]** **[💻 PC]** **The PDF of a narrow page is no longer blown
@@ -1551,7 +1551,7 @@ say that **they still have to be verified on the phone**: when they are,
   move right by `inset`. Test
   `DesktopPdfScreenTest.theCenteredPageIsNoBiggerThanADocument`
 
-### ✏️ v0.157.4 — 15/12/2026 · 10:05 — Color cells keep their color in the PDF
+### ✏️ v1.93.4 — 15/12/2026 · 10:05 — Color cells keep their color in the PDF
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1539 tests passed)*
 
 - **[Change]** **[📱 Mobile · 💻 PC]** **The "Color cell" properties are
@@ -1564,7 +1564,7 @@ say that **they still have to be verified on the phone**: when they are,
   picks the text color with `darkTextOn`. `DesktopPdfScreenTest` checks a
   dark cell with white text and a light one
 
-### ✏️ v0.157.3 — 14/12/2026 · 21:50 — Wide databases in the PDF go in bands
+### ✏️ v1.93.3 — 14/12/2026 · 21:50 — Wide databases in the PDF go in bands
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1539 tests passed)*
 
 - **[Change]** **[📱 Mobile · 💻 PC]** **A database with many columns stays
@@ -1577,7 +1577,7 @@ say that **they still have to be verified on the phone**: when they are,
   `MAX_TABLE_COLUMNS` and the cards are gone. Test
   `DesktopPdfScreenTest.aWideDatabaseGoesInBands`
 
-### ✏️ v0.157.2 — 14/12/2026 · 21:10 — The PDF of a page looks like the page on the PC
+### ✏️ v1.93.2 — 14/12/2026 · 21:10 — The PDF of a page looks like the page on the PC
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1538 tests passed)*
 
 - **[Change]** **[💻 PC]** **The PDF of a page keeps the proportions of the
@@ -1600,7 +1600,7 @@ say that **they still have to be verified on the phone**: when they are,
   each column its longest word first. Test `DesktopPdfScreenTest` (a page
   with four databases in two groups of columns, with and without a drawing)
 
-### ✏️ v0.157.1 — 14/12/2026 · 19:57 — The diagonal name of a property lights up when clicked
+### ✏️ v1.93.1 — 14/12/2026 · 19:57 — The diagonal name of a property lights up when clicked
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1536 tests passed)*
 
 - **[Change]** **[📱 Mobile · 💻 PC]** **The diagonal name of a property
@@ -1614,7 +1614,7 @@ say that **they still have to be verified on the phone**: when they are,
   `LocalIndication` on a box clipped to the slanted stripe. Test
   `DesktopDiagonalLightTest`
 
-### 🆕 v0.157 — 11/12/2026 · 18:57 — Ctrl+click on the checkboxes ticks the rows in between
+### 🆕 v1.93 — 11/12/2026 · 18:57 — Ctrl+click on the checkboxes ticks the rows in between
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1535 tests passed)*
 
 - **[New feature]** **[💻 PC]** **Ctrl+click on the checkboxes of the rows
@@ -1629,7 +1629,7 @@ say that **they still have to be verified on the phone**: when they are,
   blocks.** In drawing mode a stroke of the mouse, or of the eraser,
   also chose the blocks under it, which turned blue; now the mouse only draws
 - **[Bug fix]** **[💻 PC]** **The right click on the name of a property
-  lights it up.** Since v0.156.50 the right click on the name of a
+  lights it up.** Since v1.92 the right click on the name of a
   column opens its menu, but without the light that the left click gives to
   the cell; now both light it up
 - **[Bug fix]** **[📱 Mobile · 💻 PC]** **A comment shows as soon as it is
@@ -1652,14 +1652,14 @@ say that **they still have to be verified on the phone**: when they are,
   `DesktopCommentAtOnceTest`, `DesktopPdfEmptyDatabasesTest`, and new cases
   in `DesktopInkLineTest` and `DesktopPropertyRightClickTest`
 
-### ✏️ v0.156.50 — 11/12/2026 · 15:54 — Search among the databases of a Relation, right-click on the name of a property
+### 🆕 v1.92 — 11/12/2026 · 15:54 — Search among the databases of a Relation, right-click on the name of a property
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1527 tests passed)*
 
 - **[Change]** **[📱 Mobile · 💻 PC]** **More room between the choices of a
   Rollup.** In the settings of a Rollup the rows of "Relation",
   "Property" and "Calculate" touched each other when they wrapped; now there
   is a little space between one row and the next
-- **[Change]** **[📱 Mobile · 💻 PC]** **Search among the databases in
+- **[New feature]** **[📱 Mobile · 💻 PC]** **Search among the databases in
   "Related to".** Making a Relation, above the list of all the
   databases there is now a search field: typing keeps only the databases whose
   name, or the page where they are, contains what you wrote
@@ -1673,7 +1673,7 @@ say that **they still have to be verified on the phone**: when they are,
   add `onRightClick` to their tap. Tests `RelationSearchTest` and
   `DesktopPropertyRightClickTest`
 
-### ✏️ v0.156.49 — 11/12/2026 · 14:58 — "Untitled" in the empty title, "Remove" takes the page icon away
+### ✏️ v1.91.1 — 11/12/2026 · 14:58 — "Untitled" in the empty title, "Remove" takes the page icon away
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1524 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile · 💻 PC]** **"Untitled" in the title of a
@@ -1695,14 +1695,14 @@ say that **they still have to be verified on the phone**: when they are,
   empty. Test `UntitledAndNoIconTest`; `PageIconTest` and `EmojiCatalogTest`
   updated
 
-### 🔧 v0.156.48.1 — 11/12/2026 · 14:28 — Pages among the chosen blocks are deleted too
+### 🔧 v1.91.0.1 — 11/12/2026 · 14:28 — Pages among the chosen blocks are deleted too
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1523 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **A page among the blocks chosen with the mouse
   goes away with them.** Backspace or Delete on the chosen blocks left
   the block of a page in the page, and the toggles or columns that held it.
   Now the page goes to the trash with the other blocks, as with "Move to
-  trash" from its own menu and as the inline databases since v0.156.47;
+  trash" from its own menu and as the inline databases since v1.90;
   Ctrl+Z brings back the page and then the other blocks. A "Link to page"
   already went away like any other line, and the page it points to stays.
   "Cut" and the delete of the whole page still leave pages and databases
@@ -1712,10 +1712,10 @@ say that **they still have to be verified on the phone**: when they are,
   `moveToTrash` before the other blocks are deleted. Test in
   `PageSelectAllTest`
 
-### ✏️ v0.156.48 — 11/12/2026 · 10:13 — "Show less" next to "Load more", Ctrl+A stays in the cell of a database
+### 🆕 v1.91 — 11/12/2026 · 10:13 — "Show less" next to "Load more", Ctrl+A stays in the cell of a database
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1522 tests passed)*
 
-- **[Change]** **[📱 Mobile · 💻 PC]** **"Show less" next to "Load
+- **[New feature]** **[📱 Mobile · 💻 PC]** **"Show less" next to "Load
   more".** In a database inside a page, which shows its first rows
   (as many as its "Load limit") and "Load more" under them, "Show less"
   now sits to the right of "Load more" as soon as more rows than the first
@@ -1736,10 +1736,10 @@ say that **they still have to be verified on the phone**: when they are,
   the keys of the page (`pageKey`) are left to the cell. Tests in
   `DatabaseRowLimitsTest` and `DesktopCellSelectAllTest`
 
-### ✏️ v0.156.47 — 10/12/2026 · 12:30 — Notifications on the PC with PageFlow closed, inline databases deleted with the chosen blocks, sharper images on the PC
+### 🆕 v1.90 — 10/12/2026 · 12:30 — Notifications on the PC with PageFlow closed, inline databases deleted with the chosen blocks, sharper images on the PC
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1520 tests passed)*
 
-- **[Change]** **[💻 PC]** **Notifications on the PC also with the window
+- **[New feature]** **[💻 PC]** **Notifications on the PC also with the window
   closed.** Closing the last window no longer quits PageFlow: it stays
   on next to the clock, in the Windows notification area, and reminders,
   automations, backups and the Wi‑Fi sync go on. A click on its icon (or on
@@ -1807,7 +1807,7 @@ say that **they still have to be verified on the phone**: when they are,
   `PageSelectAllTest`, `DesktopImageStoreTest`, `DesktopSportsStopTest` and
   `DesktopRowTemplatesTest`
 
-### 🔧 v0.156.46.2 — 10/12/2026 · 11:23 — The edges of diagonal headers are dragged on their slanted line
+### 🔧 v1.89.0.2 — 10/12/2026 · 11:23 — The edges of diagonal headers are dragged on their slanted line
 *(Claude Code on the PC; tested by the user on 10/12/2026; installed on the phone; 1515 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **With "Diagonal headers", a column is widened
@@ -1823,7 +1823,7 @@ say that **they still have to be verified on the phone**: when they are,
   `ColumnEdgeDrag` only with straight headers. Test in
   `DesktopDiagonalHeadersTest`
 
-### 🔧 v0.156.46.1 — 09/12/2026 · 22:03 — Refresh keeps the Sports winners in bold, the Stocks answer again on the PC
+### 🔧 v1.89.0.1 — 09/12/2026 · 22:03 — Refresh keeps the Sports winners in bold, the Stocks answer again on the PC
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1514 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile · 💻 PC]** **Refresh in the Sports widget no
@@ -1844,10 +1844,10 @@ say that **they still have to be verified on the phone**: when they are,
   `systemGet` (expect/actual) called by `WidgetHttp` on a 429: `curl.exe` of
   Windows on the PC, nothing on the phone. Test in `DesktopSystemHttpTest`
 
-### ✏️ v0.156.46 — 09/12/2026 · 11:59 — Hide when empty, a template for each view, simple tables like Excel
+### 🆕 v1.89 — 09/12/2026 · 11:59 — Hide when empty, a template for each view, simple tables like Excel
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1513 tests passed)*
 
-- **[Change]** **[📱 Mobile · 💻 PC]** **"Hide when empty" for the
+- **[New feature]** **[📱 Mobile · 💻 PC]** **"Hide when empty" for the
   properties of a page**: in the page of a database row, a tap (or a click)
   on the name of a property has "Hide when empty". The chosen properties
   without a value (an unticked checkbox and a Rollup with no linked rows
@@ -1855,7 +1855,7 @@ say that **they still have to be verified on the phone**: when they are,
   "N more properties" under the others shows them, "Hide empty properties"
   hides them again. A property emptied while writing in it stays until the
   page is closed
-- **[Change]** **[📱 Mobile · 💻 PC]** **A default template for each
+- **[New feature]** **[📱 Mobile · 💻 PC]** **A default template for each
   view**: in a view other than the first one of a database, the Templates
   sheet has "Default in this view": one of the templates, "Empty page", or
   "Same as all views". "New page" in that view, in its groups and on the
@@ -1899,10 +1899,10 @@ say that **they still have to be verified on the phone**: when they are,
   `whereTheKeysGoWhileWriting`, `theSixDotsAddARowAndAColumn`, Ctrl+Z and
   Ctrl+Y from the keyboard) and `DesktopPageCommentsTest`
 
-### ✏️ v0.156.45 — 09/12/2026 · 11:16 — Blocks from the Side peek to the page under it, the usual shortcuts in the list
+### 🆕 v1.88 — 09/12/2026 · 11:16 — Blocks from the Side peek to the page under it, the usual shortcuts in the list
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1507 tests passed)*
 
-- **[Change]** **[💻 PC]** **Blocks dragged from the Side peek to the page
+- **[New feature]** **[💻 PC]** **Blocks dragged from the Side peek to the page
   under it**: take a block by its six dots in the Side peek and bring the
   mouse out of the panel, over the page on the left. The blue line shows
   where it will go there (above, below, beside it to make columns, inside a
@@ -1934,11 +1934,11 @@ say that **they still have to be verified on the phone**: when they are,
   history. `BUILT_IN_KEYS`, `fixedShortcuts`, `builtInShortcutsOf`. Tests
   `DesktopPeekBlockDragTest`, `DesktopCustomShortcutsTest`
 
-### 🔧 v0.156.44.7 — 08/12/2026 · 23:02 — Links into toggles and columns go there without a jolt
+### 🔧 v1.87.0.7 — 08/12/2026 · 23:02 — Links into toggles and columns go there without a jolt
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1504 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile · 💻 PC]** **A link to a line inside a toggle
-  or a column goes straight to it**, like the lines outside since v0.156.44.6:
+  or a column goes straight to it**, like the lines outside since v1.87.0.6:
   before, the page showed the toggle or the columns stuck to the top edge for
   an instant and then moved to the line. A link to a line in a closed toggle
   stops on the toggle, with the space above, without moving afterwards
@@ -1950,7 +1950,7 @@ say that **they still have to be verified on the phone**: when they are,
   `onPlaced`); `listState.layoutInfo.beforeContentPadding` in the nested
   offset. Tests in `DesktopContentsJumpTest`
 
-### 🔧 v0.156.44.6 — 08/12/2026 · 21:05 — A link to a title goes there without a jolt
+### 🔧 v1.87.0.6 — 08/12/2026 · 21:05 — A link to a title goes there without a jolt
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1501 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile · 💻 PC]** **A link to a line of the page goes
@@ -1961,7 +1961,7 @@ say that **they still have to be verified on the phone**: when they are,
   page has moved, and waits for the next frames only if it doesn't know yet.
   Test in `DesktopContentsJumpTest`
 
-### 🔧 v0.156.44.5 — 08/12/2026 · 20:31 — No number or bullet flashing on a new line under a list
+### 🔧 v1.87.0.5 — 08/12/2026 · 20:31 — No number or bullet flashing on a new line under a list
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1500 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile · 💻 PC]** **Enter at the start of a line of
@@ -1973,7 +1973,7 @@ say that **they still have to be verified on the phone**: when they are,
 - **[Project]** `PageEditorViewModel.pendingPushedDown`, read by
   `runPrefixes`. Test in `DesktopListMarkersTest`
 
-### 🔧 v0.156.44.4 — 08/12/2026 · 19:44 — Three clicks choose one block, Shift+Tab on text, the page stays put
+### 🔧 v1.87.0.4 — 08/12/2026 · 19:44 — Three clicks choose one block, Shift+Tab on text, the page stays put
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1499 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **Three quick clicks choose only the block
@@ -1995,7 +1995,7 @@ say that **they still have to be verified on the phone**: when they are,
   `PageEditorViewModel.outdentLine`, `caretSpot` in `MergedTextRunField`.
   Tests in `DesktopListMarkersTest` and `DesktopTabKeyTest`
 
-### 🔧 v0.156.44.3 — 08/12/2026 · 18:28 — Turn into, Cut and Copy keep the Shift+Enter lines
+### 🔧 v1.87.0.3 — 08/12/2026 · 18:28 — Turn into, Cut and Copy keep the Shift+Enter lines
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1496 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile · 💻 PC]** **"Turn into" changes a list
@@ -2015,7 +2015,7 @@ say that **they still have to be verified on the phone**: when they are,
   `updateBlockType` / `updateBlockTypes`; `withHeldLines` in `pageCopyLines`
   and `deletePageContent`. Tests in `DesktopListMarkersTest`
 
-### 🔧 v0.156.44.2 — 08/12/2026 · 17:56 — An item keeps its Shift+Enter lines when it moves
+### 🔧 v1.87.0.2 — 08/12/2026 · 17:56 — An item keeps its Shift+Enter lines when it moves
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1493 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile · 💻 PC]** **The lines written with
@@ -2034,7 +2034,7 @@ say that **they still have to be verified on the phone**: when they are,
   `duplicateBlock` (`PageRepository.duplicateBlock` takes the lines) and
   `colorBlocks`. Tests in `DesktopListMarkersTest`
 
-### 🔧 v0.156.44.1 — 08/12/2026 · 17:25 — The chosen number style reaches the whole list
+### 🔧 v1.87.0.1 — 08/12/2026 · 17:25 — The chosen number style reaches the whole list
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1491 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile · 💻 PC]** **The style chosen for a list
@@ -2048,10 +2048,10 @@ say that **they still have to be verified on the phone**: when they are,
   hold the place of the list (`heldListType`) as part of it. Test
   `DesktopListMarkersTest.linesFromShiftEnterDoNotStopTheChosenSymbol`
 
-### ✏️ v0.156.44 — 08/12/2026 · 17:01 — Embed block, Full width for databases, Graph view
+### 🆕 v1.87 — 08/12/2026 · 17:01 — Embed block, Full width for databases, Graph view
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1490 tests passed)*
 
-- **[Change]** **[📱 Mobile · 💻 PC]** **The Embed block**, from
+- **[New feature]** **[📱 Mobile · 💻 PC]** **The Embed block**, from
   "/Embed" (or the "+" menu): paste a link and the site is shown inside the
   page. A Google Maps link becomes its map, without the buttons of the app
   (a short maps.app.goo.gl link too, once it opens); YouTube and Vimeo play
@@ -2063,7 +2063,7 @@ say that **they still have to be verified on the phone**: when they are,
   full page**, from the three dots at the top right, as for pages: off, the
   database sits in a column in the middle; on, it is as wide as the window,
   as before
-- **[Change]** **[📱 Mobile · 💻 PC]** **"Graph view"**, from the three
+- **[New feature]** **[📱 Mobile · 💻 PC]** **"Graph view"**, from the three
   dots of a page or of a database: the pages of the Workspace that link to
   each other are dots, and the links ("@" and "Link to page", the same as
   the backlinks) are lines. The page it opens from is blue, with its
@@ -2080,7 +2080,7 @@ say that **they still have to be verified on the phone**: when they are,
   middle). Tests `MediaLinksTest`, `MentionsTest`, `PageGraphLayoutTest`,
   `DesktopGraphAndWidthTest`
 
-### ✏️ v0.156.43 — 08/12/2026 · 14:50 — Columns side by side in the PDF
+### ✏️ v1.86.3 — 08/12/2026 · 14:50 — Columns side by side in the PDF
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1486 tests passed, one of them again on its own)*
 
 - **[Change]** **[📱 Mobile · 💻 PC]** **The columns of a page side by
@@ -2096,7 +2096,7 @@ say that **they still have to be verified on the phone**: when they are,
   `PAGE_LEFT_INSET`; the right edge of the column is kept for the
   backgrounds drawn later. Test `DesktopPdfColumnsTest`
 
-### ✏️ v0.156.42 — 08/12/2026 · 11:23 — The Sports widget by day, goals for and against in the standings
+### ✏️ v1.86.2 — 08/12/2026 · 11:23 — The Sports widget by day, goals for and against in the standings
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1485 tests passed)*
 
 - **[Change]** **[📱 Mobile · 💻 PC]** **The Sports widget shows the
@@ -2127,7 +2127,7 @@ say that **they still have to be verified on the phone**: when they are,
   `SportsTest.theDaysWithMatches`, `SportsWidgetTest` (the days, then Serie
   A with its arrows), `DesktopSportsWidgetTest`
 
-### ✏️ v0.156.41 — 08/12/2026 · 10:16 — Drawings stay on their line in the PDF
+### ✏️ v1.86.1 — 08/12/2026 · 10:16 — Drawings stay on their line in the PDF
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1484 tests passed)*
 
 - **[Change]** **[📱 Mobile · 💻 PC]** **In the PDF a drawing stays on the
@@ -2154,10 +2154,10 @@ say that **they still have to be verified on the phone**: when they are,
   `thePdfTakesTheWidthMostDrawingsWereMadeAt`), `InkLineFillTest`,
   `DesktopInkLineTest`, `DesktopPageCommentsTest` (migration)
 
-### ✏️ v0.156.40 — 08/12/2026 · 09:17 — Aligned text lines, wider notebook columns, row and column sizes typed by hand
+### 🆕 v1.86 — 08/12/2026 · 09:17 — Aligned text lines, wider notebook columns, row and column sizes typed by hand
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1479 tests passed)*
 
-- **[Change]** **[📱 Mobile · 💻 PC]** **"Align" for the lines of text**,
+- **[New feature]** **[📱 Mobile · 💻 PC]** **"Align" for the lines of text**,
   as for images: "Align left", "Center" or "Align right", for paragraphs,
   bulleted and numbered lists, to-dos, toggles, callouts and quotes. It's in
   the six dots menu of a line ("Align ›", with a ✓ on the current one), on
@@ -2166,10 +2166,10 @@ say that **they still have to be verified on the phone**: when they are,
   mouse. Numbers, bullets and boxes move with their text. A new line made with
   Enter keeps the alignment of the one above, as in Word. Works with "Page
   line" and with full lines
-- **[Change]** **[💻 PC]** **The notebook columns get wider or
+- **[New feature]** **[💻 PC]** **The notebook columns get wider or
   narrower**: the line between notebooks, sections and pages is dragged with
   the mouse, like the edge of the pinned sidebar. The widths stay on that PC
-- **[Change]** **[📱 Mobile · 💻 PC]** **One row or one column at a time,
+- **[New feature]** **[📱 Mobile · 💻 PC]** **One row or one column at a time,
   writing the size**: "Row height" in the menu of a row (right click on the
   PC) and "Column width" in the menu of a column, under "Resize column". The
   small window shows the size of now, in dp, ready to be written over; a
@@ -2194,20 +2194,20 @@ say that **they still have to be verified on the phone**: when they are,
   `CellSizeDialog`. Tests: `DesktopNotebookColumnsTest`,
   `DesktopCellSizesTest.typedSizesAndCtrlZ`
 
-### ✏️ v0.156.39 — 07/12/2026 · 23:51 — Column width and row height for a view or a whole database, more filters, notebooks in columns on the PC
+### 🆕 v1.85 — 07/12/2026 · 23:51 — Column width and row height for a view or a whole database, more filters, notebooks in columns on the PC
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1475 tests passed)*
 
-- **[Change]** **[📱 Mobile · 💻 PC]** **"Column width & row height" in the
+- **[New feature]** **[📱 Mobile · 💻 PC]** **"Column width & row height" in the
   settings of a Table view**, as in Excel: a width for all the columns and a
   height for all the rows, then "Apply to this view" or "Apply to
   the whole database" (all its Table views; locked views stay as they are).
   An empty field leaves that size as it is. Every column keeps its own width
   and every row the chosen height, so a column or a row resized afterwards
   changes alone and the others stay as they were set
-- **[Change]** **[💻 PC]** **A table row gets taller or shorter by dragging
+- **[New feature]** **[💻 PC]** **A table row gets taller or shorter by dragging
   its bottom edge** with the mouse (the cursor shows it); the other rows stay
   as they are. Not with "Lock view"
-- **[Change]** **[📱 Mobile · 💻 PC]** **More filters in one database view**,
+- **[New feature]** **[📱 Mobile · 💻 PC]** **More filters in one database view**,
   one per property: the rows shown pass all of them. In the filter window the
   filtered properties have a ✓; the trash inside a property removes its
   filter, on the list of properties it removes them all. The settings list
@@ -2220,7 +2220,7 @@ say that **they still have to be verified on the phone**: when they are,
   a line of text, a little smaller than before
 - **[Change]** **[📱 Mobile · 💻 PC]** **"Notebooks" at the top of the
   sidebar**, above the workspace, without the blue band
-- **[Change]** **[💻 PC]** **Notebooks open as in OneNote**: next to the
+- **[New feature]** **[💻 PC]** **Notebooks open as in OneNote**: next to the
   sidebar the column of the notebooks, the column of the sections of the
   chosen one, the column of the pages of the chosen section ("Add page" on
   top) and on the right the chosen page, at first the first one. A click
@@ -2244,7 +2244,7 @@ say that **they still have to be verified on the phone**: when they are,
   `DesktopPageCommentsTest` (peek, equal spacing, migration),
   `ImageResizeTest`
 
-### ✏️ v0.156.38 — 07/12/2026 · 20:59 — Wrapped lines of list items start under their first letter
+### ✏️ v1.84.1 — 07/12/2026 · 20:59 — Wrapped lines of list items start under their first letter
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1469 tests passed)*
 
 - **[Change]** **[📱 Mobile · 💻 PC]** **With "Page line", the wrapped lines
@@ -2260,10 +2260,10 @@ say that **they still have to be verified on the phone**: when they are,
   `offsetOnLine` and the field's `hangingTaps` bring it back. Tests:
   `DesktopHangingListsTest`, `HangingTapUiTest`
 
-### ✏️ v0.156.37 — 07/12/2026 · 19:22 — Database columns moved with Ctrl and the mouse
+### 🆕 v1.84 — 07/12/2026 · 19:22 — Database columns moved with Ctrl and the mouse
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1467 tests passed)*
 
-- **[Change]** **[💻 PC]** **Table columns move with Ctrl + drag**: hold Ctrl,
+- **[New feature]** **[💻 PC]** **Table columns move with Ctrl + drag**: hold Ctrl,
   press the left mouse button on a column title and drag it; the column is
   tinted and a blue line shows where it will go, and on release it moves
   there (Name too). Also with "Freeze first column" and "Diagonal headers".
@@ -2272,17 +2272,17 @@ say that **they still have to be verified on the phone**: when they are,
   `ColumnStripes` (where each column is, the frozen one included); the move is
   `moveColumn` with a longer jump. Test: `DesktopColumnDragTest`
 
-### ✏️ v0.156.36 — 07/12/2026 · 18:43 — "=." starts a numbered list
+### 🆕 v1.83 — 07/12/2026 · 18:43 — "=." starts a numbered list
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1465 tests passed)*
 
-- **[Change]** **[📱 Mobile · 💻 PC]** **"=." at the start of a line starts a
+- **[New feature]** **[📱 Mobile · 💻 PC]** **"=." at the start of a line starts a
   numbered list from 1**, as "- " starts a bulleted one: the "=." goes away
   and the line becomes the first item, keeping the text after the cursor.
   "1." and "5." still work as before
 - **[Project]** `numberedListPrefixJustTyped` reads "=" before the dot as
   number 1. Test: `DesktopListShortcutsTest.equalsAndDotStartANumberedList`
 
-### ✏️ v0.156.35 — 03/12/2026 · 13:12 — Font and font size of the chosen blocks
+### ✏️ v1.82.1 — 03/12/2026 · 13:12 — Font and font size of the chosen blocks
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1465 tests passed)*
 
 - **[Change]** **[💻 PC]** **"Font" and "Font size" for the chosen blocks**:
@@ -2298,22 +2298,22 @@ say that **they still have to be verified on the phone**: when they are,
   `transformRun`); `PcSelectionMenu(onFont, onFontSize)`. Test:
   `DesktopBlockSelectionTest.fontAndSizeReachEveryChosenBlockButEmptyLinesAndPages`
 
-### ✏️ v0.156.34 — 03/12/2026 · 11:42 — "Hide No …" in the board, zoom of every widget, views dragged with the mouse
+### 🆕 v1.82 — 03/12/2026 · 11:42 — "Hide No …" in the board, zoom of every widget, views dragged with the mouse
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1463 tests passed)*
 
-- **[Change]** **[📱 Mobile · 💻 PC]** **"Hide “No …”" in the settings of a
+- **[New feature]** **[📱 Mobile · 💻 PC]** **"Hide “No …”" in the settings of a
   board**, under "Hide “New”", with the name of its grey column ("Hide “No
   Select”"): that column of the cards without a value is not shown. "New
   page" at the bottom then creates the page in the first column, where it
   can be seen
 - **[Change]** **[📱 Mobile · 💻 PC]** **"Color columns" above "Hide “New”"**
   in the same settings
-- **[Change]** **[📱 Mobile · 💻 PC]** **"Zoom" in the ⋯ of every widget**:
+- **[New feature]** **[📱 Mobile · 💻 PC]** **"Zoom" in the ⋯ of every widget**:
   − and + from 75% to 200%, for what is inside the widget (texts, clocks,
   bars, the crests of the Sports widget…), not for the rest of the app nor
   the name of the widget at the top. Each device keeps its own zoom, like
   the rest of the widgets' settings
-- **[Change]** **[💻 PC]** **The views of a database in a row are dragged
+- **[New feature]** **[💻 PC]** **The views of a database in a row are dragged
   sideways with the mouse**, and when they do not all fit two arrows at the
   sides move them by three quarters of what is visible (dimmed at the
   ends); the bar under them is gone. Dragging does not open the view under
@@ -2326,7 +2326,7 @@ say that **they still have to be verified on the phone**: when they are,
   instead of `HorizontalBar`. Tests: `DesktopBoardHideNoValueTest`,
   `DesktopWidgetRightClickTest`, `DesktopViewTabsTest`
 
-### 🔧 v0.156.33.1 — 03/12/2026 · 08:54 — The "+" of diagonal headers, Life progress bars on the PC, the frozen column
+### 🔧 v1.81.0.1 — 03/12/2026 · 08:54 — The "+" of diagonal headers, Life progress bars on the PC, the frozen column
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1461 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile · 💻 PC]** **With "Diagonal headers" the "+"
@@ -2346,7 +2346,7 @@ say that **they still have to be verified on the phone**: when they are,
   `frozenFirstCell(slanted)`. Tests: `DesktopWidgetRightClickTest`,
   `DesktopFrozenDiagonalTest`
 
-### ✏️ v0.156.33 — 02/12/2026 · 22:55 — Widgets only in pages, hidden only here
+### 🆕 v1.81 — 02/12/2026 · 22:55 — Widgets only in pages, hidden only here
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1459 tests passed)*
 
 - **[Change]** **[📱 Mobile · 💻 PC]** **The notebooks right under the
@@ -2362,7 +2362,7 @@ say that **they still have to be verified on the phone**: when they are,
   with its period to choose (Year, Month, Week, Day or Dates) and a name;
   a period without a name is called like the period. "Add a bar" adds any
   of them, so a removed Year can come back
-- **[Change]** **[📱 Mobile · 💻 PC]** **"Hide widget local only"**
+- **[New feature]** **[📱 Mobile · 💻 PC]** **"Hide widget local only"**
   in the "…" menu of a widget in a page: the widget disappears **only on
   this device** and stays on the other one, so the same widget can be in
   one place on the PC and in another on the phone. **"Show all hidden
@@ -2372,7 +2372,7 @@ say that **they still have to be verified on the phone**: when they are,
   `showAllHiddenBlocks`; `removeBar` no longer keeps the built-in bars;
   `PageWidgetsTest` checks hiding and removing a Year bar
 
-### ✏️ v0.156.32 — 02/12/2026 · 20:01 — The same space around the clocks
+### ✏️ v1.80.3 — 02/12/2026 · 20:01 — The same space around the clocks
 *(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1457 tests passed)*
 
 - **[Change]** **[📱 Mobile · 💻 PC]** **The same space around the clocks**
@@ -2386,7 +2386,7 @@ say that **they still have to be verified on the phone**: when they are,
   widget tests remove the widgets they add (the store is one for the whole
   test run, and `WidgetsRenderTest` found two time zones)
 
-### ✏️ v0.156.31 — 02/12/2026 · 19:34 — Three clocks per row
+### ✏️ v1.80.2 — 02/12/2026 · 19:34 — Three clocks per row
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1457 tests passed, two of them again on their own)*
 
 - **[Change]** **[📱 Mobile · 💻 PC]** **At most three clocks per row** in
@@ -2396,7 +2396,7 @@ say that **they still have to be verified on the phone**: when they are,
 - **[Project]** `MAX_CLOCKS_PER_ROW` in `clocksPerRow`; `TimeZonesWideTest`
   with two rows of three
 
-### ✏️ v0.156.30 — 02/12/2026 · 19:11 — Time zones side by side where there is room
+### ✏️ v1.80.1 — 02/12/2026 · 19:11 — Time zones side by side where there is room
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1457 tests passed)*
 
 - **[Change]** **[📱 Mobile · 💻 PC]** **The time zones side by side where
@@ -2409,10 +2409,10 @@ say that **they still have to be verified on the phone**: when they are,
   `LIST_COLUMN_MIN`/`MAX`; test `TimeZonesWideTest` (with a picture in
   `app/build/widget-screenshots/time-zones-wide.png`)
 
-### ✏️ v0.156.29 — 02/12/2026 · 18:23 — Widgets in pages can be resized
+### 🆕 v1.80 — 02/12/2026 · 18:23 — Widgets in pages can be resized
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1456 tests passed, two of them again on their own)*
 
-- **[Change]** **[📱 Mobile · 💻 PC]** **Resizable widgets in pages**, like
+- **[New feature]** **[📱 Mobile · 💻 PC]** **Resizable widgets in pages**, like
   images: the handle on the right edge, with the finger or the mouse,
   makes the widget narrower or wider (at least 200 points, at most the
   page); it stays on the left and its height follows the content. Two taps
@@ -2421,10 +2421,10 @@ say that **they still have to be verified on the phone**: when they are,
 - **[Project]** `WidgetBlockContent`: `BlockAttrs.width` (a fraction of the
   page, as for images), `onResize`; test `WidgetBlockResizeTest`
 
-### ✏️ v0.156.28 — 02/12/2026 · 14:11 — Widgets in pages, formulas in Rollups and charts, reorderable views
+### 🆕 v1.79 — 02/12/2026 · 14:11 — Widgets in pages, formulas in Rollups and charts, reorderable views
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1455 tests passed)*
 
-- **[Change]** **[📱 Mobile · 💻 PC]** **Widgets in pages**: "Widget" in the
+- **[New feature]** **[📱 Mobile · 💻 PC]** **Widgets in pages**: "Widget" in the
   "/" and "+" menus puts a widget in the page, a new one of any kind or a
   copy of one of the sidebar with its settings (cities, bars, countdowns…).
   It is the page's own: the sidebar stays as it is, and removing a widget
@@ -2432,7 +2432,7 @@ say that **they still have to be verified on the phone**: when they are,
   finding the block, makes the widget as it was when the block was created,
   and from then on each device has its own, like the sidebar's. Held down,
   or with the right click, the block opens its menu
-- **[Change]** **[📱 Mobile · 💻 PC]** **Formulas in Rollups and charts**: a
+- **[New feature]** **[📱 Mobile · 💻 PC]** **Formulas in Rollups and charts**: a
   Rollup that reads a formula has Sum, Average, Median, Min, Max and Range of
   its numbers, and Earliest date, Latest date and Date range of its dates;
   in a chart the Y axis can show a formula that gives numbers
@@ -2445,11 +2445,11 @@ say that **they still have to be verified on the phone**: when they are,
   property**: in a Gallery the Image properties are among the choices of
   "Card preview", also in simple databases; their picture takes the place of
   the cover
-- **[Change]** **[📱 Mobile · 💻 PC]** **Views in the order you choose**: on
+- **[New feature]** **[📱 Mobile · 💻 PC]** **Views in the order you choose**: on
   the phone the ⋯ of a view in the list has "Move up" and "Move down", on
   the PC the menu of a view's tab "Move to left" and "Move to right". The
   order is the database's, the same on both
-- **[Change]** **[💻 PC]** **Automations on the PC too**: "Page added" and
+- **[New feature]** **[💻 PC]** **Automations on the PC too**: "Page added" and
   "Property edited" as on the phone; the scheduled ones while PageFlow is
   open. Those that only send a notification arrive on both devices; the
   others wait three minutes after their time on the PC, and if the phone has
@@ -2470,10 +2470,10 @@ say that **they still have to be verified on the phone**: when they are,
   `FormulaRollupTest`, `PageWidgetsTest`, `ButtonRunnerTest`,
   `DesktopAutomationsTest`
 
-### ✏️ v0.156.27 — 02/12/2026 · 08:14 — Import from Notion and Evernote, relative date filters
+### 🆕 v1.78 — 02/12/2026 · 08:14 — Import from Notion and Evernote, relative date filters
 *(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1447 tests passed)*
 
-- **[Change]** **[📱 Mobile · 💻 PC]** **"Import from Notion"**, in Backup →
+- **[New feature]** **[📱 Mobile · 💻 PC]** **"Import from Notion"**, in Backup →
   Import: the .zip of Notion's export ("Markdown & CSV", also with the zips
   of its parts inside). Pages and subpages with their text (bold, italic,
   strikethrough, code, links), headings as big bold text, lists with their
@@ -2482,11 +2482,11 @@ say that **they still have to be verified on the phone**: when they are,
   of the right type (checkbox, number, date, link, email, Select,
   Multi-select, Status with its groups, text). Everything goes into a new
   page, "Notion import", at the bottom of the sidebar
-- **[Change]** **[📱 Mobile · 💻 PC]** **"Import from Evernote"**: a notebook
+- **[New feature]** **[📱 Mobile · 💻 PC]** **"Import from Evernote"**: a notebook
   exported as .enex becomes a database with Created and Tags, and each note
   a page with its text, checkboxes, images where they were and the other
   attachments at the bottom
-- **[Change]** **[📱 Mobile · 💻 PC]** **Relative date filters**: the filter
+- **[New feature]** **[📱 Mobile · 💻 PC]** **Relative date filters**: the filter
   of a Date property has "Today", "This week", "This month", "Last 7 days"
   and "Next 7 days", which move with today (the week from Monday to
   Sunday). A page created in a view filtered like that gets today's date
@@ -2496,20 +2496,20 @@ say that **they still have to be verified on the phone**: when they are,
   `parseClipHtml`); `rememberImportPicker`; `RelativeDates.kt` ("rel:"
   filter values). Tests: `DesktopImportTest`, `RelativeDateFilterTest`
 
-### ✏️ v0.156.26 — 01/12/2026 · 21:24 — The "Status" property
+### 🆕 v1.77 — 01/12/2026 · 21:24 — The "Status" property
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1442 tests passed)*
 
-- **[Change]** **[📱 Mobile · 💻 PC]** **The "Status" property**, as in
+- **[New feature]** **[📱 Mobile · 💻 PC]** **The "Status" property**, as in
   Notion: a Select with one value whose tags are in three groups, To-do, In
   progress and Complete. A new one starts with "Not started", "In progress"
   and "Done". In the cell the tags are under their groups; the ⋯ of a tag
   has "Group", to move it to another one. Sorted by Status, the pages go by
   group (To-do first)
-- **[Change]** **[📱 Mobile · 💻 PC]** **"Show as" Checkbox**, in the menu of
+- **[New feature]** **[📱 Mobile · 💻 PC]** **"Show as" Checkbox**, in the menu of
   the property: the cell is a checkbox, checked when its tag is in
   Complete; checking it gives the first tag of Complete, unchecking it the
   first of To-do
-- **[Change]** **[📱 Mobile · 💻 PC]** **The groups count**: "Group by To-do,
+- **[New feature]** **[📱 Mobile · 💻 PC]** **The groups count**: "Group by To-do,
   In progress, Complete" in the group of a table or a board makes three
   groups with all their tags; the filter has the three groups too
   ("Complete" lets through also a tag added to it later); a page created in
@@ -2524,10 +2524,10 @@ say that **they still have to be verified on the phone**: when they are,
   `setGroupRuleStatusGroups`. Tests: `StatusPropertyTest`,
   `DesktopStatusTest`
 
-### ✏️ v0.156.25 — 01/12/2026 · 16:39 — Database templates
+### 🆕 v1.76 — 01/12/2026 · 16:39 — Database templates
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1440 tests passed)*
 
-- **[Change]** **[📱 Mobile · 💻 PC]** **Templates of the database
+- **[New feature]** **[📱 Mobile · 💻 PC]** **Templates of the database
   pages**, as in Notion: a page already written (its name, its properties and,
   if the database has pages, its content) from which the new ones start. The
   arrow next to "New page" lists them: choose one and the new page is a copy
@@ -2535,12 +2535,12 @@ say that **they still have to be verified on the phone**: when they are,
   card: the name, the properties as in the card of a row, "Edit content"
   (opens its page, to write what every new page will have), "Set as default"
   and "Delete"
-- **[Change]** **[📱 Mobile · 💻 PC]** **"Set as default"**: every new
+- **[New feature]** **[📱 Mobile · 💻 PC]** **"Set as default"**: every new
   page takes that template, from "New page", from the "New page" of a group,
   from a day of the calendar and from the timeline. Where the page is created
   wins: in a group it gets the value of the group, on a day that date, with
   a filter its value
-- **[Change]** **[📱 Mobile · 💻 PC]** **"Templates" in the settings of the
+- **[New feature]** **[📱 Mobile · 💻 PC]** **"Templates" in the settings of the
   view** (the three lines), under "Filter": the list, with the default one
   marked, and "New template"; the templates are of the database, so a
   linked view uses the same ones. They are not among the page templates of
@@ -2554,10 +2554,10 @@ say that **they still have to be verified on the phone**: when they are,
   (`RowTemplatesSheet`, `NewRowTemplateArrow`). Tests: `RowTemplatesTest`,
   `DesktopRowTemplatesTest`
 
-### ✏️ v0.156.24 — 01/12/2026 · 16:05 — "Find in page" and "Replace"
+### 🆕 v1.75 — 01/12/2026 · 16:05 — "Find in page" and "Replace"
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1438 tests passed)*
 
-- **[Change]** **[📱 Mobile · 💻 PC]** **"Find in page"**: on the PC Ctrl+F in a
+- **[New feature]** **[📱 Mobile · 💻 PC]** **"Find in page"**: on the PC Ctrl+F in a
   page, on the phone "Find in page" in the ⋯ of the page. A bar under the top
   of the page: what you type is found in every line (lists, to-dos, toggles
   and the lines inside them, callouts, quotes, code), without minding capital
@@ -2565,7 +2565,7 @@ say that **they still have to be verified on the phone**: when they are,
   on in orange, and the page goes there. "3/12" says where you are; the
   arrows (or Enter and Shift+Enter) go to the next and the previous one, Esc
   or the × close the bar
-- **[Change]** **[📱 Mobile · 💻 PC]** **"Replace" and "Replace all"**: the
+- **[New feature]** **[📱 Mobile · 💻 PC]** **"Replace" and "Replace all"**: the
   arrow at the left of the bar (Ctrl+H on the PC) opens the second line;
   "Replace" changes the word you are on and goes to the next one, "Replace
   all" changes all of them and says how many. Every word keeps its
@@ -2581,10 +2581,10 @@ say that **they still have to be verified on the phone**: when they are,
   `Shortcuts.findInPage`, `ShortcutCommand.FIND_IN_PAGE` and `FIND_REPLACE`,
   `jumpToBlockFrom(forFind)`. Test: `DesktopFindInPageTest`
 
-### ✏️ v0.156.23 — 01/12/2026 · 15:24 — The Wi‑Fi sync starts by itself
+### 🆕 v1.74 — 01/12/2026 · 15:24 — The Wi‑Fi sync starts by itself
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1436 tests passed)*
 
-- **[Change]** **[📱 Mobile · 💻 PC]** **"Sync automatically"** in Connections,
+- **[New feature]** **[📱 Mobile · 💻 PC]** **"Sync automatically"** in Connections,
   on by default, once the phone and the PC are paired:
   - on the phone the sync starts by itself when PageFlow is opened or comes
     back on the screen (not again within a minute) and when it is left, to
@@ -2604,17 +2604,17 @@ say that **they still have to be verified on the phone**: when they are,
   its window), `SyncState.autoSync`, `SyncSession.runClient(allowPairing)`.
   Test: `DesktopSyncTest.theAutomaticSyncNeverAsksForTheCode`
 
-### 🔧 v0.156.22.1 — 01/12/2026 · 09:30 — The font of text copied in PageFlow is pasted too
+### 🔧 v1.73.0.1 — 01/12/2026 · 09:30 — The font of text copied in PageFlow is pasted too
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1435 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile · 💻 PC]** **The font chosen with the Aa bar comes
   along when text copied in PageFlow is pasted**, like its size since
-  v0.156.22: before, the pasted text took the font of where it went
+  v1.73: before, the pasted text took the font of where it went
 - **[Project]** `spansToHtml` writes `data-pageflow-font`,
   `htmlStyleRuns(fromPageFlow)` reads it back with the size, `StyleRange.font`
   (`styleCode` "fGARAMOND") and `applyPaste`. Test: `DesktopPasteSizeTest`
 
-### ✏️ v0.156.22 — 01/12/2026 · 09:07 — A bigger title keeps the lines still, its size comes along when pasted, diagonal headers
+### 🆕 v1.73 — 01/12/2026 · 09:07 — A bigger title keeps the lines still, its size comes along when pasted, diagonal headers
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1435 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile · 💻 PC]** **Changing the size of a title, the
@@ -2627,7 +2627,7 @@ say that **they still have to be verified on the phone**: when they are,
 - **[Bug fix]** **[📱 Mobile · 💻 PC]** **The font size of text copied in
   PageFlow is pasted too**: the copy wrote bold, colours and links but not
   the size, and a title with only its size was copied as plain text
-- **[Change]** **[📱 Mobile · 💻 PC]** **"Diagonal headers"**, in the settings
+- **[New feature]** **[📱 Mobile · 💻 PC]** **"Diagonal headers"**, in the settings
   of a table view: the names of the properties go up at 45°, as in Excel, the
   row of the names grows as much as the longest needs (at most 220), and the
   lines between the columns lean with them. A tap anywhere on the slanted
@@ -2641,10 +2641,10 @@ say that **they still have to be verified on the phone**: when they are,
   before the save failed before the fix), `DesktopPasteSizeTest`,
   `DesktopDiagonalHeadersTest`
 
-### ✏️ v0.156.21 — 01/12/2026 · 08:24 — "Link to": a linked copy of a page in another database
+### 🆕 v1.72 — 01/12/2026 · 08:24 — "Link to": a linked copy of a page in another database
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1426 tests passed)*
 
-- **[Change]** **[📱 Mobile · 💻 PC]** **"Link to"**, in the menu of a page of a
+- **[New feature]** **[📱 Mobile · 💻 PC]** **"Link to"**, in the menu of a page of a
   database (right click on the PC, long press on the phone) and in the bar of
   the pages chosen with their box, also in simple databases:
   - first the database, then where each of its properties takes its value
@@ -2667,7 +2667,7 @@ say that **they still have to be verified on the phone**: when they are,
   column of the target), `DatabaseRepository.linkRows` and `propagateLinks`,
   `LinkToSheet.kt`. Tests: `DesktopLinkToTest`, `DesktopLinkToFlowTest`
 
-### 🔧 v0.156.20.1 — 01/12/2026 · 00:22 — "Fit to content" measures only the rows you see
+### 🔧 v1.71.0.1 — 01/12/2026 · 00:22 — "Fit to content" measures only the rows you see
 *(Claude Code on the PC; not yet tested by the user; not installed on the phone, which was disconnected; 1424 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile · 💻 PC]** **"Fit to content" leaves out the rows of closed groups**: a
@@ -2676,10 +2676,10 @@ say that **they still have to be verified on the phone**: when they are,
 - **[Project]** `openGroupRows`, given to `fitWidths` by `TableLayout`
   (also for "Widen the column"). Test: `GroupOrderTest`
 
-### ✏️ v0.156.20 — 30/11/2026 · 22:27 — The menu of a view tab, as in Notion
+### 🆕 v1.71 — 30/11/2026 · 22:27 — The menu of a view tab, as in Notion
 *(Claude Code on the PC; not yet tested by the user; not installed on the phone, which was disconnected; 1423 tests passed)*
 
-- **[Change]** **[💻 PC]** **The menu of a view of a database**: a click on
+- **[New feature]** **[💻 PC]** **The menu of a view of a database**: a click on
   the tab in front, or a right click on any tab, opens it, as in Notion
   (without "Copy link to view" and "Manage in Calendar"):
   - "Rename", "Edit view" and "Delete view", as from the list of the views
@@ -2699,7 +2699,7 @@ say that **they still have to be verified on the phone**: when they are,
   `PageRepository.duplicateView`, `setViewSource`, `setViewTabDisplay`,
   `addViewToSidebar`. Test: `DesktopViewTabMenuTest`
 
-### 🔧 v0.156.19.1 — 30/11/2026 · 19:31 — "Page sizes" opens on the PC
+### 🔧 v1.70.0.1 — 30/11/2026 · 19:31 — "Page sizes" opens on the PC
 *(Claude Code on the PC; not yet tested by the user; not installed on the phone, which was disconnected; 1422 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **"Page sizes" in Settings opens with its list**:
@@ -2709,10 +2709,10 @@ say that **they still have to be verified on the phone**: when they are,
   `FitAlertDialog` asks for a `LazyColumn`. Test: `DesktopWorkspacesAndSizesTest`
   opens the window
 
-### ✏️ v0.156.19 — 30/11/2026 · 18:53 — Comments on pages, renaming and deleting workspaces, "Back" while scrolling, "Page sizes"
+### 🆕 v1.70 — 30/11/2026 · 18:53 — Comments on pages, renaming and deleting workspaces, "Back" while scrolling, "Page sizes"
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1422 tests passed)*
 
-- **[Change]** **[📱 Mobile]** **[💻 PC]** **Comments on pages and
+- **[New feature]** **[📱 Mobile]** **[💻 PC]** **Comments on pages and
   databases**, as in Notion: "Add a comment" in the three dots of a page, or
   of a database, opened full screen (not in a peek, not on a database inside a
   page, not on the main page of a workspace), opens the field under the title
@@ -2720,7 +2720,7 @@ say that **they still have to be verified on the phone**: when they are,
   line) sends it, Esc closes it. The comments stay there, each with its date
   and time, with the field for one more under them; their three dots edit
   them or delete them (asking first). A page without comments looks as before
-- **[Change]** **[📱 Mobile]** **[💻 PC]** **"Rename workspace" and "Delete
+- **[New feature]** **[📱 Mobile]** **[💻 PC]** **"Rename workspace" and "Delete
   workspace"** in the menu of the workspace at the top of the sidebar, for the
   one open. Deleted, its main page goes to the Trash of the main workspace with
   all its pages inside, and from there it comes back as a page; its templates
@@ -2729,7 +2729,7 @@ say that **they still have to be verified on the phone**: when they are,
   page**, down or up, even a little and even at the top, and goes away a second
   after the page stops (before: only going down, far from the top, for two
   seconds)
-- **[Change]** **[📱 Mobile]** **[💻 PC]** **"Page sizes" in Settings**: how
+- **[New feature]** **[📱 Mobile]** **[💻 PC]** **"Page sizes" in Settings**: how
   much each page takes up on the device, from the heaviest, in bytes, KB, MB…
   Text, tables, rows of a database, history and drawings of the page, plus the
   images and files it uses; pages in the Trash say so
@@ -2741,7 +2741,7 @@ say that **they still have to be verified on the phone**: when they are,
   top; `measurePages`. Tests: `DesktopPageCommentsTest`,
   `DesktopWorkspacesAndSizesTest`, `BackToTopTest`
 
-### ✏️ v0.156.18 — 30/11/2026 · 17:44 — A × in the Table of contents takes the flag away
+### ✏️ v1.69.1 — 30/11/2026 · 17:44 — A × in the Table of contents takes the flag away
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1417 tests passed)*
 
 - **[Change]** **[📱 Mobile]** **[💻 PC]** **A × next to each name of the
@@ -2753,7 +2753,7 @@ say that **they still have to be verified on the phone**: when they are,
 - **[Project]** `PageContentsRail(onUnflag)`, with `UnflagButton`; null on a
   locked page. Test: `DesktopPageContentsTest`
 
-### 🔧 v0.156.17.1 — 30/11/2026 · 17:07 — Notifications arriving from the other device ring on time
+### 🔧 v1.69.0.1 — 30/11/2026 · 17:07 — Notifications arriving from the other device ring on time
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1416 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile]** **[💻 PC]** **A notification made (or moved to
@@ -2771,18 +2771,18 @@ say that **they still have to be verified on the phone**: when they are,
   with nothing ahead; `NoteAlarms.deliverDue` moves `deliveredUpTo` only after
   reading. Test: `DesktopSyncTest`
 
-### ✏️ v0.156.17 — 30/11/2026 · 16:36 — Styles on table cells, deleting a row or a column, Tab on many blocks, Ctrl+Shift+V and "Custom shortcuts"
+### 🆕 v1.69 — 30/11/2026 · 16:36 — Styles on table cells, deleting a row or a column, Tab on many blocks, Ctrl+Shift+V and "Custom shortcuts"
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1415 tests passed)*
 
 - **[Change]** **[💻 PC]** **Ctrl+B, Ctrl+I, Ctrl+U and Ctrl+S on the cells
   chosen in a simple table** (with the mouse, or with Esc and the arrows):
   bold, italic, underlined or struck through, on the whole cell. As in Word,
   pressed again when all of them have it, it goes away
-- **[Change]** **[💻 PC]** **Right click on a cell of a simple table**: Cut,
+- **[New feature]** **[💻 PC]** **Right click on a cell of a simple table**: Cut,
   Copy and Paste as before, then "Delete row", "Delete column" and "Delete
   table". The cells after it move up or to the left, with their widths and
   styles; Ctrl+Z puts everything back, text of the cells included
-- **[Change]** **[📱 Mobile]** **[💻 PC]** **"− Row" and "− Column"** next to
+- **[New feature]** **[📱 Mobile]** **[💻 PC]** **"− Row" and "− Column"** next to
   "+ Row" and "+ Column" while writing in a simple table: they delete the row
   or the column of the cell with the cursor. The last one left goes with the
   bin, as the whole table
@@ -2796,9 +2796,9 @@ say that **they still have to be verified on the phone**: when they are,
 - **[Change]** **[💻 PC]** **"Turn into" of the right click changes all the
   selected lines**, not only the one with the cursor; Ctrl+B and the other
   styles reach all the blocks chosen with the mouse too
-- **[Change]** **[💻 PC]** **Ctrl+Shift+V pastes with the formatting of where
+- **[New feature]** **[💻 PC]** **Ctrl+Shift+V pastes with the formatting of where
   it arrives**, as "Match Destination Formatting" of the menu
-- **[Change]** **[💻 PC]** **"Custom shortcuts" in Settings**, under "Open
+- **[New feature]** **[💻 PC]** **"Custom shortcuts" in Settings**, under "Open
   pages", more or less as in Word: the styles of the text, the kinds of
   block of "Turn into", the three ways to paste, a new page, search, new and
   close tab. The + of a command waits for the new keys (Ctrl or Alt with a
@@ -2815,16 +2815,16 @@ say that **they still have to be verified on the phone**: when they are,
   Markdown still show the cells without styles. Tests: `DesktopSimpleTableTest`,
   `DesktopTabKeyTest`, `DesktopCustomShortcutsTest`
 
-### ✏️ v0.156.16 — 26/11/2026 · 15:04 — The caption of an image also on its left or right, aligned as you choose
+### 🆕 v1.68 — 26/11/2026 · 15:04 — The caption of an image also on its left or right, aligned as you choose
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1409 tests passed)*
 
-- **[Change]** **[📱 Mobile]** **[💻 PC]** **"Caption position" in the menu
+- **[New feature]** **[📱 Mobile]** **[💻 PC]** **"Caption position" in the menu
   of an image with a caption**: below the image, as before, or on its
   left or its right. On a side, the caption takes the room between the
   image and the edge of the page, and its text starts (or ends) next to
   the image. When there is not enough room there (the image is almost as
   wide as the page) it stays below, until the image is made narrower
-- **[Change]** **[📱 Mobile]** **[💻 PC]** **The alignment of the caption,
+- **[New feature]** **[📱 Mobile]** **[💻 PC]** **The alignment of the caption,
   in the same window**: below the image left, center or right (before, it
   always followed the image, as it still does until one is chosen); on a
   side top, middle or bottom of the image. Changing side starts again from
@@ -2835,7 +2835,7 @@ say that **they still have to be verified on the phone**: when they are,
   page, with the caption placed beside it. The PDF still puts the caption
   below. Test: `DesktopImageAlignTest`
 
-### 🔧 v0.156.15.1 — 26/11/2026 · 14:17 — The "+" of a group no longer moves the database down
+### 🔧 v1.67.0.1 — 26/11/2026 · 14:17 — The "+" of a group no longer moves the database down
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1408 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **The mouse over the name of a group no longer
@@ -2845,14 +2845,14 @@ say that **they still have to be verified on the phone**: when they are,
 - **[Project]** The box of the "+" in `GroupHeaderRow` is 22 × 18. Test:
   `DesktopGroupAddTest` checks that the rows below stay still
 
-### ✏️ v0.156.15 — 26/11/2026 · 12:27 — A "+" next to each group of a database, "New group" at the bottom
+### 🆕 v1.67 — 26/11/2026 · 12:27 — A "+" next to each group of a database, "New group" at the bottom
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1408 tests passed)*
 
-- **[Change]** **[📱 Mobile]** **[💻 PC]** **A "+" after the name of each
+- **[New feature]** **[📱 Mobile]** **[💻 PC]** **A "+" after the name of each
   group** of a grouped table or list: it makes a new page already in that
   group, as the "New page" under it. On the PC it shows with the mouse over
   the name of the group, on the phone always
-- **[Change]** **[📱 Mobile]** **[💻 PC]** **At the bottom of a grouped
+- **[New feature]** **[📱 Mobile]** **[💻 PC]** **At the bottom of a grouped
   table or list, "New group"** instead of a second "New page": it asks for
   the name and adds it as a new value of the property the rows are grouped
   by. With "Hide empty groups" on, the group is made together with its
@@ -2862,7 +2862,7 @@ say that **they still have to be verified on the phone**: when they are,
 - **[Project]** `GroupHeaderRow` with `onAdd` and its own hover;
   `DatabaseViewModel.addGroup`. Test: `DesktopGroupAddTest`
 
-### 🔧 v0.156.14.1 — 26/11/2026 · 10:21 — The "select all" of a list only with the mouse over it, the page stays still when choosing rows
+### 🔧 v1.66.2.1 — 26/11/2026 · 10:21 — The "select all" of a list only with the mouse over it, the page stays still when choosing rows
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1407 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **The checkbox that chooses all the pages of a
@@ -2876,7 +2876,7 @@ say that **they still have to be verified on the phone**: when they are,
   with its updates in `RowDragBox`; the bar in a box as tall as the title
   row, measured with `onSizeChanged`. Test: `DesktopRowSelectionTest`
 
-### ✏️ v0.156.14 — 26/11/2026 · 00:05 — "Select all" above the list, Esc takes the selection away
+### ✏️ v1.66.2 — 26/11/2026 · 00:05 — "Select all" above the list, Esc takes the selection away
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1404 tests passed)*
 
 - **[Change]** **[💻 PC]** **In the List view the checkbox that chooses all
@@ -2891,11 +2891,11 @@ say that **they still have to be verified on the phone**: when they are,
   again at every change and Esc in `onPreviewKeyEvent`. Test:
   `DesktopRowSelectionTest`
 
-### ✏️ v0.156.13 — 25/11/2026 · 23:38 — The checkboxes also in lists and in simple databases
+### ✏️ v1.66.1 — 25/11/2026 · 23:38 — The checkboxes also in lists and in simple databases
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1404 tests passed)*
 
 - **[Change]** **[💻 PC]** **The checkboxes to choose pages are also in the
-  List view and in simple databases**: in the v0.156.12 they were only in
+  List view and in simple databases**: in the v1.66 they were only in
   the tables of databases with pages. In a simple database (rows without
   a page) the three dots of the bar have only "Delete", and the chosen
   rows still move together dragging one of them
@@ -2908,22 +2908,22 @@ say that **they still have to be verified on the phone**: when they are,
   (list full page and in a page, simple database, grouped and sorted
   table)
 
-### ✏️ v0.156.12 — 25/11/2026 · 21:19 — Pages of a database chosen with a checkbox, as in Notion
+### 🆕 v1.66 — 25/11/2026 · 21:19 — Pages of a database chosen with a checkbox, as in Notion
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1400 tests passed)*
 
-- **[Change]** **[💻 PC]** **The pages of a database chosen with a
+- **[New feature]** **[💻 PC]** **The pages of a database chosen with a
   checkbox**, as in Notion and in File Explorer: in the table, with the
   mouse over a row a checkbox appears in the margin on its left; ticked, it
   stays and the row turns blue. Before the titles of the columns the
   checkbox that chooses all the pages of the view (with a dash when only
   some are chosen), and takes them away when they were all chosen
-- **[Change]** **[💻 PC]** **With some pages chosen, in place of the name
+- **[New feature]** **[💻 PC]** **With some pages chosen, in place of the name
   of the database the bar "N selected"**, with the bin and the three dots:
   "Add to favorites", "Edit icon", "Open as…" (with one page), "Duplicate",
   "Move to" (the pages leave the database and go to the page you choose)
   and "Delete". "Delete" and the bin ask first, and delete the pages for
   good, as "Delete" of a single row
-- **[Change]** **[💻 PC]** **Dragging a chosen row, all the chosen rows
+- **[New feature]** **[💻 PC]** **Dragging a chosen row, all the chosen rows
   move with it**, one after the other in their order, where the blue line
   says; only within the database and only without a sorting rule, as for a
   single row
@@ -2937,7 +2937,7 @@ say that **they still have to be verified on the phone**: when they are,
   `setRowIcons`, `duplicateRows`, `moveRowsTo`, `deleteRows`. Test:
   `DesktopRowSelectionTest`
 
-### ✏️ v0.156.11 — 25/11/2026 · 19:11 — The symbol of a list chosen with a right-click, selected blocks apart, Enter under a list
+### ✏️ v1.65.3 — 25/11/2026 · 19:11 — The symbol of a list chosen with a right-click, selected blocks apart, Enter under a list
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1398 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile]** **[💻 PC]** **Enter at the start of a line
@@ -2968,7 +2968,7 @@ say that **they still have to be verified on the phone**: when they are,
   `NumberedListMenu`; `drawBlockVeil` in `PageSelection.kt`. Test:
   `DesktopListMarkersTest`
 
-### ✏️ v0.156.10 — 25/11/2026 · 18:37 — Blocks dragged into a toggle, Tab inside toggles
+### ✏️ v1.65.2 — 25/11/2026 · 18:37 — Blocks dragged into a toggle, Tab inside toggles
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1395 tests passed)*
 
 - **[Change]** **[💻 PC]** **A block dragged by its six dots goes inside a
@@ -2993,7 +2993,7 @@ say that **they still have to be verified on the phone**: when they are,
   `INDENT_SPACES.repeat(indentLevel)`. Tests: `DesktopToggleDropTest`,
   `DesktopToggleTabTest`
 
-### ✏️ v0.156.9 — 25/11/2026 · 17:46 — "Delete linked page" only on linked views, calendar arrows next to the title, other months' days darkened
+### ✏️ v1.65.1 — 25/11/2026 · 17:46 — "Delete linked page" only on linked views, calendar arrows next to the title, other months' days darkened
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1392 tests passed)*
 
 - **[Change]** **[📱 Mobile]** **[💻 PC]** **"Delete linked page" only in the
@@ -3017,7 +3017,7 @@ say that **they still have to be verified on the phone**: when they are,
   veil of the page colour (`OTHER_MONTH_VEIL`) over the other months'
   columns, without taking taps. Test: `DesktopCalendarHeaderTest`
 
-### 🔧 v0.156.8.3 — 25/11/2026 · 17:02 — The photo of a very long web page opens
+### 🔧 v1.65.0.3 — 25/11/2026 · 17:02 — The photo of a very long web page opens
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1390 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile]** **[💻 PC]** **The Web Clipper's photo of a
@@ -3033,7 +3033,7 @@ say that **they still have to be verified on the phone**: when they are,
   `JpegStripWriterTest` writes a photo `MAX_SIDE` tall and reads it back
   with Java's decoder
 
-### 🔧 v0.156.8.2 — 25/11/2026 · 15:50 — Opening a row again no longer empties its page
+### 🔧 v1.65.0.2 — 25/11/2026 · 15:50 — Opening a row again no longer empties its page
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1389 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile]** **[💻 PC]** **Opening a database row again
@@ -3053,12 +3053,12 @@ say that **they still have to be verified on the phone**: when they are,
   `DesktopStaleRowOpenTest` opens a row, names its page and opens it again:
   same page, same name (before the fix, a new page and the old name)
 
-### 🔧 v0.156.8.1 — 24/11/2026 · 22:49 — The fill handle exactly on the corner of the cell
+### 🔧 v1.65.0.1 — 24/11/2026 · 22:49 — The fill handle exactly on the corner of the cell
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1388 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **The circle that fills the cells sits exactly
   on the corner of the chosen cell**, half inside and half outside, as in
-  Excel and Notion: in the v0.156.8 it was inside the cell, a little away
+  Excel and Notion: in the v1.65 it was inside the cell, a little away
   from the corner. The chosen cell and its row stay above the cells and the
   rows around them, so the half that sticks out isn't hidden under them and
   can be grabbed too
@@ -3067,10 +3067,10 @@ say that **they still have to be verified on the phone**: when they are,
   cell is chosen. `DesktopCellFillTest` grabs the circle by its half outside
   the cell
 
-### ✏️ v0.156.8 — 24/11/2026 · 22:27 — The handle that fills the cells below, as in Excel and Notion
+### 🆕 v1.65 — 24/11/2026 · 22:27 — The handle that fills the cells below, as in Excel and Notion
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1388 tests passed)*
 
-- **[Change]** **[💻 PC]** **The handle that fills the cells**, as in Excel
+- **[New feature]** **[💻 PC]** **The handle that fills the cells**, as in Excel
   and Notion: writing in a cell of a database table (text, number, link,
   email, phone), Esc leaves it chosen, with a blue border and a small circle
   in its bottom right corner. Dragging the circle down (or up), the cells of
@@ -3083,14 +3083,14 @@ say that **they still have to be verified on the phone**: when they are,
   `TableBodyRow`, `FillHandle`, `CellChoiceKeys`; Esc in `TextLikeCell`;
   `CellGrid.edit`. Test: `DesktopCellFillTest`
 
-### ✏️ v0.156.7 — 24/11/2026 · 22:00 — A simple table as wide as you want: every column, the last too, has its own width
+### ✏️ v1.64.1 — 24/11/2026 · 22:00 — A simple table as wide as you want: every column, the last too, has its own width
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1387 tests passed)*
 
 - **[Change]** **[💻 PC]** **Every column of a simple table has its own
   width, the last one too**: the right border of each column can be dragged
   with the mouse and changes only that column; the table is as wide as its
   columns (the text goes to a new line) and doesn't have to fill the page.
-  If it gets wider than the page, it scrolls sideways. In the v0.156.6 the
+  If it gets wider than the page, it scrolls sideways. In the v1.64 the
   widths were shares of the page: what a column took, the next one gave,
   and the last one couldn't get narrower. A column added later is 160
   points wide; the tables already resized keep their shares until their
@@ -3101,7 +3101,7 @@ say that **they still have to be verified on the phone**: when they are,
   widths are set; `TABLE_NEW_COLUMN`. Tests: `DesktopSimpleTableTest`
   (`theEdgeOfAColumnIsDraggedWithTheMouse`, `theLastColumnShrinksToo`)
 
-### ✏️ v0.156.6 — 24/11/2026 · 21:36 — Simple tables: rows of the same height, Esc and the arrows as in Excel, column widths with the mouse
+### 🆕 v1.64 — 24/11/2026 · 21:36 — Simple tables: rows of the same height, Esc and the arrows as in Excel, column widths with the mouse
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1386 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile]** **[💻 PC]** **The cells of a row of a simple
@@ -3109,7 +3109,7 @@ say that **they still have to be verified on the phone**: when they are,
   other cells of its row stayed as tall as their own text, with their own
   border, and the row looked broken. Now the whole row grows, and a tap
   anywhere in a cell writes in it
-- **[Change]** **[💻 PC]** **Esc and the arrows as in Excel**: in a cell, Esc
+- **[New feature]** **[💻 PC]** **Esc and the arrows as in Excel**: in a cell, Esc
   leaves the cell chosen (light blue); the arrows then move from cell to
   cell, Shift and the arrows widen the choice, Enter (or F2) goes back to
   writing in the cell where you are. Delete, Ctrl+C, Ctrl+X and Ctrl+A work
@@ -3128,7 +3128,7 @@ say that **they still have to be verified on the phone**: when they are,
   `TABLE_MIN_COLUMN`; the mouse on the border doesn't choose cells. Test:
   `DesktopSimpleTableTest`
 
-### ✏️ v0.156.5 — 24/11/2026 · 21:10 — The problems found in the Collaudo: Read only everywhere, Delete, arrows, scroll bar, contents, palm
+### ✏️ v1.63.3 — 24/11/2026 · 21:10 — The problems found in the Collaudo: Read only everywhere, Delete, arrows, scroll bar, contents, palm
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1383 tests passed)*
 
 - **[Change]** **[📱 Mobile]** **[💻 PC]** **"Read only" locks every
@@ -3181,7 +3181,7 @@ say that **they still have to be verified on the phone**: when they are,
   `DesktopShiftArrowBlocksTest`, `PageScrollIndicatorTest` (the finger),
   `DesktopLinkedPageTest.aContentsLinkFindsTheCopiedLine`, `DesktopInkPalmTest`
 
-### 🔧 v0.156.4.2 — 24/11/2026 · 18:59 — While the sidebar opens, the page under it can't be touched
+### 🔧 v1.63.2.2 — 24/11/2026 · 18:59 — While the sidebar opens, the page under it can't be touched
 *(Claude Code on the PC; tested by the user on the phone on 24/11/2026, not yet on the PC; installed on the phone; 1377 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile]** **[💻 PC]** **While the sidebar is opening,
@@ -3192,13 +3192,13 @@ say that **they still have to be verified on the phone**: when they are,
   Measured on the phone: a touch 0.05, 0.15 and 0.3 seconds after "☰" went
   through, at 0.6 seconds it didn't. Now from the moment the sidebar starts
   to open the page can't be touched, and a touch there closes the sidebar.
-  Found by the user, after the v0.156.4.1 that had fixed "back"
+  Found by the user, after the v1.63.2.1 that had fixed "back"
 - **[Project]** In `AppNavHost`, over the page, a `Box` with
   `detectTapGestures { closeSidebar() }` while the drawer is open or opening
   (not with the sidebar pinned). Checked on the phone with taps sent right
   after "☰"
 
-### 🔧 v0.156.4.1 — 24/11/2026 · 18:17 — "Back" with the sidebar open closes it
+### 🔧 v1.63.2.1 — 24/11/2026 · 18:17 — "Back" with the sidebar open closes it
 *(Claude Code on the PC; tested by the user on the phone on 24/11/2026, not yet on the PC; installed on the phone; 1377 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile]** **[💻 PC]** **"Back" with the sidebar open
@@ -3214,7 +3214,7 @@ say that **they still have to be verified on the phone**: when they are,
   registered at launch it lost to the navigation's. Checked on the phone with
   the back key (Football open, sidebar open, back)
 
-### ✏️ v0.156.4 — 24/11/2026 · 16:24 — The hand over links, the days of each month together in the Year view
+### ✏️ v1.63.2 — 24/11/2026 · 16:24 — The hand over links, the days of each month together in the Year view
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1377 tests passed)*
 
 - **[Change]** **[💻 PC]** **The hand over links**: with the mouse over the
@@ -3235,7 +3235,7 @@ say that **they still have to be verified on the phone**: when they are,
   `DesktopLinkHandTest` (a scene with its own `PlatformContext` that records
   the pointer), `DesktopCalendarYearTest.theDaysOfAMonthStayTogetherWhenItIsWide`
 
-### ✏️ v0.156.3 — 24/11/2026 · 16:05 — Right-click a group's name to rename its tag
+### ✏️ v1.63.1 — 24/11/2026 · 16:05 — Right-click a group's name to rename its tag
 *(Claude Code on the PC; tested by the user on the PC on 24/11/2026 and on the phone on 24/11/2026; installed on the phone; 1375 tests passed)*
 
 - **[Change]** **[💻 PC]** **[📱 Mobile]** **Right-click on the name of a
@@ -3252,7 +3252,7 @@ say that **they still have to be verified on the phone**: when they are,
   `rememberGroupTagEdit` in `GroupHeaderRow` (now with the grouping column)
   and `BoardColumnHeader`. Test: `DesktopListGroupsTest.rightClickOnAGroupOpensItsTag`
 
-### ✏️ v0.156.2 — 24/11/2026 · 15:44 — "Read only" and "Lock with password" kept apart, "Delete linked page", narrowed columns that can be touched
+### 🆕 v1.63 — 24/11/2026 · 15:44 — "Read only" and "Lock with password" kept apart, "Delete linked page", narrowed columns that can be touched
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1374 tests passed)*
 
 - **[Change]** **[📱 Mobile]** **[💻 PC]** **"Read only" in place of "Lock
@@ -3263,7 +3263,7 @@ say that **they still have to be verified on the phone**: when they are,
   it) "Lock with password" is now right next to "Read only". The user had
   switched off "Lock database" thinking it was the password lock, so the
   password stayed
-- **[Change]** **[📱 Mobile]** **[💻 PC]** **"Delete linked page"** in the
+- **[New feature]** **[📱 Mobile]** **[💻 PC]** **"Delete linked page"** in the
   menu of every block that shows a database (a link, the link with the lock,
   a linked view), above "Move to trash": it takes away from the page only
   that link, and the original database stays where it is; a linked view,
@@ -3282,7 +3282,7 @@ say that **they still have to be verified on the phone**: when they are,
   `tableColumnWidth`. Tests: `DesktopLinkedPageTest`, `WrapCellsTest`,
   `ColumnWidthTest`
 
-### ✏️ v0.156.1 — 24/11/2026 · 10:31 — Search finds in every workspace, in groups
+### ✏️ v1.62.1 — 24/11/2026 · 10:31 — Search finds in every workspace, in groups
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1373 tests passed)*
 
 - **[Change]** **[📱 Mobile]** **[💻 PC]** **Search finds in every
@@ -3292,12 +3292,12 @@ say that **they still have to be verified on the phone**: when they are,
   divider between a group and the next (with a single workspace, no names).
   Opening a result of another workspace, that workspace becomes the open one,
   with its tree and its main menu. Favorites, Recents, the Library, Templates
-  and the Trash stay of the workspace that is open (v0.156)
+  and the Trash stay of the workspace that is open (v1.62)
 - **[Project]** `SearchHit.workspaceId`; `SearchViewModel.workspaces`;
   `WorkspaceHeader` in `SearchScreen`; `onEnterWorkspace` of `AppRoutes`.
   Test: `DesktopWorkspacesTest.searchShowsEveryWorkspaceInItsGroup`
 
-### 🆕 v0.156 — 24/11/2026 · 09:46 — Workspaces
+### 🆕 v1.62 — 24/11/2026 · 09:46 — Workspaces
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1372 tests passed)*
 
 - **[New feature]** **[📱 Mobile]** **[💻 PC]** **Workspaces**, as in
@@ -3334,7 +3334,7 @@ say that **they still have to be verified on the phone**: when they are,
   `WorkspaceSwitcher` at the top of `SidebarContent`. Test:
   `DesktopWorkspacesTest`
 
-### ✏️ v0.155.54 — 24/11/2026 · 09:06 — A torn-off tab opens in its window, the keyboard arrows in the peek
+### 🆕 v1.61 — 24/11/2026 · 09:06 — A torn-off tab opens in its window, the keyboard arrows in the peek
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1370 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **A tab dragged out of the bar opens in its own
@@ -3342,7 +3342,7 @@ say that **they still have to be verified on the phone**: when they are,
   navigate to page/…: Navigation graph has not been set". The tab asked for
   its page before the window had been drawn the first time; now it waits for
   it. Found by the user
-- **[Change]** **[💻 PC]** **Up and down on the keyboard move through the
+- **[New feature]** **[💻 PC]** **Up and down on the keyboard move through the
   pages of a database in the Center and Side peek**: with nothing selected
   and no text cursor in the pages (Esc takes it away), the arrows do what the
   two arrows at the top of the peek do. With the cursor in a page, or in a
@@ -3353,12 +3353,12 @@ say that **they still have to be verified on the phone**: when they are,
   filled by `RowNavigationButtons`. Tests: `DesktopTornWindowTest`,
   `DesktopPeekRowArrowsTest.theKeyboardArrowsMoveThroughTheRowsInThePeek`
 
-### ✏️ v0.155.53 — 24/11/2026 · 08:39 — The keyboard with the "~" in the Number cells, closer rows in the lists with icons
+### ✏️ v1.60.1 — 24/11/2026 · 08:39 — The keyboard with the "~" in the Number cells, closer rows in the lists with icons
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1368 tests passed)*
 
 - **[Change]** **[📱 Mobile]** **The keyboard of the Number cells has the
   "~"**: it is the whole keyboard, with the symbols, instead of the one with
-  only the digits, which had no "~" for the estimates of v0.155.52. It
+  only the digits, which had no "~" for the estimates of v1.60. It
   doesn't correct what you write, and the letters still don't go in
 - **[Change]** **[📱 Mobile]** **Closer rows in the lists with icons**: in
   the List view of a database whose pages have icons, there are 8 points
@@ -3368,15 +3368,15 @@ say that **they still have to be verified on the phone**: when they are,
 - **[Project]** `ColumnType.keyboardType` gives `KeyboardType.Ascii` for
   NUMBER, without autocorrect; `ListRow(tight)` and `LIST_ROW_TIGHT_PADDING`
 
-### ✏️ v0.155.52 — 24/11/2026 · 08:07 — "~" numbers left out of the totals, a whole column under a spoiler, Delete under a quote, the Year view tidied and today in blue everywhere
+### 🆕 v1.60 — 24/11/2026 · 08:07 — "~" numbers left out of the totals, a whole column under a spoiler, Delete under a quote, the Year view tidied and today in blue everywhere
 *(Claude Code on the PC; tested by the user on 24/11/2026, except Delete under a quote (still to fix); installed on the phone; 1368 tests passed)*
 
-- **[Change]** **[💻 PC]** **[📱 Mobile]** **A "~" before a number leaves it
+- **[New feature]** **[💻 PC]** **[📱 Mobile]** **A "~" before a number leaves it
   out of the totals**: in a Number property "~25.50" is an estimate; it is
   shown formatted with its "~" ("~€25.50"), it sorts and filters like the
   others, but the calculations under the column (Sum, Average, Median…),
   charts and rollups don't count it. Useful for the prices of a wishlist
-- **[Change]** **[💻 PC]** **[📱 Mobile]** **A whole column under a
+- **[New feature]** **[💻 PC]** **[📱 Mobile]** **A whole column under a
   spoiler**: "Spoiler" in the menu of a column's title (Name too) covers all
   its cells, even with "Cell spoiler" off; a click on a cell uncovers just
   that one, another click covers it again, like cards to turn. "Spoiler"
@@ -3401,18 +3401,18 @@ say that **they still have to be verified on the phone**: when they are,
   `DesktopForwardDeleteTest`, `DesktopCalendarYearTest` (weeks of every month,
   dimmed days), `todayCell` looks for the blue outline
 
-### ✏️ v0.155.51 — 24/11/2026 · 00:12 — Today in blue in the Year view, like Google Calendar
+### ✏️ v1.59.2 — 24/11/2026 · 00:12 — Today in blue in the Year view, like Google Calendar
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1364 tests passed)*
 
 - **[Change]** **[💻 PC]** **[📱 Mobile]** **Today in blue in the Year view
   of the calendar**: the number of today, in its grey circle, is blue like in
   Google Calendar, and so is the dot under it when today has pages (in
-  v0.155.50 they were orange like in the other views, which stay orange)
+  v1.59.1 they were orange like in the other views, which stay orange)
 - **[Project]** `MiniMonth` uses `MaterialTheme.colorScheme.primary` for
   today. `DesktopCalendarYearTest` also checks that the number of today is
   blue
 
-### ✏️ v0.155.50 — 23/11/2026 · 23:53 — The Year view of the calendar like Google Calendar
+### ✏️ v1.59.1 — 23/11/2026 · 23:53 — The Year view of the calendar like Google Calendar
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1364 tests passed)*
 
 - **[Change]** **[💻 PC]** **[📱 Mobile]** **The Year view of the calendar
@@ -3428,7 +3428,7 @@ say that **they still have to be verified on the phone**: when they are,
   numbers from `WeekFields` with the first day of the week. Test:
   `DesktopCalendarYearTest`
 
-### 🔧 v0.155.49.1 — 23/11/2026 · 23:16 — The sidebar opens again after being unpinned
+### 🔧 v1.59.0.1 — 23/11/2026 · 23:16 — The sidebar opens again after being unpinned
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1362 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **The sidebar opens again after being unpinned**:
@@ -3440,18 +3440,18 @@ say that **they still have to be verified on the phone**: when they are,
 - **[Project]** `openSidebar` reads `AppSettings.sidebarPinned` at the click.
   Test: `DesktopEditorTest.theSidebarComesBackWithItsButton`
 
-### ✏️ v0.155.49 — 23/11/2026 · 22:53 — Matches on one line, a wider Center peek, "Load limit" for each database
+### 🆕 v1.59 — 23/11/2026 · 22:53 — Matches on one line, a wider Center peek, "Load limit" for each database
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1361 tests passed)*
 
 - **[Change]** **[💻 PC]** **A match on one line in the sports widget**:
   crest, team, goals – goals, team, crest, with crests of 24 points instead
   of 16 (on two lines they were too small); the time, "Final" or the minute
   stay on the left. Tennis keeps its two lines, with the sets of the players
-- **[Change]** **[💻 PC]** **The Center peek gets wider and narrower from its
+- **[New feature]** **[💻 PC]** **The Center peek gets wider and narrower from its
   edges**: dragging the left or right edge, the window stays in the middle
   and grows on both sides, from its old width, 900 points (the smallest), up
   to 1350; the width is kept for the next time
-- **[Change]** **[💻 PC]** **[📱 Mobile]** **"Load limit" for each
+- **[New feature]** **[💻 PC]** **[📱 Mobile]** **"Load limit" for each
   database inside a page**: in the settings of the view, under Layout, how
   many rows it shows before "Load more": 10, 25, 50 or 100 pages (before,
   always 50). For tables, lists, galleries and boards; open at full page the
@@ -3464,7 +3464,7 @@ say that **they still have to be verified on the phone**: when they are,
   teams on one line), `DesktopPeekRowArrowsTest.theCenterPeekGrowsFromItsEdges`,
   `DesktopLoadLimitTest`
 
-### ✏️ v0.155.48 — 23/11/2026 · 22:20 — Lines in columns chosen with the mouse, Ctrl+Z there too; arrows between cells; today in orange
+### ✏️ v1.58.3 — 23/11/2026 · 22:20 — Lines in columns chosen with the mouse, Ctrl+Z there too; arrows between cells; today in orange
 *(Claude Code on the PC; tested by the user on 24/11/2026; not installed on the phone, which was disconnected; 1358 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **The lines inside columns are chosen with the
@@ -3496,7 +3496,7 @@ say that **they still have to be verified on the phone**: when they are,
   `DesktopCalendarTest` and `DesktopCalendarPropertiesTest` find today by its
   outline (`todayCell`)
 
-### 🔧 v0.155.47.1 — 23/11/2026 · 18:37 — The six dots stay on their block when the wheel scrolls the page
+### 🔧 v1.58.2.1 — 23/11/2026 · 18:37 — The six dots stay on their block when the wheel scrolls the page
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1353 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **The six dots follow their block when the page
@@ -3508,7 +3508,7 @@ say that **they still have to be verified on the phone**: when they are,
 - **[Project]** `FollowPageLayout` waits two frames (`collectLatest`). Test:
   `DesktopBlockSelectionTest.theDotsFollowTheirBlockWhenTheWheelScrolls`
 
-### ✏️ v0.155.47 — 23/11/2026 · 18:10 — The wheel scrolls over the six dots; the dots of an image sit on its title
+### ✏️ v1.58.2 — 23/11/2026 · 18:10 — The wheel scrolls over the six dots; the dots of an image sit on its title
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1352 tests passed)*
 
 - **[Change]** **[💻 PC]** **The wheel scrolls the page also with the mouse
@@ -3522,7 +3522,7 @@ say that **they still have to be verified on the phone**: when they are,
   margin). Tests: `DesktopBlockSelectionTest.theWheelOverTheSixDotsScrollsThePage`
   and `theSixDotsSitOnTheTitleOfAnImage`
 
-### ✏️ v0.155.46 — 23/11/2026 · 17:49 — The right-click menu in order: Delete at the bottom, Duplicate under Paste, Color, every type in Turn into
+### ✏️ v1.58.1 — 23/11/2026 · 17:49 — The right-click menu in order: Delete at the bottom, Duplicate under Paste, Color, every type in Turn into
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1350 tests passed)*
 
 - **[Change]** **[💻 PC]** **The right-click menu of a line, in the user's
@@ -3538,10 +3538,10 @@ say that **they still have to be verified on the phone**: when they are,
   `PcPageMenu` without `onColors`. Tests: `DesktopPcMenuTest` (Delete red and
   last, Duplicate under Paste, Turn into scrolls)
 
-### ✏️ v0.155.45 — 23/11/2026 · 17:15 — A menu for the chosen blocks, the block options in the right-click menu, no more long press on the PC
+### 🆕 v1.58 — 23/11/2026 · 17:15 — A menu for the chosen blocks, the block options in the right-click menu, no more long press on the PC
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1350 tests passed)*
 
-- **[Change]** **[💻 PC]** **A menu for the chosen blocks**: with blocks
+- **[New feature]** **[💻 PC]** **A menu for the chosen blocks**: with blocks
   chosen with Ctrl (or with the mouse), the right click on one of them opens
   Copy, Cut, Delete, Outdent, Indent, Turn into, Text formatting (bold,
   italic, underline, strikethrough, subscript, superscript, spoiler) and Text
@@ -3566,10 +3566,10 @@ say that **they still have to be verified on the phone**: when they are,
   and `formatAndColorReachEveryChosenBlock`,
   `DesktopPcMenuTest.theBlockItemsAreInTheMenu`, `DesktopNoLongPressTest`
 
-### ✏️ v0.155.44 — 23/11/2026 · 16:37 — Ctrl chooses blocks that aren't together; the right click opens the menus of the long press
+### 🆕 v1.57 — 23/11/2026 · 16:37 — Ctrl chooses blocks that aren't together; the right click opens the menus of the long press
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1346 tests passed)*
 
-- **[Change]** **[💻 PC]** **Ctrl chooses blocks that aren't next to
+- **[New feature]** **[💻 PC]** **Ctrl chooses blocks that aren't next to
   each other**: Ctrl + click on a block adds it to the blocks already chosen
   (on one already chosen, takes it away); Ctrl + dragging adds the blocks
   from the first to the one under the mouse, also starting in the margin with
@@ -3594,10 +3594,10 @@ say that **they still have to be verified on the phone**: when they are,
   and `DesktopCalendarPropertiesTest` count the grey numbers of the next
   month too (they failed on Mondays at the end of the month)
 
-### ✏️ v0.155.43 — 19/11/2026 · 22:48 — A back arrow in the peek; the rows of a database in a page are dragged again
+### 🆕 v1.56 — 19/11/2026 · 22:48 — A back arrow in the peek; the rows of a database in a page are dragged again
 *(Claude Code on the PC; tested by the user on 24/11/2026; not installed on the phone, which was disconnected; 1343 tests passed)*
 
-- **[Change]** **[💻 PC]** **A back arrow in the peek**, on the right of the
+- **[New feature]** **[💻 PC]** **A back arrow in the peek**, on the right of the
   button that chooses how the page is open: it goes back to the page opened
   before in the same peek (a link, a subpage or the arrows of a database's
   rows open the next one in its place); from the first page it closes the
@@ -3613,7 +3613,7 @@ say that **they still have to be verified on the phone**: when they are,
   block). Tests: `DesktopPeekRowArrowsTest` (back twice, then the peek
   closes), `DesktopRowDragTest.aRowOfADatabaseInAPageIsDragged`
 
-### ✏️ v0.155.42 — 19/11/2026 · 22:20 — A search result opens the page where the text is
+### ✏️ v1.55.2 — 19/11/2026 · 22:20 — A search result opens the page where the text is
 *(Claude Code on the PC; tested by the user on 24/11/2026; not installed on the phone, which was disconnected; 1342 tests passed)*
 
 - **[Change]** **[💻 PC]** **[📱 Mobile]** **A search result opens the page
@@ -3627,7 +3627,7 @@ say that **they still have to be verified on the phone**: when they are,
   Tests: `DesktopSearchJumpTest` (the hit knows its block; the opened page
   scrolls to a to-do and to a line of text, which lights up)
 
-### ✏️ v0.155.41 — 19/11/2026 · 15:28 — The counter heard on the PC, "/" and Backspace in columns, a question before changing a type
+### ✏️ v1.55.1 — 19/11/2026 · 15:28 — The counter heard on the PC, "/" and Backspace in columns, a question before changing a type
 *(Claude Code on the PC; tested by the user on 24/11/2026; not installed on the phone, which was disconnected; 1339 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **The clicks of the Counter widget are heard on
@@ -3666,17 +3666,17 @@ say that **they still have to be verified on the phone**: when they are,
   `PropertyMenuTest.changingTheTypeAsksFirst`/`aNumberCellTakesOnlyANumber`,
   `DesktopLinkTitlesTest` (a Link property showing page titles, on the PC)
 
-### ✏️ v0.155.40 — 18/11/2026 · 22:57 — "Flag (for Table of contents)", and the table of contents on the phone too
+### 🆕 v1.55 — 18/11/2026 · 22:57 — "Flag (for Table of contents)", and the table of contents on the phone too
 *(Claude Code on the PC; tested by the user on 24/11/2026; not installed on the phone, which was disconnected; 1332 tests passed)*
 
-- **[Change]** **[💻 PC]** **[📱 Mobile]** **"Flag (for Table of contents)"
+- **[New feature]** **[💻 PC]** **[📱 Mobile]** **"Flag (for Table of contents)"
   in the menu of the six dots** of a line (text, title, quote, callout…),
   under "Pin as link target", with a flag: only the lines flagged this way
   are in the table of contents on the right of the page. The big titles no
   longer get in by themselves, nor the pinned lines. Flagged, the menu says
   "Remove flag (for Table of contents)". "Link → In this page" still offers
   the same lines as before (pinned or written big)
-- **[Change]** **[📱 Mobile]** **The table of contents on the phone too**:
+- **[New feature]** **[📱 Mobile]** **The table of contents on the phone too**:
   the dashes on the right of the page; a tap opens "Table of contents" from
   the bottom with the names, and a tap on a name goes there
 - **[Project]** `BlockAttrs.tocFlag` (in the JSON of the block, no change to
@@ -3688,7 +3688,7 @@ say that **they still have to be verified on the phone**: when they are,
   `PhoneContentsTest`; `DesktopPageContentsTest` and `DesktopTocColumnsTest`
   with flagged lines
 
-### 🔧 v0.155.39.1 — 18/11/2026 · 22:38 — A link to a line inside columns lights that line only
+### 🔧 v1.54.1.1 — 18/11/2026 · 22:38 — A link to a line inside columns lights that line only
 *(Claude Code on the PC; tested by the user on 24/11/2026; not installed on the phone, which was disconnected; 1329 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **[📱 Mobile]** **The table of contents (and a
@@ -3705,7 +3705,7 @@ say that **they still have to be verified on the phone**: when they are,
   (`LocalNestedSpots`); `jumpToBlock` scrolls to that place and lights the
   line itself. Test: `DesktopTocColumnsTest`
 
-### ✏️ v0.155.39 — 18/11/2026 · 22:16 — An empty Color cell stays empty
+### ✏️ v1.54.1 — 18/11/2026 · 22:16 — An empty Color cell stays empty
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1328 tests passed)*
 
 - **[Change]** **[📱 Mobile]** **[💻 PC]** **No dash in the empty cells of a
@@ -3716,7 +3716,7 @@ say that **they still have to be verified on the phone**: when they are,
 - **[Project]** `ColorCell` and `fitWidths` without the "—". Test:
   `ColorCellEmptyTest`
 
-### 🔧 v0.155.38.1 — 18/11/2026 · 21:59 — Pasted from OneNote with images, the lines are close at once
+### 🔧 v1.54.0.1 — 18/11/2026 · 21:59 — Pasted from OneNote with images, the lines are close at once
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1327 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **[📱 Mobile]** **Pasting from OneNote text with
@@ -3725,7 +3725,7 @@ say that **they still have to be verified on the phone**: when they are,
   went back to normal only selecting some text with the mouse. A text field
   has one line height for all its lines, so the lines that look different
   (a title bigger than 16) leave it as soon as nothing is pending; since
-  v0.155.36 a paste with images or tables took another way, where that step
+  v1.53.5 a paste with images or tables took another way, where that step
   was skipped
 - **[Project]** In `MergedTextRunField` the split by look
   (`splitMixedLooks`) runs in its own effect whenever nothing is pending
@@ -3734,10 +3734,10 @@ say that **they still have to be verified on the phone**: when they are,
   (a long OneNote-like copy with titles at 20, 16 and 15 points and an
   image: the step between the normal lines right after Ctrl+V and later)
 
-### ✏️ v0.155.38 — 18/11/2026 · 19:36 — The People property
+### 🆕 v1.54 — 18/11/2026 · 19:36 — The People property
 *(Claude Code on the PC; tested by the user on 24/11/2026; not installed on the phone, which was disconnected; 1326 tests passed)*
 
-- **[Change]** **[📱 Mobile]** **[💻 PC]** **"People"**, a new type of
+- **[New feature]** **[📱 Mobile]** **[💻 PC]** **"People"**, a new type of
   property, right after "Multi-select" in the list of types, with the icon
   of two people: the people of a row, chosen among those of the property or
   written there, as many as needed, each with its color. For now it works
@@ -3757,7 +3757,7 @@ say that **they still have to be verified on the phone**: when they are,
   the column. Test: `PeopleColumnTest` (the place among the types, the
   converter, groups and export, the cell choosing two people)
 
-### ✏️ v0.155.37 — 18/11/2026 · 19:06 — The main column keeps being the main column after "Change type"
+### ✏️ v1.53.6 — 18/11/2026 · 19:06 — The main column keeps being the main column after "Change type"
 *(Claude Code on the PC; tested by the user on 24/11/2026; not installed on the phone, which was disconnected; 1322 tests passed)*
 
 - **[Change]** **[💻 PC]** **[📱 Mobile]** **After "Change type" on the main
@@ -3786,7 +3786,7 @@ say that **they still have to be verified on the phone**: when they are,
   Property visibility, Sort),
   `ExportExtrasTest.withATitleColumnNameIsNotExportedTwice`
 
-### ✏️ v0.155.36 — 18/11/2026 · 18:44 — Pasting brings the images in the copied text too
+### ✏️ v1.53.5 — 18/11/2026 · 18:44 — Pasting brings the images in the copied text too
 *(Claude Code on the PC; tested by the user on 24/11/2026; not installed on the phone, which was disconnected; 1317 tests passed)*
 
 - **[Change]** **[💻 PC]** **[📱 Mobile]** **The images among the copied text
@@ -3814,7 +3814,7 @@ say that **they still have to be verified on the phone**: when they are,
   a `data:` image: the blocks, the two copies, nothing else in the folder,
   the page)
 
-### ✏️ v0.155.35 — 18/11/2026 · 18:19 — Groups in the List views of databases too
+### ✏️ v1.53.4 — 18/11/2026 · 18:19 — Groups in the List views of databases too
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1315 tests passed)*
 
 - **[Change]** **[📱 Mobile]** **[💻 PC]** **The List view has "Group" too**,
@@ -3833,13 +3833,13 @@ say that **they still have to be verified on the phone**: when they are,
   `GroupRulesScreenTest.theListShowsTheGroupsToo`,
   `RowOrderTest.aGroupedListGoesGroupByGroupToo`, `DesktopListGroupsTest`
 
-### 🔧 v0.155.34.1 — 18/11/2026 · 17:45 — A file dropped on a peek goes into the peek's page
+### 🔧 v1.53.3.1 — 18/11/2026 · 17:45 — A file dropped on a peek goes into the peek's page
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1312 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **An image (or any file) dragged from File
   Explorer onto a page in Center peek goes into that page**, no longer into
   the page behind it. The same happened in the Side peek panel since
-  v0.155.31, when the page under it became as wide as the window: fixed too.
+  v1.53, when the page under it became as wide as the window: fixed too.
   While a peek is open, files go only into the peek's page: dropped on the
   page under a Side peek they aren't taken
 - **[Project]** Compose gives a dragged file to the first drop target, in the
@@ -3850,7 +3850,7 @@ say that **they still have to be verified on the phone**: when they are,
   the same choice Compose makes on the file targets of the window, with the
   Center peek and with the Side peek)
 
-### ✏️ v0.155.34 — 18/11/2026 · 17:28 — Room for three empty lines at the end of every page
+### ✏️ v1.53.3 — 18/11/2026 · 17:28 — Room for three empty lines at the end of every page
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1311 tests passed)*
 
 - **[Change]** **[📱 Mobile]** **[💻 PC]** **Three empty lines at the end of
@@ -3861,7 +3861,7 @@ say that **they still have to be verified on the phone**: when they are,
   `DesktopBottomSpaceTest` (a long page scrolled to the end leaves at least
   72 points between the last line and the edge)
 
-### ✏️ v0.155.33 — 18/11/2026 · 17:11 — Backup: no more "Upload to Proton Drive"
+### ✏️ v1.53.2 — 18/11/2026 · 17:11 — Backup: no more "Upload to Proton Drive"
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1310 tests passed)*
 
 - **[Change]** **[📱 Mobile]** **[💻 PC]** **The Backup page without "Upload
@@ -3881,7 +3881,7 @@ say that **they still have to be verified on the phone**: when they are,
   from the last backup, "Make a backup" with the daily backup off); the two
   tests of the upload are gone with it
 
-### ✏️ v0.155.32 — 18/11/2026 · 16:52 — The line reached with a link stays lit one second more
+### ✏️ v1.53.1 — 18/11/2026 · 16:52 — The line reached with a link stays lit one second more
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1313 tests passed)*
 
 - **[Change]** **[📱 Mobile]** **[💻 PC]** **The line reached with a link
@@ -3897,7 +3897,7 @@ say that **they still have to be verified on the phone**: when they are,
   Test: `DesktopLinkHighlightTest` (one second after the jump the line is
   still lit, then the light goes away)
 
-### ✏️ v0.155.31 — 18/11/2026 · 15:38 — PC: with a Side peek open, the page under it scrolls sideways
+### 🆕 v1.53 — 18/11/2026 · 15:38 — PC: with a Side peek open, the page under it scrolls sideways
 *(Claude Code on the PC; tested by the user on 18/11/2026; installed on the phone; 1312 tests passed)*
 
 - **[Change]** **[💻 PC]** **With a Side peek open, the page under it
@@ -3905,10 +3905,10 @@ say that **they still have to be verified on the phone**: when they are,
   example the database of the page opened in it). Now the page keeps its
   width but is seen up to the panel, and it can be moved to the left to see
   what was behind it: with the bar that appears at its bottom with the
-  mouse (as for the databases, v0.155.29), with Shift and the mouse wheel,
+  mouse (as for the databases, v1.52), with Shift and the mouse wheel,
   or with the touchpad. Closing the panel the page goes back as it was. The
   width of the panel, dragged from its edge, is the part one can scroll
-- **[Change]** **[💻 PC]** **Shift and the mouse wheel scroll sideways**,
+- **[New feature]** **[💻 PC]** **Shift and the mouse wheel scroll sideways**,
   as in a browser: on a table or a board wider than the screen, and on the
   page under a Side peek
 - **[Project]** In `AppNavHost` the pages are in a `horizontalScroll` as
@@ -3920,19 +3920,19 @@ say that **they still have to be verified on the phone**: when they are,
   wheel and the bar dragged take the link on the left out of sight; closed
   with », it is back)
 
-### ✏️ v0.155.30 — 18/11/2026 · 14:48 — PC: the bar of the databases goes away after half a second
+### ✏️ v1.52.1 — 18/11/2026 · 14:48 — PC: the bar of the databases goes away after half a second
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1311 tests passed)*
 
 - **[Change]** **[💻 PC]** **Half a second, no longer 2**: the bar to
   scroll a database sideways goes away half a second after the mouse stops
-  or leaves the database (v0.155.29). While it is dragged it stays
+  or leaves the database (v1.52). While it is dragged it stays
 - **[Project]** `HOVER_BAR_MS` 500 in `HoverScrollBar.kt`. Test:
   `DesktopHoverScrollBarTest` (gone half a second after the mouse stopped)
 
-### ✏️ v0.155.29 — 18/11/2026 · 14:28 — PC: the bar to scroll a database sideways
+### 🆕 v1.52 — 18/11/2026 · 14:28 — PC: the bar to scroll a database sideways
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1311 tests passed)*
 
-- **[Change]** **[💻 PC]** **The bar to scroll a database sideways**: when a
+- **[New feature]** **[💻 PC]** **The bar to scroll a database sideways**: when a
   table has more properties than fit, or a board more columns, with the
   mouse over it a thin bar appears at its bottom, as long as the part one
   sees; it can be dragged, and a click beside it brings it there. It goes
@@ -3946,10 +3946,10 @@ say that **they still have to be verified on the phone**: when they are,
   points: no bar, the bar with the mouse over it, dragged to the right the
   table scrolls, gone 2 seconds later; where the thumb is)
 
-### ✏️ v0.155.28 — 18/11/2026 · 14:11 — PC: the table of contents on the right of the page
+### 🆕 v1.51 — 18/11/2026 · 14:11 — PC: the table of contents on the right of the page
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1309 tests passed)*
 
-- **[Change]** **[💻 PC]** **The table of contents on the right of the
+- **[New feature]** **[💻 PC]** **The table of contents on the right of the
   page**, as on Notion: in the right margin of a page (also in the Center
   and Side peek) a short line for every point that "Link → In this page"
   offers, in the order of the page: the lines with the pin and those written
@@ -3967,7 +3967,7 @@ say that **they still have to be verified on the phone**: when they are,
   lines, none bright at the top; the list on hover; a click on the second
   brightens the second; at the end of the page the third)
 
-### ✏️ v0.155.27 — 18/11/2026 · 13:49 — Today circled in white in the calendars
+### ✏️ v1.50.1 — 18/11/2026 · 13:49 — Today circled in white in the calendars
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1308 tests passed)*
 
 - **[Change]** **[📱 Mobile]** **[💻 PC]** **Today is circled in white in
@@ -3986,15 +3986,15 @@ say that **they still have to be verified on the phone**: when they are,
   `DesktopCalendarTest` and `DesktopCalendarPropertiesTest` find the column
   of today by its circle (`todayRing`), no longer by its blue
 
-### ✏️ v0.155.26 — 18/11/2026 · 11:41 — Images on the left, in the center or on the right, with a caption and a title
+### 🆕 v1.50 — 18/11/2026 · 11:41 — Images on the left, in the center or on the right, with a caption and a title
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1307 tests passed)*
 
-- **[Change]** **[📱 Mobile]** **[💻 PC]** **An image goes on the left, in
+- **[New feature]** **[📱 Mobile]** **[💻 PC]** **An image goes on the left, in
   the center or on the right**, as on Notion: in its menu, right under
   "View", "Align left", "Center" and "Align right". It keeps its size; with
   "Resize" the side it is aligned to stays still, and "Full resize" puts it
   where it is dragged, as before
-- **[Change]** **[📱 Mobile]** **[💻 PC]** **A caption and a title for an
+- **[New feature]** **[📱 Mobile]** **[💻 PC]** **A caption and a title for an
   image**, under "View" too: "Caption" opens an empty line under the image
   with the cursor in it ("Write a caption…"), "Title" one above it ("Write a
   title…"), and they are written right there. Both are as wide as the image
@@ -4013,10 +4013,10 @@ say that **they still have to be verified on the phone**: when they are,
   title written from the menu, on the right and in the center with it; the
   empty caption goes away)
 
-### ✏️ v0.155.25 — 18/11/2026 · 11:14 — The dividers of Word: double, thick, dotted and wavy
+### 🆕 v1.49 — 18/11/2026 · 11:14 — The dividers of Word: double, thick, dotted and wavy
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1306 tests passed)*
 
-- **[Change]** **[📱 Mobile]** **[💻 PC]** **Four more dividers, as in
+- **[New feature]** **[📱 Mobile]** **[💻 PC]** **Four more dividers, as in
   Word**: written alone at the start of a line, "===" makes a double line,
   "___" a thick line, "***" a dotted line and "~~~" a wavy line, as "---"
   already made the thin one; the characters go away and the cursor goes on
@@ -4032,7 +4032,7 @@ say that **they still have to be verified on the phone**: when they are,
   five written one after the other: five dividers in their styles, and "x"
   on the line under them)
 
-### ✏️ v0.155.24 — 18/11/2026 · 10:57 — Ctrl+A chooses the block first, then the page
+### ✏️ v1.48.3 — 18/11/2026 · 10:57 — Ctrl+A chooses the block first, then the page
 *(Claude Code on the PC; tested by the user on 24/11/2026; not installed on the phone, which was disconnected; 1305 tests passed)*
 
 - **[Change]** **[💻 PC]** **Ctrl+A chooses the block first, then the
@@ -4048,7 +4048,7 @@ say that **they still have to be verified on the phone**: when they are,
   first Ctrl+A chooses the text of "Prima riga" and doesn't veil the others,
   the second veils the page; which line is chosen, empty or already chosen)
 
-### 🔧 v0.155.23.1 — 18/11/2026 · 10:38 — An address copied on its own is pasted as a link
+### 🔧 v1.48.2.1 — 18/11/2026 · 10:38 — An address copied on its own is pasted as a link
 *(Claude Code on the PC; not yet tested by the user; not installed on the phone, which was disconnected; 1304 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile]** **[💻 PC]** **An address copied on its own
@@ -4066,7 +4066,7 @@ say that **they still have to be verified on the phone**: when they are,
   `DesktopPasteKeysTest` (Ctrl+V of an address in a new line of a page: the
   block has the link)
 
-### ✏️ v0.155.23 — 18/11/2026 · 10:09 — PC: no halo around the knob of a switch
+### ✏️ v1.48.2 — 18/11/2026 · 10:09 — PC: no halo around the knob of a switch
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1303 tests passed)*
 
 - **[Change]** **[💻 PC]** **No halo around the knob of a switch**: clicking
@@ -4082,7 +4082,7 @@ say that **they still have to be verified on the phone**: when they are,
   `DesktopSwitchHaloTest` (with the mouse pressed, the Material switch has
   the circle around the knob, the one of the app not)
 
-### ✏️ v0.155.22 — 18/11/2026 · 09:50 — PC: in the Center peek the margins don't change with Full width
+### ✏️ v1.48.1 — 18/11/2026 · 09:50 — PC: in the Center peek the margins don't change with Full width
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1302 tests passed)*
 
 - **[Change]** **[💻 PC]** **In the Center peek a page has the margins of
@@ -4096,10 +4096,10 @@ say that **they still have to be verified on the phone**: when they are,
   Center peek 900 points wide, Full width off and on: the text starts at the
   same point; it failed before the change)
 
-### ✏️ v0.155.21 — 18/11/2026 · 09:33 — PC: the middle mouse button scrolls the page, as in a browser
+### 🆕 v1.48 — 18/11/2026 · 09:33 — PC: the middle mouse button scrolls the page, as in a browser
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1301 tests passed)*
 
-- **[Change]** **[💻 PC]** **The middle mouse button scrolls the page, as
+- **[New feature]** **[💻 PC]** **The middle mouse button scrolls the page, as
   in a browser**: a click with the middle button (the wheel pressed) leaves
   there the round icon with the two arrows, and the page scrolls up or down
   the faster the further the mouse goes above or below it; close to the icon
@@ -4118,10 +4118,10 @@ say that **they still have to be verified on the phone**: when they are,
   and stops when let go; the wheel and Esc stop it; the speed growing with
   the distance)
 
-### ✏️ v0.155.20 — 18/11/2026 · 01:50 — PC: the views of a database in a row
+### 🆕 v1.47 — 18/11/2026 · 01:50 — PC: the views of a database in a row
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1299 tests passed)*
 
-- **[Change]** **[💻 PC]** **All the views of a database in a row**, as on
+- **[New feature]** **[💻 PC]** **All the views of a database in a row**, as on
   Notion: under the title, one tab per view with the icon of its layout and
   its name, the one in front highlighted; a click brings it in front. When
   they don't fit, the row scrolls sideways under its own thin scroll bar (to
@@ -4142,7 +4142,7 @@ say that **they still have to be verified on the phone**: when they are,
   brings it in front without moving the row; the wheel moves the row;
   scrolled to the start, the first; the arrow opens the list)
 
-### 🔧 v0.155.19.1 — 17/11/2026 · 20:16 — Enter on an empty line of a list, and Backspace on its last item
+### 🔧 v1.46.0.1 — 17/11/2026 · 20:16 — Enter on an empty line of a list, and Backspace on its last item
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1298 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile]** **[💻 PC]** **Enter on an empty line that
@@ -4166,7 +4166,7 @@ say that **they still have to be verified on the phone**: when they are,
   end; `enteredOnEmptyLine` and `PageEditorViewModel.resumeHeldLine`. Tests:
   `DesktopHeldEnterTest` (both failed before the fix), `LineBlocksTest`
 
-### ✏️ v0.155.19 — 17/11/2026 · 19:42 — Still numbers with Enter pressed fast, and "- " starts a bulleted list
+### 🆕 v1.46 — 17/11/2026 · 19:42 — Still numbers with Enter pressed fast, and "- " starts a bulleted list
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1293 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile]** **[💻 PC]** **The numbers of a list no longer
@@ -4177,7 +4177,7 @@ say that **they still have to be verified on the phone**: when they are,
   that follows another at the same indent is that one plus one, as the saved
   count says (only a starting number chosen by hand, "5.", changes it), and
   an item the count doesn't know yet gets the number it will have, not "1."
-- **[Change]** **[📱 Mobile]** **[💻 PC]** **"- " starts a bulleted list**,
+- **[New feature]** **[📱 Mobile]** **[💻 PC]** **"- " starts a bulleted list**,
   as on Notion: a dash and a space written alone at the start of a line of
   text make it an item of a bulleted list, and the "- " goes away (as "5."
   starts a numbered list). Also in the lines inside a toggle
@@ -4188,10 +4188,10 @@ say that **they still have to be verified on the phone**: when they are,
   with the database one line behind, with an unknown block and with "5.";
   "- " typed in an empty line, then "x")
 
-### ✏️ v0.155.18 — 17/11/2026 · 18:49 — PC: a blue box to choose the blocks, as on the desktop
+### 🆕 v1.45 — 17/11/2026 · 18:49 — PC: a blue box to choose the blocks, as on the desktop
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1291 tests passed)*
 
-- **[Change]** **[💻 PC]** **A blue box chooses the blocks**, as the files on
+- **[New feature]** **[💻 PC]** **A blue box chooses the blocks**, as the files on
   the desktop of Windows and of the Mac: pressing the mouse outside the text
   (in the margins on the left or on the right, or under the last block) and
   dragging, a light blue box with its border follows the mouse, and the
@@ -4208,7 +4208,7 @@ say that **they still have to be verified on the phone**: when they are,
   "Quattro": the box is drawn and the three blocks are chosen; from under
   the last block up to the one above it: the last two)
 
-### ✏️ v0.155.17 — 17/11/2026 · 18:26 — PC: selecting across lines works as in Notion
+### ✏️ v1.44.1 — 17/11/2026 · 18:26 — PC: selecting across lines works as in Notion
 *(Claude Code on the PC; tested by the user on 17/11/2026; installed on the phone; 1290 tests passed)*
 
 - **[Change]** **[💻 PC]** **Selecting across lines works as in Notion,
@@ -4234,7 +4234,7 @@ say that **they still have to be verified on the phone**: when they are,
   failed inside Compose ("performMeasureAndLayout called during measure
   layout"); the class run twice more passed all its 24 tests
 
-### 🔧 v0.155.16.3 — 17/11/2026 · 14:43 — PC: Shift and the arrows go past a big title, choosing whole blocks
+### 🔧 v1.44.0.3 — 17/11/2026 · 14:43 — PC: Shift and the arrows go past a big title, choosing whole blocks
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1290 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **Shift+Up and Shift+Down no longer stop at a big
@@ -4256,7 +4256,7 @@ say that **they still have to be verified on the phone**: when they are,
   `DesktopPasteSpacingTest` looks only at the start of the lines, where the
   blinking cursor doesn't pass (in the whole suite it joined two lines)
 
-### 🔧 v0.155.16.2 — 17/11/2026 · 13:47 — The lines pasted from OneNote are close together at once
+### 🔧 v1.44.0.2 — 17/11/2026 · 13:47 — The lines pasted from OneNote are close together at once
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1289 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile]** **[💻 PC]** **The lines pasted with a big
@@ -4275,7 +4275,7 @@ say that **they still have to be verified on the phone**: when they are,
   OneNote's HTML: right after Ctrl+V the lines are a line apart, the same as
   later, and in the database they are there once)
 
-### 🔧 v0.155.16.1 — 17/11/2026 · 12:39 — The empty lines at the bottom of a page can be reached again
+### 🔧 v1.44.0.1 — 17/11/2026 · 12:39 — The empty lines at the bottom of a page can be reached again
 *(Claude Code on the PC; tested by the user on 17/11/2026; installed on the phone; 1288 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile]** **[💻 PC]** **The empty lines at the bottom
@@ -4296,7 +4296,7 @@ say that **they still have to be verified on the phone**: when they are,
   a click on the last and the letter goes there), `BlankTapTest` updated
   (with text, a tap below goes to the last line)
 
-### ✏️ v0.155.16 — 17/11/2026 · 11:55 — PC: a real Tab in the text, Tab and Shift+Tab move list items
+### 🆕 v1.44 — 17/11/2026 · 11:55 — PC: a real Tab in the text, Tab and Shift+Tab move list items
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1289 tests passed)*
 
 - **[Change]** **[📱 Mobile]** **[💻 PC]** **A Tab is as wide as in Word
@@ -4304,7 +4304,7 @@ say that **they still have to be verified on the phone**: when they are,
   times the size of the text from the start of the line (like the 1.27 cm of
   Word), so the words after a Tab line up from one line to the next. Before
   it was as narrow as a space. Also the tabs pasted from OneNote or Word
-- **[Change]** **[💻 PC]** **Tab and Shift+Tab as in Word**: in a normal line
+- **[New feature]** **[💻 PC]** **Tab and Shift+Tab as in Word**: in a normal line
   Tab writes a Tab, and Shift+Tab takes away the one just before the cursor.
   In an item of a bulleted or numbered list, with the cursor at the start of
   the item, Tab moves the whole item to the right (a sub-list) and Shift+Tab
@@ -4319,17 +4319,17 @@ say that **they still have to be verified on the phone**: when they are,
   takes away the Tab before the cursor and not a letter; at the start of a
   list item Tab and Shift+Tab move it, in the middle they write a Tab)
 
-### ✏️ v0.155.15 — 17/11/2026 · 11:23 — The calendar shows the properties of the events, in the order of Property visibility
+### 🆕 v1.43 — 17/11/2026 · 11:23 — The calendar shows the properties of the events, in the order of Property visibility
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1288 tests passed)*
 
-- **[Change]** **[📱 Mobile]** **[💻 PC]** **The calendar shows the values of
+- **[New feature]** **[📱 Mobile]** **[💻 PC]** **The calendar shows the values of
   the properties under the name of each event**, as on Notion: in the month,
   in the week and (as long as there's room in the block) in the day, one line
   per property that Property visibility shows and that has a value; the
   empty ones take no room. The events with properties are taller, and so is
   their week. The date that places the event on the calendar isn't repeated
   under it, as the property of the columns on the cards of a board
-- **[Change]** **[📱 Mobile]** **[💻 PC]** **Property visibility puts the
+- **[New feature]** **[📱 Mobile]** **[💻 PC]** **Property visibility puts the
   properties in order by dragging them**: the shown ones have the three lines
   on the right, to hold and drag up or down; the new order is the one of the
   events in the calendar, of the cards and of the columns of the table. Name
@@ -4349,11 +4349,11 @@ say that **they still have to be verified on the phone**: when they are,
   Luogo in Property visibility, the order changes in the database and on the
   event)
 
-### ✏️ v0.155.14 — 17/11/2026 · 10:54 — PC: no gray box under the mouse anywhere, submenus next to their entry
+### ✏️ v1.42.5 — 17/11/2026 · 10:54 — PC: no gray box under the mouse anywhere, submenus next to their entry
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1286 tests passed)*
 
 - **[Change]** **[💻 PC]** **No more light gray box under the mouse,
-  anywhere in the app** (in v0.155.13 only in databases): the button of the
+  anywhere in the app** (in v1.42.4 only in databases): the button of the
   views, the sidebar, the buttons of the bars, the menus of Material, the
   pages… nothing lights up anymore when the mouse passes over; the quick
   flash of the click stays. Also the tabs at the top no longer turn gray
@@ -4374,7 +4374,7 @@ say that **they still have to be verified on the phone**: when they are,
   `DesktopSubmenuTest` (the position, and a menu at the bottom of the window
   whose submenu covers its entry)
 
-### ✏️ v0.155.13 — 17/11/2026 · 10:33 — PC: no gray box under the mouse in databases
+### ✏️ v1.42.4 — 17/11/2026 · 10:33 — PC: no gray box under the mouse in databases
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1284 tests passed)*
 
 - **[Change]** **[💻 PC]** **No more light gray box under the mouse in a
@@ -4389,7 +4389,7 @@ say that **they still have to be verified on the phone**: when they are,
   header of "Voto" the picture doesn't change; before, the header turned
   lighter)
 
-### ✏️ v0.155.12 — 17/11/2026 · 10:06 — PC: Ctrl+V keeps the formatting of the source
+### ✏️ v1.42.3 — 17/11/2026 · 10:06 — PC: Ctrl+V keeps the formatting of the source
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1283 tests passed)*
 
 - **[Change]** **[💻 PC]** **Ctrl+V pastes like "Keep Source Formatting"**:
@@ -4404,7 +4404,7 @@ say that **they still have to be verified on the phone**: when they are,
   only with HTML or "Keep Text Only"). Test:
   `DesktopPasteTest.ctrlVKeepsTheStylesAndColorsOfTheSource`
 
-### ✏️ v0.155.11 — 17/11/2026 · 09:49 — Pasting with "Keep Source Formatting" keeps the colors too
+### ✏️ v1.42.2 — 17/11/2026 · 09:49 — Pasting with "Keep Source Formatting" keeps the colors too
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1282 tests passed)*
 
 - **[Change]** **[📱 Mobile]** **[💻 PC]** **The colors of the copied text
@@ -4431,14 +4431,14 @@ say that **they still have to be verified on the phone**: when they are,
   dark gray and white of the page left out; copied from PageFlow the colors
   come back)
 
-### ✏️ v0.155.10 — 17/11/2026 · 09:19 — PC: the six dots show only with the mouse on them
+### ✏️ v1.42.1 — 17/11/2026 · 09:19 — PC: the six dots show only with the mouse on them
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1279 tests passed)*
 
 - **[Change]** **[💻 PC]** **The six dots show only with the mouse on
   them**: with the mouse on a block of the page, its six dots are still there
   on the left, and can be clicked and dragged as before, but they can't be
   seen until the mouse reaches them. The same for the handle ⋮⋮ of a
-  database's rows (v0.155.9): with the mouse on the row it's invisible, on it
+  database's rows (v1.42): with the mouse on the row it's invisible, on it
   it shows. While dragging they stay visible
 - **[Project]** `BlockHandle`: `hoverable` on the dots, drawn only with the
   mouse on them, while a block is dragged, or with `blockDotsAlwaysShown`
@@ -4447,13 +4447,13 @@ say that **they still have to be verified on the phone**: when they are,
   same for the icon of the row's handle. Tests:
   `DesktopBlockSelectionTest.theSixDotsShowOnlyWithTheMouseOnThem` (on the
   line no dots, on their place they show), `DesktopRowDragTest` (on the row
-  no handle, on it the handle); the three tests changed in v0.155.9 are back
+  no handle, on it the handle); the three tests changed in v1.42 are back
   as before, since the hidden handle no longer gets in the way
 
-### ✏️ v0.155.9 — 17/11/2026 · 08:41 — PC: a database's rows move by dragging them with the mouse
+### 🆕 v1.42 — 17/11/2026 · 08:41 — PC: a database's rows move by dragging them with the mouse
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1278 tests passed)*
 
-- **[Change]** **[💻 PC]** **A database's rows move by dragging them**, in
+- **[New feature]** **[💻 PC]** **A database's rows move by dragging them**, in
   the table and list views: with the mouse over a row, the handle ⋮⋮ appears
   in its left margin; held and dragged, the row turns pale and a blue line
   shows where it will go; released, it goes there. The same rules as "Move
@@ -4469,7 +4469,7 @@ say that **they still have to be verified on the phone**: when they are,
   `DesktopColumnsTest` skip the handle of the row under the mouse when they
   look for the dots of the block
 
-### 🔧 v0.155.8.1 — 17/11/2026 · 00:34 — PC: the arrows of a database's pages also in the peek
+### 🔧 v1.41.0.1 — 17/11/2026 · 00:34 — PC: the arrows of a database's pages also in the peek
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1277 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **The two arrows to go to the page before and
@@ -4483,14 +4483,14 @@ say that **they still have to be verified on the phone**: when they are,
   `DesktopPeekRowArrowsTest` (the middle row in Center peek: down goes to the
   third, up back to the second)
 
-### ✏️ v0.155.8 — 16/11/2026 · 21:52 — PC: keyboard shortcuts for the selected text
+### 🆕 v1.41 — 16/11/2026 · 21:52 — PC: keyboard shortcuts for the selected text
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1276 tests passed)*
 
-- **[Change]** **[💻 PC]** **Shortcuts on the selected text of a page**:
+- **[New feature]** **[💻 PC]** **Shortcuts on the selected text of a page**:
   Ctrl+B bold, Ctrl+I italic, Ctrl+U underline, Ctrl+S strikethrough and
   Ctrl+Shift+S spoiler, as the buttons of the Aa bar. Without selected text
   they do nothing
-- **[Change]** **[💻 PC]** **Ctrl + and Ctrl −, or the wheel with Ctrl,
+- **[New feature]** **[💻 PC]** **Ctrl + and Ctrl −, or the wheel with Ctrl,
   change the size of the selected text**, by the steps of Word (… 14, 16,
   18, 20, 22, 24 …, from 5 to 72), and the zoom stays as it is. Without
   selected text they are still the zoom of the whole app
@@ -4501,7 +4501,7 @@ say that **they still have to be verified on the phone**: when they are,
   `DesktopSelectionShortcutsTest` (the five styles, Ctrl + twice and Ctrl −
   once, the wheel; without a selection Ctrl+B does nothing and Ctrl + zooms)
 
-### 🔧 v0.155.7.2 — 16/11/2026 · 21:20 — A bigger title no longer spreads out the lines around it
+### 🔧 v1.40.1.2 — 16/11/2026 · 21:20 — A bigger title no longer spreads out the lines around it
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1275 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile]** **[💻 PC]** **Changing the size of a line
@@ -4519,7 +4519,7 @@ say that **they still have to be verified on the phone**: when they are,
   the caret back also when lines leave from both sides. Test:
   `DesktopTitleSizeSpacingTest` (failed before the fix)
 
-### 🔧 v0.155.7.1 — 16/11/2026 · 20:36 — Lines in the column of a list: lined up, and the cursor where the text goes
+### 🔧 v1.40.1.1 — 16/11/2026 · 20:36 — Lines in the column of a list: lined up, and the cursor where the text goes
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1273 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile]** **[💻 PC]** **The lines that keep the place
@@ -4540,7 +4540,7 @@ say that **they still have to be verified on the phone**: when they are,
   the `LinkClipboard` of PC and phone; `spansOf` without "\r". Test:
   `DesktopListColumnTest` (failed before the fix)
 
-### ✏️ v0.155.7 — 16/11/2026 · 20:08 — PC: left and right arrows past dividers and titles, Enter and Shift+Enter in lists
+### ✏️ v1.40.1 — 16/11/2026 · 20:08 — PC: left and right arrows past dividers and titles, Enter and Shift+Enter in lists
 *(Claude Code on the PC; tested by the user on 24/11/2026; installed on the phone; 1272 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **The right and left arrows go on to the next or
@@ -4569,7 +4569,7 @@ say that **they still have to be verified on the phone**: when they are,
   `softEnter`, `updateRun(holdNewLine)` and `pendingHeldAfter` (the new line
   is drawn right away in `runPrefixes`). Test: `DesktopListKeysTest`
 
-### 🔧 v0.155.6.1 — 13/11/2026 · 23:45 — PC: up and down arrows go to the right line
+### 🔧 v1.40.0.1 — 13/11/2026 · 23:45 — PC: up and down arrows go to the right line
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1270 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **The up and down arrows go to the line above or
@@ -4584,10 +4584,10 @@ say that **they still have to be verified on the phone**: when they are,
 - **[Project]** `verticalTarget` (the line above/below at the same x of the
   shown text, back to the real text with the `OffsetMapping`),
   `VerticalColumn`, `shiftArrowDirection`, in `arrowKey` and `islandArrowKey`
-  (the jump to another field stays as in v0.153.79.1). Test:
+  (the jump to another field stays as in v1.35.2.1). Test:
   `DesktopPasteKeysTest` (fake clipboard: the Windows one isn't touched)
 
-### ✏️ v0.155.6 — 13/11/2026 · 23:18 — Link property: "Show as" in its menu, faster page titles, a pencil to correct them
+### 🆕 v1.40 — 13/11/2026 · 23:18 — Link property: "Show as" in its menu, faster page titles, a pencil to correct them
 *(Claude Code on the PC; tested by the user on the PC on 24/11/2026, not yet on the phone; installed on the phone; 1269 tests passed)*
 
 - **[Change]** **[📱 Mobile]** **[💻 PC]** **"Show as" of a Link property is
@@ -4597,7 +4597,7 @@ say that **they still have to be verified on the phone**: when they are,
   reads the title of its page by itself (with the internet; without, it shows
   the link and tries again the next time the database is opened), also for
   the links written later
-- **[Change]** **[📱 Mobile]** **[💻 PC]** **A pencil on the right of the
+- **[New feature]** **[📱 Mobile]** **[💻 PC]** **A pencil on the right of the
   title** in the cell: it opens a panel to correct the title that was read;
   left empty, the cell gets the page title again
 - **[Bug fix]** **[📱 Mobile]** **[💻 PC]** **The title of a web page arrives
@@ -4621,7 +4621,7 @@ say that **they still have to be verified on the phone**: when they are,
   `LinkShowDialogTest.theCellMenuHasNoShowAs`/`thePencilEditsTheTitle`/
   `theEmptiedPencilGivesThePageTitleBack`
 
-### ✏️ v0.155.5 — 13/11/2026 · 19:19 — PC: dark window bar, tabs you drag (also into a new window), a taller cover
+### 🆕 v1.39 — 13/11/2026 · 19:19 — PC: dark window bar, tabs you drag (also into a new window), a taller cover
 *(Claude Code on the PC; tested by the user on 14/11/2026; installed on the phone; 1264 tests passed)*
 
 - **[Change]** **[💻 PC]** **The bar at the top of the window** (the one with
@@ -4629,7 +4629,7 @@ say that **they still have to be verified on the phone**: when they are,
   theme, and on Windows 11 with the glass of Windows (what is behind the
   window shows through it, blurred); with the transparency effects of Windows
   switched off, or on Windows 10, it is just dark
-- **[Change]** **[💻 PC]** **The tabs can be dragged**: a tab moves among the
+- **[New feature]** **[💻 PC]** **The tabs can be dragged**: a tab moves among the
   others, as in a browser; a pinned tab moves only among the pinned ones (and
   stays where it is if it is the only one). **Dragged out of the bar** (down
   or up) and released, a tab **opens in a new PageFlow window**, where the
@@ -4638,7 +4638,7 @@ say that **they still have to be verified on the phone**: when they are,
   Ctrl+N; PageFlow closes with the last window. Next time PageFlow opens with
   the tabs of the main window (or, if that one was closed first, of the last
   window left)
-- **[Change]** **[💻 PC]** **The cover of a page can be taller or shorter**:
+- **[New feature]** **[💻 PC]** **The cover of a page can be taller or shorter**:
   dragging its bottom edge (the cursor becomes the up-and-down arrows), from 80
   to 720; the image stays as it is, and more or less of it is shown. In
   "Reposition" **the mouse wheel zooms** in and out, and so do the new − and +
@@ -4661,10 +4661,10 @@ say that **they still have to be verified on the phone**: when they are,
   "Save"). The bar of the window can't be photographed in the tests: to be
   checked by the user
 
-### ✏️ v0.155.4 — 13/11/2026 · 18:47 — "Cell spoiler": cover any cell of a table
+### 🆕 v1.38 — 13/11/2026 · 18:47 — "Cell spoiler": cover any cell of a table
 *(Claude Code on the PC; tested by the user on the PC on 14/11/2026 and on the phone on 24/11/2026; installed on the phone; 1261 tests passed)*
 
-- **[Change]** **[📱 Mobile]** **[💻 PC]** **"Cell spoiler"** in "Database
+- **[New feature]** **[📱 Mobile]** **[💻 PC]** **"Cell spoiler"** in "Database
   settings" (the button with the sliders at the right of the database bar),
   for databases and simple databases in the table view: switched on, **a tap
   (or a click) on any cell covers it with the same veil as the spoiler of the
@@ -4686,7 +4686,7 @@ say that **they still have to be verified on the phone**: when they are,
   `CellSpoilerTest` (on the phone: switched on from "Database settings", a tap
   covers without opening the field, another uncovers)
 
-### ✏️ v0.155.3 — 13/11/2026 · 18:16 — Room at the bottom of every page, and "Back" only far down
+### ✏️ v1.37.3 — 13/11/2026 · 18:16 — Room at the bottom of every page, and "Back" only far down
 *(Claude Code on the PC; tested by the user on the PC on 14/11/2026 and on the phone on 24/11/2026; installed on the phone; 1259 tests passed)*
 
 - **[Change]** **[📱 Mobile]** **[💻 PC]** **Every page ends with the room
@@ -4708,8 +4708,8 @@ say that **they still have to be verified on the phone**: when they are,
   lines: not there two screens down, there at the bottom, gone after two
   seconds still, back scrolling down again)
 
-### ✏️ v0.155.2 — 13/11/2026 · 17:51 — The main property like the others: change its type, hide it
-*(Claude Code on the PC; tested by the user on 24/11/2026 (on the PC with the fix of v0.155.41); installed on the phone; 1258 tests passed)*
+### ✏️ v1.37.2 — 13/11/2026 · 17:51 — The main property like the others: change its type, hide it
+*(Claude Code on the PC; tested by the user on 24/11/2026 (on the PC with the fix of v1.55.1); installed on the phone; 1258 tests passed)*
 
 - **[Change]** **[📱 Mobile]** **[💻 PC]** **The main property ("Aa Name")
   changes type**, from "Change type" in its menu, as the other properties:
@@ -4742,7 +4742,7 @@ say that **they still have to be verified on the phone**: when they are,
   `DesktopDatabaseTableTest` (with Name hidden the table starts from "Voto"
   and OPEN appears in its cell)
 
-### ✏️ v0.155.1 — 13/11/2026 · 15:12 — No grey background in Recents
+### ✏️ v1.37.1 — 13/11/2026 · 15:12 — No grey background in Recents
 *(Claude Code on the PC; tested by the user on the PC on 14/11/2026 and on the phone on 24/11/2026; installed on the phone; 1254 tests passed)*
 
 - **[Change]** **[📱 Mobile]** **[💻 PC]** **No grey background in
@@ -4754,8 +4754,8 @@ say that **they still have to be verified on the phone**: when they are,
   current page. Test: `DesktopLibraryTest` (on the line of the open page the
   background is that of the sidebar)
 
-### 🆕 v0.155 — 13/11/2026 · 14:49 — Recents in the sidebar, and the Library
-*(Claude Code on the PC; seen by the user on the phone, who asked for no grey background in Recents (v0.155.1); installed on the phone; 1254 tests passed)*
+### 🆕 v1.37 — 13/11/2026 · 14:49 — Recents in the sidebar, and the Library
+*(Claude Code on the PC; seen by the user on the phone, who asked for no grey background in Recents (v1.37.1); installed on the phone; 1254 tests passed)*
 
 - **[New feature]** **[📱 Mobile]** **[💻 PC]** **Recents in the sidebar**,
   as in Notion: under the tree of the pages, the last ten pages opened on
@@ -4780,7 +4780,7 @@ say that **they still have to be verified on the phone**: when they are,
   Recents and Favorites; how long ago), `DesktopLibraryTest` (the section and
   the wide Library on the PC)
 
-### 🆕 v0.154 — 13/11/2026 · 14:26 — A recurring event, ticked, goes to its next date
+### 🆕 v1.36 — 13/11/2026 · 14:26 — A recurring event, ticked, goes to its next date
 *(Claude Code on the PC; tested by the user on the PC on 14/11/2026, not yet on the phone; installed on the phone; 1250 tests passed)*
 
 - **[New feature]** **[📱 Mobile]** **[💻 PC]** **Ticking a recurring event
@@ -4804,7 +4804,7 @@ say that **they still have to be verified on the phone**: when they are,
   written as ticked and the date a month later; a date that does not repeat
   and a table not grouped: the usual tick)
 
-### ✏️ v0.153.80 — 13/11/2026 · 13:59 — No line at the end of a database
+### ✏️ v1.35.3 — 13/11/2026 · 13:59 — No line at the end of a database
 *(Claude Code on the PC; tested by the user on the PC on 14/11/2026, not yet on the phone; installed on the phone; 1242 tests passed)*
 
 - **[Removed]** **[📱 Mobile]** **[💻 PC]** **The line at the end of a
@@ -4813,7 +4813,7 @@ say that **they still have to be verified on the phone**: when they are,
 - **[Project]** The `HorizontalDivider` after `DatabaseContent` in
   `BlockRow` (and its `database-end-divider` test tag) is gone
 
-### 🔧 v0.153.79.1 — 13/11/2026 · 13:39 — The arrows up and down go to the next line
+### 🔧 v1.35.2.1 — 13/11/2026 · 13:39 — The arrows up and down go to the next line
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1242 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **The arrows up and down got stuck or jumped**:
@@ -4834,7 +4834,7 @@ say that **they still have to be verified on the phone**: when they are,
   letter in the line above; before, from the bullet on everything ended at
   the end of the same line)
 
-### ✏️ v0.153.79 — 13/11/2026 · 13:19 — A smaller right margin
+### ✏️ v1.35.2 — 13/11/2026 · 13:19 — A smaller right margin
 *(Claude Code on the PC; tested by the user on 14/11/2026; installed on the phone; 1241 tests passed)*
 
 - **[Change]** **[💻 PC]** **The right margin of a page is smaller than the
@@ -4847,8 +4847,8 @@ say that **they still have to be verified on the phone**: when they are,
   coordinates of `DesktopColumnsTest` (the group of columns now ends at 876
   of 900)
 
-### ✏️ v0.153.78 — 13/11/2026 · 12:57 — Half the left margin; every column as far from its edge as the first
-*(Claude Code on the PC; seen by the user, who asked for a smaller right margin too (v0.153.79); installed on the phone; 1241 tests passed)*
+### ✏️ v1.35.1 — 13/11/2026 · 12:57 — Half the left margin; every column as far from its edge as the first
+*(Claude Code on the PC; seen by the user, who asked for a smaller right margin too (v1.35.2); installed on the phone; 1241 tests passed)*
 
 - **[Change]** **[💻 PC]** **The left margin of a page is half**: 33
   points instead of 66, so the text starts at 53 instead of 86 and a
@@ -4867,20 +4867,20 @@ say that **they still have to be verified on the phone**: when they are,
   and `DesktopToggleMemoryTest` moved by 33 points; the two databases side by
   side: the second one 33 points after the edge
 
-### ✏️ v0.153.77 — 13/11/2026 · 10:06 — Columns resized with the mouse; files dragged in from outside; images at their own size
+### 🆕 v1.35 — 13/11/2026 · 10:06 — Columns resized with the mouse; files dragged in from outside; images at their own size
 *(Claude Code on the PC; tested by the user on the PC on 14/11/2026, not yet on the phone; installed on the phone; 1241 tests passed)*
 
-- **[Change]** **[💻 PC]** **The columns of a page are resized with the
+- **[New feature]** **[💻 PC]** **The columns of a page are resized with the
   mouse**, like the columns of a database: in the space between two columns
   the pointer becomes the double arrow and a blue line appears; dragging it,
   the two columns next to it get wider and narrower (none below a tenth of the
   group), and the widths stay. Before, the columns were always the same width
-- **[Change]** **[💻 PC]** **Images side by side**: an image goes into a
+- **[New feature]** **[💻 PC]** **Images side by side**: an image goes into a
   column like any block, with its six dots (they are at the top of the
   image) taken onto the left or right edge of another block, also of another
   image. Now that an image keeps its own size (below), two fit one next to
   the other
-- **[Change]** **[💻 PC]** **Files dragged in from outside**, as in Notion:
+- **[New feature]** **[💻 PC]** **Files dragged in from outside**, as in Notion:
   an image or a file taken from File Explorer and brought over a page shows
   the same blue line as a block moved with the six dots — between two lines,
   or vertical on the edge of a block to put it in a column — and where it is
@@ -4907,10 +4907,10 @@ say that **they still have to be verified on the phone**: when they are,
   484 of 768, saved), files from outside where the blue line says (beside:
   columns; below: in a row; a PNG an image, a .txt a file)
 
-### ✏️ v0.153.76 — 13/11/2026 · 09:18 — The right-click menu on the PC; database columns resized with the mouse
+### 🆕 v1.34 — 13/11/2026 · 09:18 — The right-click menu on the PC; database columns resized with the mouse
 *(Claude Code on the PC; tested by the user on 14/11/2026; installed on the phone; 1237 tests passed)*
 
-- **[Change]** **[💻 PC]** **The right-click menu of a page**: a right
+- **[New feature]** **[💻 PC]** **The right-click menu of a page**: a right
   click on a line opens, one under the other, what on the phone is in the bar
   above the keyboard, in the same order: Block options (the six dots), Copy,
   Paste, Cut, Select all, Outdent, Indent, Move up, Move down, Add or change
@@ -4926,7 +4926,7 @@ say that **they still have to be verified on the phone**: when they are,
   cursor where it is clicked, unless it is inside the selected text, which
   stays selected for Bold, the colour or Copy. Esc or a click outside closes
   it. Before, the right click opened only Cut, Copy and Paste
-- **[Change]** **[💻 PC]** **Database columns are resized with the
+- **[New feature]** **[💻 PC]** **Database columns are resized with the
   mouse**, as in Notion: with the mouse on the line between two column titles
   the pointer becomes the double arrow and the line turns blue; dragging it to
   the right the column on its left gets wider, to the left narrower, and the
@@ -4946,11 +4946,11 @@ say that **they still have to be verified on the phone**: when they are,
   the mouse; dragged 100 points to the right, Name is 300 wide and the line
   stays there)
 
-### 🔧 v0.153.75.1 — 13/11/2026 · 08:37 — The compact calendar also on the phone
+### 🔧 v1.33.0.1 — 13/11/2026 · 08:37 — The compact calendar also on the phone
 *(Claude Code on the PC; tested by the user on the phone on 14/11/2026; installed on the phone; 1234 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile]** **The calendar's month on the phone was still
-  tall and mostly empty**: v0.153.75 made the weeks compact only on the PC,
+  tall and mostly empty**: v1.33 made the weeks compact only on the PC,
   and on the phone every page with a date kept a line of its own in every
   week, as before. Now the phone works like the PC: each week puts its events
   in its first free lines, at most five a day, and a day with more has
@@ -4962,10 +4962,10 @@ say that **they still have to be verified on the phone**: when they are,
   `wrapContentWidth(unbounded = true)`. Test: `CalendarPhoneTest` (Robolectric,
   eight events today: five and Show more, eight and Show less, five again)
 
-### ✏️ v0.153.75 — 13/11/2026 · 08:19 — The scroll bar can be dragged; calendars from Monday, five events a day
-*(Claude Code on the PC; seen by the user on the phone, where the calendar was not compact: fixed in v0.153.75.1; 1233 tests passed)*
+### 🆕 v1.33 — 13/11/2026 · 08:19 — The scroll bar can be dragged; calendars from Monday, five events a day
+*(Claude Code on the PC; seen by the user on the phone, where the calendar was not compact: fixed in v1.33.0.1; 1233 tests passed)*
 
-- **[Change]** **[💻 PC]** **The scroll bar on the right of a page can be
+- **[New feature]** **[💻 PC]** **The scroll bar on the right of a page can be
   dragged with the mouse**: it appears also with the mouse over it, it is
   grabbed and the page follows it; a click on its track brings it there. The
   wheel over it still scrolls the page. On the phone it stays as it was,
@@ -4993,7 +4993,7 @@ say that **they still have to be verified on the phone**: when they are,
   dragged down the page follows, a click at the bottom of the track takes
   the page to the end)
 
-### 🔧 v0.153.74.2 — 13/11/2026 · 00:30 — No six dots of their own for a group of columns
+### 🔧 v1.32.2.2 — 13/11/2026 · 00:30 — No six dots of their own for a group of columns
 *(Claude Code on the PC; tested by the user on 13/11/2026; installed on the phone; 1231 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **Extra six dots in the middle of a database in
@@ -5013,8 +5013,8 @@ say that **they still have to be verified on the phone**: when they are,
   `DesktopBlockSelectionTest` (many databases in a row, with a group of
   columns below, the wheel down and up: the dots on the first title)
 
-### 🔧 v0.153.74.1 — 12/11/2026 · 22:51 — The six dots follow the page when it moves under a still mouse
-*(Claude Code on the PC; tested by the user on 16/11/2026; installed on the phone with v0.153.74.2; 1229 tests passed)*
+### 🔧 v1.32.2.1 — 12/11/2026 · 22:51 — The six dots follow the page when it moves under a still mouse
+*(Claude Code on the PC; tested by the user on 16/11/2026; installed on the phone with v1.32.2.2; 1229 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **Six dots appeared out of nowhere**, next to a
   line in the middle of a database's list, far from its title: with the mouse
@@ -5032,7 +5032,7 @@ say that **they still have to be verified on the phone**: when they are,
   five new lines above it move it down and the dots go with it; without the
   fix they stayed in the air)
 
-### ✏️ v0.153.74 — 12/11/2026 · 20:35 — Every block can be deleted; databases in columns
+### ✏️ v1.32.2 — 12/11/2026 · 20:35 — Every block can be deleted; databases in columns
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1228 tests passed)*
 
 - **[Change]** **[📱 Mobile]** **[💻 PC]** **Every block can be deleted from
@@ -5059,7 +5059,7 @@ say that **they still have to be verified on the phone**: when they are,
   side by side, with no line above their titles and the dots halfway up
   "LIBRI")
 
-### ✏️ v0.153.73 — 12/11/2026 · 20:05 — At most four columns, also by dragging
+### ✏️ v1.32.1 — 12/11/2026 · 20:05 — At most four columns, also by dragging
 *(Claude Code on the PC; installed on the phone; 1225 tests passed)*
 
 - **[Change]** **[💻 PC]** **A group has at most four columns**, like the
@@ -5076,10 +5076,10 @@ say that **they still have to be verified on the phone**: when they are,
   three, a line moved between columns of a full group),
   `DesktopBlockSelectionTest` (no vertical line next to a full group)
 
-### ✏️ v0.153.72 — 12/11/2026 · 19:49 — Columns by dragging, as in Notion
+### 🆕 v1.32 — 12/11/2026 · 19:49 — Columns by dragging, as in Notion
 *(Claude Code on the PC; tested by the user on 12/11/2026; installed on the phone; 1224 tests passed)*
 
-- **[Change]** **[💻 PC]** **Columns by dragging**, as in Notion: dragging a
+- **[New feature]** **[💻 PC]** **Columns by dragging**, as in Notion: dragging a
   block by its six dots **over the start or the end of another block's
   text**, the blue line becomes **vertical**, on the left or on the right,
   and letting go the block goes beside it. Two blocks of the page become two
@@ -5108,7 +5108,7 @@ say that **they still have to be verified on the phone**: when they are,
   the dots next to "DESTRA"), `DesktopBlockSelectionTest` (where a dragged
   block lands)
 
-### ✏️ v0.153.71 — 12/11/2026 · 19:23 — New columns are blocks you can see
+### ✏️ v1.31.2 — 12/11/2026 · 19:23 — New columns are blocks you can see
 *(Claude Code on the PC; tested by the user on 16/11/2026; installed on the phone; 1216 tests passed)*
 
 - **[Change]** **[💻 PC]** **"Create two/three/four columns" makes blocks you
@@ -5124,7 +5124,7 @@ say that **they still have to be verified on the phone**: when they are,
   the second column, at the height of the first line, and the letters go
   there)
 
-### ✏️ v0.153.70 — 12/11/2026 · 19:00 — Enter chooses the entry of the "/" menu
+### ✏️ v1.31.1 — 12/11/2026 · 19:00 — Enter chooses the entry of the "/" menu
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1215 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile]** **[💻 PC]** **In the "/" menu Enter went to
@@ -5146,7 +5146,7 @@ say that **they still have to be verified on the phone**: when they are,
   `DesktopColumnsTest` ("/two" and Enter, "/create two columns" and Enter,
   "/", ↓, ↓ and Enter makes a numbered list, "e/o" and Enter stays text)
 
-### 🔧 v0.153.69.1 — 12/11/2026 · 18:29 — The columns: the lines around them, Enter inside them and the six dots
+### 🔧 v1.31.0.1 — 12/11/2026 · 18:29 — The columns: the lines around them, Enter inside them and the six dots
 *(Claude Code on the PC; tested by the user on 16/11/2026; installed on the phone; 1211 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **After "Create two columns" the lines around
@@ -5174,10 +5174,10 @@ say that **they still have to be verified on the phone**: when they are,
   column). On the PC the keys are now typed in the tests as Windows sends
   them (`KEY_TYPED`)
 
-### ✏️ v0.153.69 — 12/11/2026 · 17:57 — Side-by-side columns: created on the PC, one below the other on the phone
+### 🆕 v1.31 — 12/11/2026 · 17:57 — Side-by-side columns: created on the PC, one below the other on the phone
 *(Claude Code on the PC; installed on the phone; 1209 tests passed)*
 
-- **[Change]** **[💻 PC]** **Side-by-side columns**, as in Notion: in the "/"
+- **[New feature]** **[💻 PC]** **Side-by-side columns**, as in Notion: in the "/"
   and "+" menus there are **Create two columns**, **Create three columns**
   and **Create four columns**. An empty line becomes the columns; from a
   line with text they go just below it. Each column starts with an empty
@@ -5212,8 +5212,8 @@ say that **they still have to be verified on the phone**: when they are,
   three entries, side by side on the drawn page), `ColumnsPhoneTest` (one
   below the other in reading order; no entries in the phone's menus)
 
-### ✏️ v0.153.68 — 12/11/2026 · 15:25 — A kind of block the app doesn't know becomes a line of text
-*(Claude Code on the PC; installed on the phone with v0.153.69; 1200 tests passed)*
+### ✏️ v1.30.1 — 12/11/2026 · 15:25 — A kind of block the app doesn't know becomes a line of text
+*(Claude Code on the PC; installed on the phone with v1.31; 1200 tests passed)*
 
 - **[Change]** **[📱 Mobile]** **[💻 PC]** **A block of a kind this version
   of the app doesn't know** (one coming with the Wi‑Fi sync or a backup from
@@ -5226,7 +5226,7 @@ say that **they still have to be verified on the phone**: when they are,
   one. Test: `DesktopRepositoryTest` (a block with the kind `COLUMN_LIST`
   written in the database reads as a paragraph, and keeps its name there)
 
-### 🔧 v0.153.67.1 — 12/11/2026 · 15:04 — On the PC the wheel scrolls the page while dragging a block
+### 🔧 v1.30.0.1 — 12/11/2026 · 15:04 — On the PC the wheel scrolls the page while dragging a block
 *(Claude Code on the PC; installed on the phone; 1199 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **While dragging a block by its six dots the
@@ -5246,10 +5246,10 @@ say that **they still have to be verified on the phone**: when they are,
   passes on the scroll events. Tests: `DesktopBlockSelectionTest` (the wheel
   while dragging; a database with rows moved up and down)
 
-### ✏️ v0.153.67 — 12/11/2026 · 14:43 — On the PC blocks move by dragging the six dots
+### 🆕 v1.30 — 12/11/2026 · 14:43 — On the PC blocks move by dragging the six dots
 *(Claude Code on the PC; installed on the phone; 1198 tests passed)*
 
-- **[Change]** **[💻 PC]** **Holding the six dots next to a block and
+- **[New feature]** **[💻 PC]** **Holding the six dots next to a block and
   dragging moves it**, as in Notion: a blue line shows where it will land,
   above or below the block under the mouse, and near the top or bottom edge
   the page scrolls by itself. It works for lines of text, pages, databases,
@@ -5264,7 +5264,7 @@ say that **they still have to be verified on the phone**: when they are,
   (`edgeScrollStep`). Tests: `DesktopBlockSelectionTest` (where a block
   lands; a line dragged to the bottom, the divider to the top)
 
-### ✏️ v0.153.66 — 12/11/2026 · 14:01 — On the PC no tab bar with a single tab
+### ✏️ v1.29.1 — 12/11/2026 · 14:01 — On the PC no tab bar with a single tab
 *(Claude Code on the PC; tested by the user on 14/11/2026; installed on the phone; 1194 tests passed)*
 
 - **[Change]** **[💻 PC]** **With a single tab open the tab bar isn't
@@ -5277,10 +5277,10 @@ say that **they still have to be verified on the phone**: when they are,
   coordinates. Test: `DesktopPeekTest` (one tab: no bar; Ctrl+T: the bar with
   two; Ctrl+W: gone again)
 
-### ✏️ v0.153.65 — 12/11/2026 · 13:46 — On the PC Ctrl+T and Ctrl+W for the tabs
+### 🆕 v1.29 — 12/11/2026 · 13:46 — On the PC Ctrl+T and Ctrl+W for the tabs
 *(Claude Code on the PC; tested by the user on 14/11/2026; installed on the phone; 1194 tests passed)*
 
-- **[Change]** **[💻 PC]** **Ctrl+T** opens a new tab on the main menu, like
+- **[New feature]** **[💻 PC]** **Ctrl+T** opens a new tab on the main menu, like
   the + of the tab bar, and **Ctrl+W** closes the open one, like its ×, as
   in browsers. They work from anywhere in the window, even while writing.
   Not yet tested by the user
@@ -5288,10 +5288,10 @@ say that **they still have to be verified on the phone**: when they are,
   on the PC and read by the window (`Main.kt`). Test: `DesktopPeekTest`
   (Ctrl+T adds the second tab to the bar, Ctrl+W takes it away)
 
-### ✏️ v0.153.64 — 12/11/2026 · 13:24 — On the PC pages in Center peek, Side peek, Full page or a new tab
+### 🆕 v1.28 — 12/11/2026 · 13:24 — On the PC pages in Center peek, Side peek, Full page or a new tab
 *(Claude Code on the PC; tested by the user on 14/11/2026; installed on the phone; 1193 tests passed)*
 
-- **[Change]** **[💻 PC]** **Pages and databases open in four ways**, as in
+- **[New feature]** **[💻 PC]** **Pages and databases open in four ways**, as in
   Notion, clicking a page in a block (a page link) or a database row:
   **Center peek**, a fixed window in the middle with the rest darkened (a
   click outside or Esc closes it); **Side peek**, a panel on the right, half
@@ -5301,14 +5301,14 @@ say that **they still have to be verified on the phone**: when they are,
   start **Center peek**. The sidebar, the path at the top, the search and
   the favorites keep opening full page, as in Notion. Not yet tested by the
   user
-- **[Change]** **[💻 PC]** **"Open as…"** with the right click on a page in a
+- **[New feature]** **[💻 PC]** **"Open as…"** with the right click on a page in a
   block or on a database row, right above "Edit icon" / "Icon": the four ways
   for that time
-- **[Change]** **[💻 PC]** **At the top left of a peek** (as in the user's
+- **[New feature]** **[💻 PC]** **At the top left of a peek** (as in the user's
   photo): close (× or »), "Open as full page" (⤢) and **the button of the
   way**, with the four choices and the tick on the current one. A page
   clicked inside a peek takes its place
-- **[Change]** **[💻 PC]** **Tabs, like a browser's**: a bar at the top of
+- **[New feature]** **[💻 PC]** **Tabs, like a browser's**: a bar at the top of
   the window, each tab with its page and its own history (back). + opens a
   new one on the main menu, × closes it (it shows on the active tab or with
   the mouse over); right click: "Pin tab" puts it on the left, reduced to
@@ -5332,10 +5332,10 @@ say that **they still have to be verified on the phone**: when they are,
   back; a pinned tab just the icon); the tests drawing the whole app moved
   down by the tab bar
 
-### ✏️ v0.153.63 — 12/11/2026 · 10:37 — On the PC "Full width" or the page in the middle, as in Notion
+### 🆕 v1.27 — 12/11/2026 · 10:37 — On the PC "Full width" or the page in the middle, as in Notion
 *(Claude Code on the PC; tested by the user on 14/11/2026; installed on the phone; 1190 tests passed)*
 
-- **[Change]** **[💻 PC]** **"Full width"** in a page's three dots, as in
+- **[New feature]** **[💻 PC]** **"Full width"** in a page's three dots, as in
   Notion: on, the text is as wide as the space, as before; off, it sits in a
   column 637 points wide (Notion's, with the PC's fonts) **in the middle of
   the space next to the sidebar**: pinning or closing the sidebar, or
@@ -5353,7 +5353,7 @@ say that **they still have to be verified on the phone**: when they are,
   phone). Test: `DesktopPageWidthTest` (the margin for each width; a centred
   page starting at 381 in a 1400 window, back at 86 in full width)
 
-### ✏️ v0.153.62 — 12/11/2026 · 10:10 — On the PC the windows as large as what they hold
+### ✏️ v1.26.7 — 12/11/2026 · 10:10 — On the PC the windows as large as what they hold
 *(Claude Code on the PC; tested by the user on 14/11/2026; installed on the phone; 1188 tests passed)*
 
 - **[Change]** **[💻 PC]** **"Set time" and "Set date" are a small card in
@@ -5377,7 +5377,7 @@ say that **they still have to be verified on the phone**: when they are,
   `SamsungPickerDialog` has a `pcWidth`. Test: `DesktopDialogSizesTest`
   ("Repeat", "Custom recurrence" and "Set time" measured in the picture)
 
-### ✏️ v0.153.61 — 12/11/2026 · 09:53 — On the PC the file windows of Windows 11
+### ✏️ v1.26.6 — 12/11/2026 · 09:53 — On the PC the file windows of Windows 11
 *(Claude Code on the PC; tested by the user on 14/11/2026; installed on the phone; 1187 tests passed)*
 
 - **[Change]** **[💻 PC]** **Choosing or saving a file opens Windows' own
@@ -5399,7 +5399,7 @@ say that **they still have to be verified on the phone**: when they are,
   (even a file name). Test: `DesktopFileDialogTest` (the filter, the
   arguments, PowerShell preparing the dialog without opening it)
 
-### 🔧 v0.153.60.2 — 12/11/2026 · 09:33 — On the PC ☺️ and ♥️ in colour in titles, cells and the sidebar too
+### 🔧 v1.26.5.2 — 12/11/2026 · 09:33 — On the PC ☺️ and ♥️ in colour in titles, cells and the sidebar too
 *(Claude Code on the PC; tested by the user on 14/11/2026; installed on the phone; 1185 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** The emoji Windows also has as letters (☺️, ♥️,
@@ -5415,7 +5415,7 @@ say that **they still have to be verified on the phone**: when they are,
   `PageBreadcrumb`. Test: `DesktopEmojiTest` (♥️ red in a sidebar name and
   in a text field)
 
-### 🔧 v0.153.60.1 — 12/11/2026 · 09:20 — On the PC ☺️, ♥️ and the other emoji Windows also has as letters, in colour
+### 🔧 v1.26.5.1 — 12/11/2026 · 09:20 — On the PC ☺️, ♥️ and the other emoji Windows also has as letters, in colour
 *(Claude Code on the PC; tested by the user on 14/11/2026; installed on the phone; 1184 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **☺️, ♥️ ♠️ ♦️ ♣️, ♀️ ♂️, ‼️, the arrows ↔️ ↕️,
@@ -5440,7 +5440,7 @@ say that **they still have to be verified on the phone**: when they are,
   Tests: `DesktopEmojiTest` (the sequences; ☺️ yellow as an icon, ♥️ red in
   the text, white without the fix)
 
-### ✏️ v0.153.60 — 12/11/2026 · 09:01 — On the PC Google's emoji, with the flags
+### ✏️ v1.26.5 — 12/11/2026 · 09:01 — On the PC Google's emoji, with the flags
 *(Claude Code on the PC; tested by the user on 14/11/2026; installed on the phone; 1182 tests passed)*
 
 - **[Change]** **[💻 PC]** **Google's emoji on the PC**, the same as on
@@ -5462,7 +5462,7 @@ say that **they still have to be verified on the phone**: when they are,
   Windows emoji come back and `DesktopEmojiTest` (the 🇮🇹 flag in green
   and red with the normal, Serif and Monospace text) fails
 
-### ✏️ v0.153.59 — 12/11/2026 · 08:07 — The README and the Patch Notes in English, without personal data
+### ✏️ v1.26.4 — 12/11/2026 · 08:07 — The README and the Patch Notes in English, without personal data
 *(Claude Code on the PC; tested by the user on the PC on 14/11/2026, not yet on the phone; installed on the phone; 1181 tests passed)*
 
 - **[Change]** **[📱 Mobile]** **[💻 PC]** **The Patch Notes in English**:
@@ -5482,7 +5482,7 @@ say that **they still have to be verified on the phone**: when they are,
   `UNKNOWN_TIME` is "time not recorded", `REVIEW_TAG` is "[To review]", and
   `PatchNotesTest` checks the English labels and platforms (🌍 All)
 
-### ✏️ v0.153.58 — 11/11/2026 · 18:07 — Closed groups stay closed, and on the PC the six dots a bit further away
+### ✏️ v1.26.3 — 11/11/2026 · 18:07 — Closed groups stay closed, and on the PC the six dots a bit further away
 *(Claude Code on the PC; tested by the user on the PC on 14/11/2026, not yet on the phone; installed on the phone; 1181 tests passed)*
 
 - **[Change]** **[📱 Mobile]** **[💻 PC]** **A closed group in a database
@@ -5505,7 +5505,7 @@ say that **they still have to be verified on the phone**: when they are,
   `DesktopBlockSelectionTest` (the dots further from the title);
   `BoardLayoutTest` keeps the closed bands itself, like the view
 
-### 🔧 v0.153.57.1 — 11/11/2026 · 17:38 — A tag in an empty select cell
+### 🔧 v1.26.2.1 — 11/11/2026 · 17:38 — A tag in an empty select cell
 *(Claude Code on the PC; tested by the user on the PC on 14/11/2026, not yet on the phone; installed on the phone; 1179 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile]** **[💻 PC]** **In an empty select or
@@ -5519,7 +5519,7 @@ say that **they still have to be verified on the phone**: when they are,
   a minimum of 18. Test: in `DesktopDatabaseTableTest` the click on an
   empty "Day" cell opens the tag picker; before the fix it failed
 
-### ✏️ v0.153.57 — 11/11/2026 · 17:21 — On the PC the full-page database with Notion's margins
+### ✏️ v1.26.2 — 11/11/2026 · 17:21 — On the PC the full-page database with Notion's margins
 *(Claude Code on the PC; tested by the user on 14/11/2026; installed on the phone; 1178 tests passed)*
 
 - **[Project]** **[💻 PC]** **The database opened full page has the
@@ -5533,7 +5533,7 @@ say that **they still have to be verified on the phone**: when they are,
   database name starts after the margin; `DesktopDatabaseTableTest` with
   the clicks moved and the right margin empty
 
-### ✏️ v0.153.56 — 11/11/2026 · 17:05 — On the PC a long title wraps
+### ✏️ v1.26.1 — 11/11/2026 · 17:05 — On the PC a long title wraps
 *(Claude Code on the PC; tested by the user on 14/11/2026; installed on the phone; 1178 tests passed)*
 
 - **[Project]** **[💻 PC]** **A page's title wraps** when it is longer
@@ -5546,10 +5546,10 @@ say that **they still have to be verified on the phone**: when they are,
   `DesktopNotionSizesTest` a long title takes several lines in a narrow
   window, and Enter doesn't change it
 
-### ✏️ v0.153.55 — 11/11/2026 · 16:53 — On the PC zoom like in a browser: Ctrl +, Ctrl − and Ctrl with the wheel
+### 🆕 v1.26 — 11/11/2026 · 16:53 — On the PC zoom like in a browser: Ctrl +, Ctrl − and Ctrl with the wheel
 *(Claude Code on the PC; tested by the user on 14/11/2026; installed on the phone; 1177 tests passed)*
 
-- **[Project]** **[💻 PC]** **Zoom, like in a browser**: Ctrl + (also
+- **[New feature]** **[💻 PC]** **Zoom, like in a browser**: Ctrl + (also
   Ctrl = and the keypad "+") zooms in, Ctrl − zooms out, and so does the
   wheel with Ctrl held (up zooms in). The steps are Chrome's, from 50% to
   300%. It doesn't enlarge an image: the whole app gets bigger (text,
@@ -5565,7 +5565,7 @@ say that **they still have to be verified on the phone**: when they are,
   more times, Ctrl with the wheel zooms without scrolling and without
   Ctrl the wheel scrolls)
 
-### ✏️ v0.153.54 — 11/11/2026 · 16:39 — On the PC the sports widget's full standings, with all the teams
+### ✏️ v1.25.1 — 11/11/2026 · 16:39 — On the PC the sports widget's full standings, with all the teams
 *(Claude Code on the PC; tested by the user on 14/11/2026; installed on the phone; 1174 tests passed)*
 
 - **[Project]** **[💻 PC]** **The standings are shown whole**: they were
@@ -5578,10 +5578,10 @@ say that **they still have to be verified on the phone**: when they are,
 - **[Project]** `TableHeight` in `SidebarSports.kt`. Tested with the real
   Serie A standings of 11/11: all 20 teams, about 700 tall
 
-### ✏️ v0.153.53 — 11/11/2026 · 16:27 — On the PC "Players" with the cards, on its own, and "Show less"
+### 🆕 v1.25 — 11/11/2026 · 16:27 — On the PC "Players" with the cards, on its own, and "Show less"
 *(Claude Code on the PC; tested by the user on 14/11/2026; installed on the phone; 1174 tests passed)*
 
-- **[Project]** **[💻 PC]** **The sports widget's "Players"**: besides
+- **[New feature]** **[💻 PC]** **The sports widget's "Players"**: besides
   goals and assists there are again the yellow and red cards, as on the
   phone, complete too (the top ten and then all). The box opened from
   "Players" shows only the players, and the one opened from "Standings"
@@ -5594,7 +5594,7 @@ say that **they still have to be verified on the phone**: when they are,
   `WidgetStrings.showLess`. Test: in `DesktopSportsWidgetTest` the
   standings box has no tabs
 
-### ✏️ v0.153.52 — 11/11/2026 · 16:12 — On the PC the sports widget with "Today", the arrows, "Standings" and "Players" under the name
+### ✏️ v1.24.3 — 11/11/2026 · 16:12 — On the PC the sports widget with "Today", the arrows, "Standings" and "Players" under the name
 *(Claude Code on the PC; tested by the user on 14/11/2026; installed on the phone; 1174 tests passed)*
 
 - **[Project]** **[💻 PC]** **The sports widget as the user wants it on
@@ -5619,7 +5619,7 @@ say that **they still have to be verified on the phone**: when they are,
   standings) and in `SportsTest` the complete ranking without those at
   zero
 
-### ✏️ v0.153.51 — 11/11/2026 · 15:37 — On the PC "OPEN", "⋯" and "+" appear with the mouse, as in Notion
+### ✏️ v1.24.2 — 11/11/2026 · 15:37 — On the PC "OPEN", "⋯" and "+" appear with the mouse, as in Notion
 *(Claude Code on the PC; tested by the user on 14/11/2026; installed on the phone; 1172 tests passed)*
 
 - **[Project]** **[💻 PC]** **Fourth phase of the Notion look: the
@@ -5639,7 +5639,7 @@ say that **they still have to be verified on the phone**: when they are,
   name; in `DesktopNotionSizesTest` the tree row shows "⋯" and "+" with
   the mouse over it, and the clicks do their things
 
-### ✏️ v0.153.50 — 11/11/2026 · 15:13 — On the PC the top bar on databases opened full page too
+### ✏️ v1.24.1 — 11/11/2026 · 15:13 — On the PC the top bar on databases opened full page too
 *(Claude Code on the PC; tested by the user on 16/11/2026; installed on the phone; 1171 tests passed)*
 
 - **[Project]** **[💻 PC]** **The database opened full page has the same
@@ -5653,10 +5653,10 @@ say that **they still have to be verified on the phone**: when they are,
   a database linked inside "Madre" has "Madre / Registro" at the top and
   the click on "Madre" opens it
 
-### ✏️ v0.153.49 — 11/11/2026 · 14:58 — On the PC the top bar with the page's path, and Notion's margins
+### 🆕 v1.24 — 11/11/2026 · 14:58 — On the PC the top bar with the page's path, and Notion's margins
 *(Claude Code on the PC; tested by the user on 16/11/2026; installed on the phone; 1170 tests passed)*
 
-- **[Project]** **[💻 PC]** **Third phase of the Notion look: the page's
+- **[New feature]** **[💻 PC]** **Third phase of the Notion look: the page's
   frame.** Instead of the round buttons floating over the page there is a
   top bar 40 tall, as in Notion: on the left back and the sidebar, small,
   flat and grey, and the page's path (the pages that contain it, with
@@ -5675,7 +5675,7 @@ say that **they still have to be verified on the phone**: when they are,
   `DesktopBlockSelectionTest` the text starts at 86 and the six dots are
   in the margin
 
-### ✏️ v0.153.48 — 11/11/2026 · 14:38 — On the PC lines, menus and sidebar dense as in Notion
+### ✏️ v1.23.4 — 11/11/2026 · 14:38 — On the PC lines, menus and sidebar dense as in Notion
 *(Claude Code on the PC; tested by the user on 16/11/2026; installed on the phone; 1169 tests passed)*
 
 - **[Project]** **[💻 PC]** **Second phase of the Notion look: the
@@ -5698,7 +5698,7 @@ say that **they still have to be verified on the phone**: when they are,
   between 26 and 30; in `DesktopDatabaseTableTest` the table rows are 33
   apart (32 plus the line)
 
-### ✏️ v0.153.47 — 11/11/2026 · 14:19 — On the PC the text is as big as in Notion
+### ✏️ v1.23.3 — 11/11/2026 · 14:19 — On the PC the text is as big as in Notion
 *(Claude Code on the PC; tested by the user on 16/11/2026; installed on the phone; 1168 tests passed)*
 
 - **[Project]** **[💻 PC]** **First phase of the Notion look: text
@@ -5717,7 +5717,7 @@ say that **they still have to be verified on the phone**: when they are,
   (`fontStyleOf`, `lineScaleFor`). Tests: `DesktopNotionSizesTest` (title,
   text line and database title as wide as in Notion, within 4%)
 
-### ✏️ v0.153.46 — 11/11/2026 · 13:12 — On the PC the six dots straight, halfway up the letters and the databases' title
+### ✏️ v1.23.2 — 11/11/2026 · 13:12 — On the PC the six dots straight, halfway up the letters and the databases' title
 *(Claude Code on the PC; tested by the user on 16/11/2026; installed on the phone; 1167 tests passed)*
 
 - **[Project]** **[💻 PC]** **The six dots are straight**: they sit
@@ -5739,7 +5739,7 @@ say that **they still have to be verified on the phone**: when they are,
   and on a database title the dots are halfway within a pixel and a half,
   and to the left of the title without touching it
 
-### ✏️ v0.153.45 — 11/11/2026 · 10:38 — On the PC the page sits a bit more to the right, with the six dots in the margin
+### ✏️ v1.23.1 — 11/11/2026 · 10:38 — On the PC the page sits a bit more to the right, with the six dots in the margin
 *(Claude Code on the PC; tested by the user on 16/11/2026; installed on the phone; 1166 tests passed)*
 
 - **[Project]** **[💻 PC]** **The whole page moves 30 points to the
@@ -5755,7 +5755,7 @@ say that **they still have to be verified on the phone**: when they are,
   text starts after the dots' margin, and the cover touches both edges
   (without `bleedStart` it fails)
 
-### ✏️ v0.153.44 — 11/11/2026 · 10:17 — On the PC small windows open next to the click, and blocks have the six dots
+### 🆕 v1.23 — 11/11/2026 · 10:17 — On the PC small windows open next to the click, and blocks have the six dots
 *(Claude Code on the PC; tested by the user on 16/11/2026; installed on the phone; 1165 tests passed)*
 
 - **[Project]** **[💻 PC]** **Small windows no longer rise from the
@@ -5766,7 +5766,7 @@ say that **they still have to be verified on the phone**: when they are,
   below) and doesn't darken the page; Esc or a click outside closes it. A
   window opened from another (a colour from a block's menu) takes its
   place. Nothing changes on the phone. Not yet tested by the user
-- **[Project]** **[💻 PC]** **Notion's six dots**: moving the mouse over a
+- **[New feature]** **[💻 PC]** **Notion's six dots**: moving the mouse over a
   block they appear in the left margin, at the height of its first line,
   and follow the mouse (scrolling with the wheel too). A click opens that
   block's menu, in the box next to it, with the entries of its type: a
@@ -5787,7 +5787,7 @@ say that **they still have to be verified on the phone**: when they are,
   menu and "Delete" removes it; with the wheel they move to the line that
   comes under the mouse)
 
-### ✏️ v0.153.43 — 11/11/2026 · 09:36 — Database tables like Notion: lines all the way, and the three dots next to "+"
+### ✏️ v1.22.5 — 11/11/2026 · 09:36 — Database tables like Notion: lines all the way, and the three dots next to "+"
 *(Claude Code on the PC; tested by the user on the PC on 16/11/2026, not yet on the phone; installed on the phone; 1163 tests passed)*
 
 - **[Project]** **[📱 Mobile]** **[💻 PC]** **The lines between a table's
@@ -5804,7 +5804,7 @@ say that **they still have to be verified on the phone**: when they are,
   Tests: `DesktopDatabaseTableTest` (in a wide window the lines reach the
   right edge, and the three dots open the panel)
 
-### ✏️ v0.153.42 — 11/11/2026 · 09:20 — On the PC the pin's circle shows only with the mouse over it
+### ✏️ v1.22.4 — 11/11/2026 · 09:20 — On the PC the pin's circle shows only with the mouse over it
 *(Claude Code on the PC; tested by the user on the PC on 16/11/2026, not yet on the phone; installed on the phone; 1162 tests passed)*
 
 - **[Project]** **[💻 PC]** **The grey circle behind the button to pin
@@ -5815,14 +5815,14 @@ say that **they still have to be verified on the phone**: when they are,
   the mouse over it the circle, and after that the sidebar again (with
   the circle always on it fails)
 
-### ✏️ v0.153.41 — 11/11/2026 · 09:06 — A divider between "Favorite pages" and the pages
+### ✏️ v1.22.3 — 11/11/2026 · 09:06 — A divider between "Favorite pages" and the pages
 *(Claude Code on the PC; tested by the user on the PC on 16/11/2026, not yet on the phone; installed on the phone; 1161 tests passed)*
 
 - **[Project]** **[📱 Mobile]** **[💻 PC]** **In the sidebar a divider
   separates "Favorite pages" from "Pages"**, the page tree, like the one
   under "Main menu". Not yet tested by the user
 
-### ✏️ v0.153.40 — 11/11/2026 · 08:55 — Favorites and pages right under "Main menu"
+### ✏️ v1.22.2 — 11/11/2026 · 08:55 — Favorites and pages right under "Main menu"
 *(Claude Code on the PC; tested by the user on the PC on 16/11/2026, not yet on the phone; installed on the phone; 1161 tests passed)*
 
 - **[Project]** **[📱 Mobile]** **[💻 PC]** **The sidebar is now: "Main
@@ -5830,13 +5830,13 @@ say that **they still have to be verified on the phone**: when they are,
   and the other entries** (Search, Templates, Backup, Trash, Connections,
   Settings). Before, favorites and pages were under the widgets
 - **[Project]** **[💻 PC]** **No grey background behind the main page in
-  the tree on the PC too**, as on the phone since 0.153.39. Not yet tested
+  the tree on the PC too**, as on the phone since 1.22.1. Not yet tested
   by the user
 - **[Project]** `SidebarContent` in the new order, without
   `rootBackground` anymore. The photo of the sidebar on the PC
   (`app_pinned.png`) shows it
 
-### ✏️ v0.153.39 — 11/11/2026 · 08:41 — "Main menu" at the top of the sidebar, the PC's pin in a circle
+### ✏️ v1.22.1 — 11/11/2026 · 08:41 — "Main menu" at the top of the sidebar, the PC's pin in a circle
 *(Claude Code on the PC; tested by the user on the PC on 16/11/2026, not yet on the phone; installed on the phone; 1161 tests passed)*
 
 - **[Project]** **[📱 Mobile]** **[💻 PC]** **"Main menu" is the first
@@ -5853,7 +5853,7 @@ say that **they still have to be verified on the phone**: when they are,
   colour is `SidebarPinCircle` (with the light theme too). The photos of
   the sidebar on the PC (`app_pinned.png`) show it
 
-### ✏️ v0.153.38 — 11/11/2026 · 08:25 — On the PC Ctrl+Z and Ctrl+Y are the page's Undo and Redo
+### 🔧 v1.22.0.2 — 11/11/2026 · 08:25 — On the PC Ctrl+Z and Ctrl+Y are the page's Undo and Redo
 *(Claude Code on the PC; tested by the user on 14/11/2026; not installed on the phone (not connected); 1161 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **Ctrl+Z undoes like the page's Undo
@@ -5870,7 +5870,7 @@ say that **they still have to be verified on the phone**: when they are,
   a divider removed and the caret in a line, Ctrl+Z puts it back and
   Ctrl+Y removes it again (without the fix it fails)
 
-### ✏️ v0.153.37 — 10/11/2026 · 22:33 — With a divider removed the lines stay tight, and selecting with the mouse scrolls the page
+### 🔧 v1.22.0.1 — 10/11/2026 · 22:33 — With a divider removed the lines stay tight, and selecting with the mouse scrolls the page
 *(Claude Code on the PC; tested by the user on 16/11/2026; installed on the phone; 1160 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile]** **[💻 PC]** **With a divider deleted, the
@@ -5897,23 +5897,23 @@ say that **they still have to be verified on the phone**: when they are,
   and dragging to the edge, which scrolls the page and brings the
   selection there)
 
-### ✏️ v0.153.36 — 10/11/2026 · 22:10 — On the PC several blocks with the mouse, Ctrl+A, dividers and table cells
+### 🆕 v1.22 — 10/11/2026 · 22:10 — On the PC several blocks with the mouse, Ctrl+A, dividers and table cells
 *(Claude Code on the PC; not yet tested by the user; installed on the phone; 1157 tests passed)*
 
-- **[Project]** **Several blocks with the mouse, as in Notion**: dragging
+- **[New feature]** **[💻 PC]** **Several blocks with the mouse, as in Notion**: dragging
   inside a field selects text as always; going out towards other blocks
   (past a heading, an image, a table) whole blocks are chosen, veiled in
   blue, with Copy, Cut and Delete at the bottom. Del or Backspace delete
   them (it can be undone), Ctrl+C and Ctrl+X copy and cut them, Esc or a
   click elsewhere lets them go. Subpages and databases stay, as when
   emptying the whole page
-- **[Project]** **Ctrl+A selects the whole page**, not just the piece of
+- **[New feature]** **[💻 PC]** **Ctrl+A selects the whole page**, not just the piece of
   text with the caret: the same veil as the phone's "Select all", and the
   keys above (Del asks before emptying the page). In the title and in
   database cells Ctrl+A stays the field's
-- **[Project]** **A click on a divider chooses it**, and Del or Backspace
+- **[New feature]** **[💻 PC]** **A click on a divider chooses it**, and Del or Backspace
   delete it
-- **[Project]** **Several cells of a simple table**: dragging from one
+- **[New feature]** **[💻 PC]** **Several cells of a simple table**: dragging from one
   cell to another chooses the rectangle of cells; Del empties them, and
   with all of them chosen the whole table goes away. Ctrl+C copies them
   (one line per row, tabs between columns), Ctrl+A chooses them all.
@@ -5927,7 +5927,7 @@ say that **they still have to be verified on the phone**: when they are,
   click on the divider and Backspace, Ctrl+A veils the page and Esc lets
   it go, two cells emptied, all the cells and the table goes away)
 
-### ✏️ v0.153.35 — 10/11/2026 · 22:08 — Selecting a large heading the lines below no longer widen
+### 🔧 v1.21.0.1 — 10/11/2026 · 22:08 — Selecting a large heading the lines below no longer widen
 *(Claude Code on the PC; tested by the user on 14/11/2026; installed on the phone; 1152 tests passed)*
 
 - **[Bug fix]** **[📱 Mobile]** **[💻 PC]** **The lines under a large
@@ -5939,17 +5939,17 @@ say that **they still have to be verified on the phone**: when they are,
   (since 19/10/2026), and a field has a single line height, that of the
   largest text. Now it brings along only a field with lines that look the
   same, as for scrolling (v0.131.0.2). To select past a heading, on the
-  PC there are whole blocks with the mouse (v0.153.36). Not yet tested by
+  PC there are whole blocks with the mouse (v1.22). Not yet tested by
   the user
 - **[Project]** `PageEditorViewModel.joinChunkAfter` looks at
   `lineLookOf`. Test: `LineLookChunksTest` (+1: the selection at the end
   of the large heading doesn't join the lines below, which stay as tall
   as the others)
 
-### ✏️ v0.153.34 — 10/11/2026 · 21:22 — On the PC the "Sync with the phone" button
+### 🆕 v1.21 — 10/11/2026 · 21:22 — On the PC the "Sync with the phone" button
 *(Claude Code on the PC; installed on the phone after publishing; tested by the user with the phone and the PC on 10/11/2026; 1151 tests passed)*
 
-- **[Project]** **"Sync with the phone" on the PC too**, in Connections,
+- **[New feature]** **[💻 PC]** **"Sync with the phone" on the PC too**, in Connections,
   under "Wait for the phone": the PC asks the paired phone (at last
   time's address and on the whole home network), and the phone, with
   PageFlow open, starts by itself as with its own button — it always
@@ -5963,7 +5963,7 @@ say that **they still have to be verified on the phone**: when they are,
   `DesktopSyncTest` (the PC asks, the phone starts and brings home the
   PC's new page)
 
-### ✏️ v0.153.33 — 10/11/2026 · 19:47 — Sync: a page changed on both sides is merged line by line
+### ✏️ v1.20.1 — 10/11/2026 · 19:47 — Sync: a page changed on both sides is merged line by line
 *(Claude Code on the PC; installed on the phone; tested by the user with the phone and the PC on 10/11/2026; 1150 tests passed)*
 
 - **[Project]** **The same page changed on the phone and on the PC no
@@ -5982,10 +5982,10 @@ say that **they still have to be verified on the phone**: when they are,
   changed and one deleted here, another changed and a new one there),
   and the two menus with a new page each
 
-### ✏️ v0.153.32 — 10/11/2026 · 17:53 — Wi‑Fi sync between phone and PC
+### 🆕 v1.20 — 10/11/2026 · 17:53 — Wi‑Fi sync between phone and PC
 *(Claude Code on the PC; tested by the user with the phone and the PC on 10/11/2026; 1149 tests passed)*
 
-- **[Project]** **Phone and PC sync over the home network**, without a
+- **[New feature]** **[📱 Mobile · 💻 PC]** **Phone and PC sync over the home network**, without a
   cloud: in the sidebar "Connections" (the entry that was already there,
   greyed out). On the PC you turn on "Wait for the phone"; on the phone
   "Sync with the PC" finds the PC by itself. The first time the two
@@ -6010,10 +6010,10 @@ say that **they still have to be verified on the phone**: when they are,
   menu), `SyncPhoneTest` (the same rows with the phone's database), the
   photo of "Connections" with the code question
 
-### ✏️ v0.153.31 — 10/11/2026 · 17:30 — On the PC Ctrl+N makes a new page
+### 🆕 v1.19 — 10/11/2026 · 17:30 — On the PC Ctrl+N makes a new page
 *(Claude Code on the PC; tested by the user on 14/11/2026; not installed on the phone (not connected); 1144 tests passed)*
 
-- **[Project]** **Ctrl+N on the PC**: a new page, with the link at the
+- **[New feature]** **[💻 PC]** **Ctrl+N on the PC**: a new page, with the link at the
   bottom of the open page (from the main menu, or from a screen that is
   not a page, at the bottom of the main menu), and you enter it with the
   caret on the first line. Like the phone's quick note: left empty it
@@ -6024,10 +6024,10 @@ say that **they still have to be verified on the phone**: when they are,
   `DesktopEditorTest`, Ctrl+N from the main menu leaves the link at the
   bottom of the menu and enters the new page
 
-### ✏️ v0.153.30 — 10/11/2026 · 17:25 — On the PC locked pages open with Windows Hello
+### 🆕 v1.18 — 10/11/2026 · 17:25 — On the PC locked pages open with Windows Hello
 *(Claude Code on the PC; tested by the user on 14/11/2026; not installed on the phone (not connected); 1143 tests passed)*
 
-- **[Project]** **Windows Hello for locked pages**, like the fingerprint
+- **[New feature]** **[💻 PC]** **Windows Hello for locked pages**, like the fingerprint
   on the phone: opening a locked page the Windows Hello window (face,
   fingerprint or Windows PIN) opens in front of PageFlow, and if it is
   cancelled the password remains. With "Forgot password?" Windows Hello
@@ -6044,10 +6044,10 @@ say that **they still have to be verified on the phone**: when they are,
   for the answer. Test: `DesktopHelloTest` (the script compiles and
   Windows answers if Windows Hello is ready)
 
-### ✏️ v0.153.29 — 10/11/2026 · 17:20 — On the PC pasting keeps links (and formatting), as on the phone
+### 🆕 v1.17 — 10/11/2026 · 17:20 — On the PC pasting keeps links (and formatting), as on the phone
 *(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1142 tests passed)*
 
-- **[Project]** **Pasting with links on the PC too**: text copied from a
+- **[New feature]** **[💻 PC]** **Pasting with links on the PC too**: text copied from a
   browser, from Word or from PageFlow arrives with its links on the right
   words; with "Keep Source Formatting" also bold, italic, sizes, lists and
   tables, and with "Keep Text Only" none of it, as on the phone. Copying
@@ -6061,10 +6061,10 @@ say that **they still have to be verified on the phone**: when they are,
   arrives on the right word; copying some bold text the HTML also goes to
   the clipboard)
 
-### ✏️ v0.153.28 — 10/11/2026 · 10:26 — On the PC Notifications in Settings: the test, turning them off, turning them off for a while
+### 🆕 v1.16 — 10/11/2026 · 10:26 — On the PC Notifications in Settings: the test, turning them off, turning them off for a while
 *(Claude Code on the PC; tested by the user on 16/11/2026; not installed on the phone (not connected); 1140 tests passed)*
 
-- **[Project]** **The "Notifications" section of Settings on the PC
+- **[New feature]** **[💻 PC]** **The "Notifications" section of Settings on the PC
   too**: "Send a test notification", "Turn off notifications" and "Turn
   off for a while" (an hour, eight hours, a day, a week, and "Turn back
   on"), as on the phone, with a line saying how they arrive on the PC
@@ -6076,10 +6076,10 @@ say that **they still have to be verified on the phone**: when they are,
 - **[Project]** Via `hasNotificationSettings`: the section is on both.
   The Settings page drawn on the PC (`settings.png`) shows it
 
-### ✏️ v0.153.27 — 10/11/2026 · 10:18 — On the PC the text in photos is read, to find them by searching
+### 🆕 v1.15 — 10/11/2026 · 10:18 — On the PC the text in photos is read, to find them by searching
 *(Claude Code on the PC; tested by the user on 24/11/2026; not installed on the phone (not connected); 1140 tests passed)*
 
-- **[Project]** **The text of photos on the PC too**: the block photos
+- **[New feature]** **[💻 PC]** **The text of photos on the PC too**: the block photos
   added on the PC (images, scans, Web Clipper captures) are read in the
   background, one at a time, with Windows' text reader (the Snipping
   Tool's, called from PowerShell), and search finds what is written, as
@@ -6094,10 +6094,10 @@ say that **they still have to be verified on the phone**: when they are,
   by the real Windows reader and saved, the lines cleaned up, a photo
   20000 pixels tall read in three pieces)
 
-### ✏️ v0.153.26 — 10/11/2026 · 10:11 — Sounds on the PC too: the counter, the alarm of timers and pomodoro
+### 🆕 v1.14 — 10/11/2026 · 10:11 — Sounds on the PC too: the counter, the alarm of timers and pomodoro
 *(Claude Code on the PC; not yet tested by the user; not installed on the phone (not connected); 1137 tests passed)*
 
-- **[Project]** **Sounds on the PC**, with Java Sound: the clicks of the
+- **[New feature]** **[💻 PC]** **Sounds on the PC**, with Java Sound: the clicks of the
   counter widget (the same sounds as the phone, with its volume) and the
   **alarm** when a timer ends or the pomodoro changes phase: the sound
   chosen for that phase or, if there is none, a PageFlow ringtone (three
@@ -6115,10 +6115,10 @@ say that **they still have to be verified on the phone**: when they are,
   counter's WAVs open with Java Sound); the phone's `CounterSoundsTest` on
   the common waves
 
-### ✏️ v0.153.25 — 10/11/2026 · 10:03 — The Web Clipper on the PC too, with a hidden Edge
+### 🆕 v1.13 — 10/11/2026 · 10:03 — The Web Clipper on the PC too, with a hidden Edge
 *(Claude Code on the PC; tested on the PC by the user (installer 0.153.2400), the final sharpness not yet; not installed on the phone (not connected); 1135 tests passed)*
 
-- **[Project]** **The Web Clipper on the PC**, from a page's three dots:
+- **[New feature]** **[💻 PC]** **The Web Clipper on the PC**, from a page's three dots:
   the same window as the phone (link, Full Page, Region, Bookmark,
   Article, Text and Images, Dark mode, title, note). Instead of the
   browser inside the app, PageFlow uses **a hidden Microsoft Edge** (or
@@ -6147,10 +6147,10 @@ say that **they still have to be verified on the phone**: when they are,
   there: the photo of the whole page (2880 wide, full height, blue at the
   bottom), the "Region" crop, the article read by "Text and Images"
 
-### ✏️ v0.153.24 — 10/11/2026 · 09:21 — On the PC audio is recorded from the microphone, in audio blocks
+### 🆕 v1.12 — 10/11/2026 · 09:21 — On the PC audio is recorded from the microphone, in audio blocks
 *(Claude Code on the PC; tested on the PC by the user (installer 0.153.2301) and installed on the phone; 1134 tests passed)*
 
-- **[Project]** **Recording on the PC**, from an empty audio block as on
+- **[New feature]** **[💻 PC]** **Recording on the PC**, from an empty audio block as on
   the phone: "Record" turns on Windows' microphone, the recording bar
   shows the time and how loud the voice is, "Stop" puts the file in the
   block ("Recording…"), "Discard" throws it away. The file is a .wav
@@ -6167,7 +6167,7 @@ say that **they still have to be verified on the phone**: when they are,
   whole at the end, the file that goes into the block or, discarded, goes
   away); the old test that wanted the PC's recorder off is gone
 
-### 🔧 v0.153.23.1 — 10/11/2026 · 09:05 — On the PC the sidebar just pinned responds to the first click
+### 🔧 v1.11.0.1 — 10/11/2026 · 09:05 — On the PC the sidebar just pinned responds to the first click
 *(Claude Code on the PC; tested on the PC by the user (installer 0.153.2300) and installed on the phone; 1132 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **The sidebar just pinned responded only from
@@ -6181,10 +6181,10 @@ say that **they still have to be verified on the phone**: when they are,
   single click on the arrows closes it again): before the fix it failed.
   Tested by the user on the PC
 
-### ✏️ v0.153.23 — 10/11/2026 · 07:44 — On the PC the window reopens as it was, the app uses the whole window and the sidebar pins and widens, as in Notion
+### 🆕 v1.11 — 10/11/2026 · 07:44 — On the PC the window reopens as it was, the app uses the whole window and the sidebar pins and widens, as in Notion
 *(Claude Code on the PC; tested with the PC tests (installer 0.153.2200) and on the phone (the usual sidebar); 1131 tests passed)*
 
-- **[Project]** **The PC window reopens as it was**: size, position and
+- **[New feature]** **[💻 PC]** **The PC window reopens as it was**: size, position and
   whether it was maximized ("window" file in the data folder). The first
   time 1200 × 800, centred; before it always opened narrow like a phone.
   If the screen it was on is no longer there, it opens centred
@@ -6192,7 +6192,7 @@ say that **they still have to be verified on the phone**: when they are,
   column in the centre; the sidebar opens from the window's left edge and
   the page is as wide as the remaining space (chosen by the user: "Full
   width")
-- **[Project]** **The pinned sidebar, as in Notion**: the pin at the top
+- **[New feature]** **[💻 PC]** **The pinned sidebar, as in Notion**: the pin at the top
   of the sidebar fixes it next to the page, where it stays until it is
   closed again with the two arrows («); dragging its right edge widens or
   narrows it (from 220 to 480). Pinned and width are remembered at
@@ -6202,10 +6202,10 @@ say that **they still have to be verified on the phone**: when they are,
 - **[Project]** In `DesktopEditorTest` the whole app drawn in a 1200 ×
   800 window with the sidebar pinned (photo in `app_pinned.png`)
 
-### ✏️ v0.153.22 — 09/11/2026 · 23:07 — PDF on the PC too, with real text, and "Print"
+### 🆕 v1.10 — 09/11/2026 · 23:07 — PDF on the PC too, with real text, and "Print"
 *(Claude Code on the PC; tested on the PC by the user (installer 0.153.2100) and on the phone (the PDF is prepared and printing opens; the preview didn't, the printer was off); 1130 tests passed)*
 
-- **[Project]** **"Export" to PDF on the PC**, as on the phone: the text
+- **[New feature]** **[💻 PC]** **"Export" to PDF on the PC**, as on the phone: the text
   is real text (it can be selected and searched), with bold, italic,
   colours, highlight, underline, strikethrough, superscripts and
   subscripts, lists, checkboxes, quotes, callouts, code, tables,
@@ -6227,10 +6227,10 @@ say that **they still have to be verified on the phone**: when they are,
   the Korean (photo of the first sheet in `pdf_page1.png`); the phone's
   PDF tests draw the sheets as before
 
-### ✏️ v0.153.21 — 09/11/2026 · 22:45 — "Export" on the PC too, in Markdown
+### 🆕 v1.9 — 09/11/2026 · 22:45 — "Export" on the PC too, in Markdown
 *(Claude Code on the PC; tested on the PC by the user (installer 0.153.2000) and on the phone; 1129 tests passed)*
 
-- **[Project]** **"Export" on the PC**, from the three dots of a page or a
+- **[New feature]** **[💻 PC]** **"Export" on the PC**, from the three dots of a page or a
   database: the same Markdown as the phone (a page alone is an .md; with
   images, subpages or databases a .zip with the folder next to it).
   "Save" opens Windows' "Save as" window with the name already written.
@@ -6247,10 +6247,10 @@ say that **they still have to be verified on the phone**: when they are,
   subpage becomes the same .zip as the phone, and the PDF isn't made; the
   "Export" window drawn on the PC (`export.png`)
 
-### ✏️ v0.153.20 — 09/11/2026 · 22:25 — The full Backup on the PC, and a PC backup opens on the phone too
+### 🆕 v1.8 — 09/11/2026 · 22:25 — The full Backup on the PC, and a PC backup opens on the phone too
 *(Claude Code on the PC; tested on the PC by the user (backup and upload) and on the phone (a PC backup restored); restoring on the PC tested by the user on 24/11/2026; 1127 tests passed)*
 
-- **[Project]** **The phone's Backup page on the PC too**, the same one
+- **[New feature]** **[💻 PC]** **The phone's Backup page on the PC too**, the same one
   (moved into the common code): "Back up now", "Upload to Proton Drive"
   (on the PC a "Save as" window, to be pointed the first time at the
   Proton Drive folder or at a USB stick: the next time it opens there),
@@ -6260,7 +6260,7 @@ say that **they still have to be verified on the phone**: when they are,
   are in Documents/PageFlow backup and the last 7 are kept; the daily one
   is made a minute after opening, and then every hour it checks whether
   it has already been made, while PageFlow is open
-- **[Project]** **Restoring on the PC as on the phone**: first a backup
+- **[New feature]** **[💻 PC]** **Restoring on the PC as on the phone**: first a backup
   of how it was (in the list, "Before a restore"), then PageFlow closes
   and reopens by itself with the backup in its place. Before, it closed
   and had to be reopened by hand. After "Delete all content" it now
@@ -6277,10 +6277,10 @@ say that **they still have to be verified on the phone**: when they are,
   page drawn on the PC (`backup.png`), `BackupTest` (a backup with the
   settings as text is read on the phone)
 
-### ✏️ v0.153.19 — 09/11/2026 · 21:58 — Windows notifications: reminders, timers, pomodoro and buttons on the PC too
+### 🆕 v1.7 — 09/11/2026 · 21:58 — Windows notifications: reminders, timers, pomodoro and buttons on the PC too
 *(Claude Code on the PC; tested on the PC by the user and on the phone; 1124 tests passed)*
 
-- **[Project]** **Notifications on the PC**, as Windows notifications:
+- **[New feature]** **[💻 PC]** **Notifications on the PC**, as Windows notifications:
   the reminders of pages ("/notification") and of database dates with
   "Include notification", the end of a timer, the pomodoro phases and
   the buttons' "Send notification", with the same texts as the phone.
@@ -6297,10 +6297,10 @@ say that **they still have to be verified on the phone**: when they are,
   when it is time, at the first opening the past doesn't all arrive
   together, one missed for more than 12 hours no longer arrives
 
-### ✏️ v0.153.18 — 09/11/2026 · 21:36 — Settings on the PC too: theme, language, formats, spell checker, password
+### 🆕 v1.6 — 09/11/2026 · 21:36 — Settings on the PC too: theme, language, formats, spell checker, password
 *(Claude Code on the PC; tested on the PC by the user and on the phone; 1122 tests passed)*
 
-- **[Project]** **Settings in the common code**: on the PC they are the
+- **[New feature]** **[💻 PC]** **Settings in the common code**: on the PC they are the
   same as the phone's — theme, start window, title, full line, paragraph,
   animations, number, date and time formats, language, spell checker,
   time zone, locked pages' password, cache, Patch Notes — except the
@@ -6317,10 +6317,10 @@ say that **they still have to be verified on the phone**: when they are,
   (photo in `settings.png`), and "Delete all content" leaves only an
   empty My Space
 
-### ✏️ v0.153.17 — 09/11/2026 · 18:28 — On the PC right-click opens the menus, like a long press on the phone
+### 🆕 v1.5 — 09/11/2026 · 18:28 — On the PC right-click opens the menus, like a long press on the phone
 *(Claude Code on the PC; tested on the PC by the user and on the phone; 1120 tests passed)*
 
-- **[Project]** **Right-click like a long press** (`onRightClick`): where
+- **[New feature]** **[💻 PC]** **Right-click like a long press** (`onRightClick`): where
   holding a finger opens a menu, on the PC right-click opens it — database
   rows and cards (list, table, board, gallery, calendar, timeline),
   notebooks, image, video, audio, file, bookmark and button blocks, page
@@ -6334,27 +6334,27 @@ say that **they still have to be verified on the phone**: when they are,
   writes there is an instant with only the first, and sometimes it
   failed)
 
-### ✏️ v0.153.16 — 09/11/2026 · 18:14 — On the PC: the page in the centre, Esc to go back, Ctrl+F to search
+### 🆕 v1.4 — 09/11/2026 · 18:14 — On the PC: the page in the centre, Esc to go back, Ctrl+F to search
 *(Claude Code on the PC; tested on the PC by the user and on the phone; 1118 tests passed)*
 
 - **[Project]** **The PC window on a wide screen**: the app sits in the
   centre, at most as wide as a page (900 points), and the background
   remains at the sides; before, with the window maximized, the page stuck
   to the left
-- **[Project]** **Esc is the PC's "back" gesture**: it closes the sidebar,
+- **[New feature]** **[💻 PC]** **Esc is the PC's "back" gesture**: it closes the sidebar,
   removes the caret from the line being typed in, and then goes back to
   the previous screen, like the phone's gesture (the PC's `BackHandler`,
   which goes through Compose's)
-- **[Project]** **Ctrl+F opens search** from any screen, even without a
+- **[New feature]** **[💻 PC]** **Ctrl+F opens search** from any screen, even without a
   caret in a field (`AppShortcuts`: the window receives the key,
   navigation opens "Search")
 - **[Project]** Tested by the user on the PC with the updated installer
   over the previous one: the update keeps the notes
 
-### ✏️ v0.153.15 — 09/11/2026 · 18:01 — PageFlow installs on Windows: Start menu, icon, desktop shortcut
+### 🆕 v1.3 — 09/11/2026 · 18:01 — PageFlow installs on Windows: Start menu, icon, desktop shortcut
 *(Claude Code on the PC; installed on Windows by the user; installed on the phone, its code doesn't change; 1118 tests passed)*
 
-- **[Project]** **The Windows installer** (`gradle :desktop:packageExe`,
+- **[New feature]** **[💻 PC]** **The Windows installer** (`gradle :desktop:packageExe`,
   `PageFlow-<version>.exe`): it installs for the user, without
   administrator rights, with the entry in the Start menu, the shortcut on
   the desktop and PageFlow's icon (`branding/pageflow.ico`). Java is
@@ -6368,10 +6368,10 @@ say that **they still have to be verified on the phone**: when they are,
   program there are also dates in the eight languages, secure connections
   (weather, sports, stocks) and web page encodings
 
-### ✏️ v0.153.14 — 09/11/2026 · 17:50 — On the PC a phone backup opens: your notes on Windows
+### 🆕 v1.2 — 09/11/2026 · 17:50 — On the PC a phone backup opens: your notes on Windows
 *(Claude Code on the PC; tested on the PC with a real backup and on the phone; 1118 tests passed)*
 
-- **[Project]** **Your notes on the PC**: in the PC window's "Backup"
+- **[New feature]** **[💻 PC]** **Your notes on the PC**: in the PC window's "Backup"
   there is "Restore from a file…", which opens a backup made on the phone
   (the same zip file, read with the same code). As on the phone it goes
   in two steps: first it is extracted from the zip and checked, then
@@ -6392,7 +6392,7 @@ say that **they still have to be verified on the phone**: when they are,
   takes the place of the PC's data, and the previous data stays aside; an
   older backup and a file that isn't a backup touch nothing
 
-### ✏️ v0.153.13 — 09/11/2026 · 17:21 — Navigation in the common code: on the PC the app opens, from home to the pages
+### 🆕 v1.1 — 09/11/2026 · 17:21 — Navigation in the common code: on the PC the app opens, from home to the pages
 *(Claude Code on the PC; tested on the phone; 1115 tests passed)*
 
 - **[Project]** **Navigation between screens in the common code**
@@ -6403,7 +6403,7 @@ say that **they still have to be verified on the phone**: when they are,
   (`read { getStringOrNull(…) }`). "Settings" and "Backup", still only the
   phone's, go through `SettingsRoute` and `BackupRoute`: on the PC for now
   they are an empty page with the back arrow
-- **[Project]** **The PC window opens the app**: home, sidebar, pages and
+- **[New feature]** **[💻 PC]** **The PC window opens the app**: home, sidebar, pages and
   databases, with the same code as the phone, instead of the Patch Notes
   alone. At start it does what the phone does for the common parts
   (settings, widgets, drawing, password, formats). The PC's database is
@@ -6413,7 +6413,7 @@ say that **they still have to be verified on the phone**: when they are,
   (drawn on the window's thread, like the real window); the photo stays
   in `build/desktop-screenshots/app_home.png`
 
-### ✏️ v0.153.12 — 09/11/2026 · 17:05 — The page editor and databases in the common code: the first page drawn on the PC
+### ✏️ v1.0.12 — 09/11/2026 · 17:05 — The page editor and databases in the common code: the first page drawn on the PC
 *(Claude Code on the PC; tested on the phone; 1114 tests passed)*
 
 - **[Project]** **The page editor and databases are in the common code**
@@ -6434,11 +6434,11 @@ say that **they still have to be verified on the phone**: when they are,
   page — icon, title, lines — and loads its lines from the database. It
   is the first PageFlow page drawn on Windows
 
-### 🔧 v0.153.11.1 — 09/11/2026 · 16:41 — The name of images downloaded on the PC, and "Save a copy" checked by the tests
+### 🔧 v1.0.11.1 — 09/11/2026 · 16:41 — The name of images downloaded on the PC, and "Save a copy" checked by the tests
 *(Claude Code on the PC; installed on the phone, the phone's code doesn't change; 1113 tests passed)*
 
 - **[Bug fix]** **[💻 PC]** **The name of an image downloaded on the PC**
-  (found reviewing v0.153.11): it came from the block's name, which for
+  (found reviewing v1.0.11): it came from the block's name, which for
   Web Clipper images is the web page's descriptive text. One ending with
   a dot ("A chart of the emissions.") gave a file without an extension,
   one with `:` or `?` wasn't saved, and one with `..\` could end up
@@ -6450,7 +6450,7 @@ say that **they still have to be verified on the phone**: when they are,
   user chose (the test's "Save to…" is fake and answers right away). In
   the PC's `DesktopFilesTest`, the names of downloaded images
 
-### ✏️ v0.153.11 — 04/11/2026 · 15:07 — Images, videos, audio and files of blocks in the common code
+### ✏️ v1.0.11 — 04/11/2026 · 15:07 — Images, videos, audio and files of blocks in the common code
 *(Claude Code on the PC; tested on the phone; 1111 tests passed)*
 
 - **[Project]** **The Image, Video, Audio, File and Web bookmark blocks in
@@ -6474,7 +6474,7 @@ say that **they still have to be verified on the phone**: when they are,
   its first bytes, YouTube and Vimeo links are recognised as on the phone,
   and the recorder says no
 
-### ✏️ v0.153.10 — 04/11/2026 · 14:30 — Clipboard, fonts, spell checker and Web Clipper towards the common code
+### ✏️ v1.0.10 — 04/11/2026 · 14:30 — Clipboard, fonts, spell checker and Web Clipper towards the common code
 *(Claude Code on the PC; tested on the phone; 1107 tests passed)*
 
 - **[Project]** **The editor's clipboard in the common code**: the paste
@@ -6500,7 +6500,7 @@ say that **they still have to be verified on the phone**: when they are,
   read from the resources and recognises the words, the Web Clipper JSON
   is read, and every font has a name and a family
 
-### ✏️ v0.153.9 — 04/11/2026 · 14:11 — The sidebar with the widgets, notebooks, icons and password lock in the common code
+### ✏️ v1.0.9 — 04/11/2026 · 14:11 — The sidebar with the widgets, notebooks, icons and password lock in the common code
 *(Claude Code on the PC; tested on the phone; 1104 tests passed)*
 
 - **[Project]** **The sidebar widgets in the common code**, with
@@ -6532,7 +6532,7 @@ say that **they still have to be verified on the phone**: when they are,
   widgets file, the picker's emoji are read from the program's resources,
   and the cache folder and images from bytes work
 
-### ✏️ v0.153.8 — 04/11/2026 · 13:26 — More knots untied towards the editor: "back", photos, export and notifications per platform
+### ✏️ v1.0.8 — 04/11/2026 · 13:26 — More knots untied towards the editor: "back", photos, export and notifications per platform
 *(Claude Code on the PC; tested on the phone; 1101 tests passed)*
 
 - **[Project]** **Each system's things the editor and the database use**
@@ -6556,7 +6556,7 @@ say that **they still have to be verified on the phone**: when they are,
   the widgets (`WidgetStore`), Samsung's date and time pickers and
   Android's keyboard measurements
 
-### ✏️ v0.153.7 — 04/11/2026 · 10:10 — The first knots untied: search, favorites, trash and templates in the common code
+### ✏️ v1.0.7 — 04/11/2026 · 10:10 — The first knots untied: search, favorites, trash and templates in the common code
 *(Claude Code on the PC; tested on the phone; 1101 tests passed)*
 
 - **[Project]** **30 more files in the common code** (now 184, 43,500
@@ -6589,7 +6589,7 @@ say that **they still have to be verified on the phone**: when they are,
   common code can't have heirs in the phone's code: that is why
   `Widgets.kt` stays with the widgets, until they all move together
 
-### ✏️ v0.153.6 — 04/11/2026 · 09:44 — The whole phone app in the shared module, next to the PC's code
+### ✏️ v1.0.6 — 04/11/2026 · 09:44 — The whole phone app in the shared module, next to the PC's code
 *(Claude Code on the PC; tested on the phone; 1099 tests passed)*
 
 - **[Project]** **The `app` module now has only `MainActivity`,
@@ -6614,7 +6614,7 @@ say that **they still have to be verified on the phone**: when they are,
   usual 2.9.4); `AutoCapsTest` looks for text fields in the sources of
   `shared` too
 
-### ✏️ v0.153.5 — 04/11/2026 · 09:23 — The first screens in the common code, and each system's actions
+### ✏️ v1.0.5 — 04/11/2026 · 09:23 — The first screens in the common code, and each system's actions
 *(Claude Code on the PC; tested on the phone; 1099 tests passed)*
 
 - **[Project]** **25 files in `shared`**, among them the first screens:
@@ -6647,7 +6647,7 @@ say that **they still have to be verified on the phone**: when they are,
   step moves them together, with the Android parts (videos, the Web
   Clipper, the camera, choosing files) separated per platform
 
-### ✏️ v0.153.4 — 04/11/2026 · 09:06 — ViewModels in the common code: screens move the same way on the PC
+### ✏️ v1.0.4 — 04/11/2026 · 09:06 — ViewModels in the common code: screens move the same way on the PC
 *(Claude Code on the PC; tested on the phone; 1099 tests passed)*
 
 - **[Project]** **The ViewModels are in `shared`**: the editor's, the
@@ -6672,7 +6672,7 @@ say that **they still have to be verified on the phone**: when they are,
   stopped right away. Test: `DesktopViewModelTest` (the editor opens a
   page and search finds it, on the PC's database)
 
-### ✏️ v0.153.3 — 04/11/2026 · 08:54 — Page images in the common code, read on the PC too
+### ✏️ v1.0.3 — 04/11/2026 · 08:54 — Page images in the common code, read on the PC too
 *(Claude Code on the PC; tested on the phone; 1097 tests passed)*
 
 - **[Project]** **`PageImageStore` is in `shared`**: icons, covers and
@@ -6698,7 +6698,7 @@ say that **they still have to be verified on the phone**: when they are,
   upright, that what isn't an image doesn't stay, and that a copy has its
   own file
 
-### ✏️ v0.153.2 — 04/11/2026 · 08:29 — Repositories in the common code: pages and databases are read and written the same way on the PC
+### ✏️ v1.0.2 — 04/11/2026 · 08:29 — Repositories in the common code: pages and databases are read and written the same way on the PC
 *(Claude Code on the PC; tested on the phone; 1094 tests passed)*
 
 - **[Project]** **`PageRepository`, `DatabaseRepository` and
@@ -6721,7 +6721,7 @@ say that **they still have to be verified on the phone**: when they are,
   Undo and Redo, throws it in the trash and restores it, and searches the
   text, on the PC's database
 
-### ✏️ v0.153.1 — 04/11/2026 · 00:38 — The database in the common code: the same on the phone and on the PC
+### ✏️ v1.0.1 — 04/11/2026 · 00:38 — The database in the common code: the same on the phone and on the PC
 *(Claude Code on the PC; tested on the phone; 1091 tests passed)*
 
 - **[Project]** **The database is in `shared`**: the DAOs and
@@ -6749,7 +6749,7 @@ say that **they still have to be verified on the phone**: when they are,
   PC in a temporary folder, closes the database, reopens it and finds it
   again
 
-### 🆕 v0.153 — 04/11/2026 · 00:20 — PageFlow starts on the PC: the code shared by phone and Windows
+### 🆕 v1.0 — 04/11/2026 · 00:20 — PageFlow starts on the PC: the code shared by phone and Windows
 *(Claude Code on the PC; tested on the phone; 1090 tests passed)*
 
 - **[New feature]** **[💻 PC]** **PageFlow's first window on the PC**: for
@@ -16241,7 +16241,7 @@ ringtone that rang forever.
 - **[New feature]** **[📱 Mobile]** Groups **close and reopen** by tapping the
   header. Which one is closed isn't saved in the database: it is how you
   are looking at the table now, not a property of the database
-  (*superseded on 11/11/2026, v0.153.58*: closed groups are now
+  (*superseded on 11/11/2026, v1.26.3*: closed groups are now
   remembered)
 - **[New feature]** **[📱 Mobile]** The table's grouping is a **different**
   setting from the board's "Group by", on purpose: a board without columns
@@ -17192,7 +17192,7 @@ v0.1 → v0.1 · v0.2 → v0.1.1 · v0.3 → v0.1.2 · v0.4 → v0.2 · v0.5 →
 
 ## Project structure
 
-**Since 04/11/2026 there are three modules** (v0.153): `shared` is the code
+**Since 04/11/2026 there are three modules** (v1.0): `shared` is the code
 common to phone and PC, `app` the Android app, `desktop` the one for
 Windows and Mac. The packages are the same in all three: a file moves from
 `app` to `shared` without changing who uses it.
@@ -17204,7 +17204,7 @@ shared/src/commonMain/kotlin/com/gabriele/notionlocal/
                     # images, the ViewModels, formulas, texts, theme,
                     # settings, Patch Notes (and growing)
 shared/src/androidMain/
-                    # Since 04/11/2026 (v0.153.6) the whole phone app
+                    # Since 04/11/2026 (v1.0.6) the whole phone app
                     # (screens, notifications, backup…) and what changes
                     # between phone and PC (expect/actual)
 shared/src/desktopMain/

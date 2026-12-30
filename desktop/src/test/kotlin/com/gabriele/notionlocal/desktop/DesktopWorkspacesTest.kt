@@ -225,7 +225,7 @@ class DesktopWorkspacesTest {
             frames(40)
             shot("workspaces_home")
             val before = texts()
-            // Dalla v0.156.39 il Workspace sta subito sotto i quaderni.
+            // Dalla v1.85 il Workspace sta subito sotto i quaderni.
             val notebooks = before.first { it.first == "Notebooks" }.second
             val switcher = before.firstOrNull { (text, r) -> text == "My Space" && r.left < 260f && r.top > notebooks.bottom && r.top < 160f }
                 ?: error("il Workspace sotto i quaderni: ${before.map { it.first to it.second.top }.take(40)}")

@@ -437,7 +437,7 @@ class DesktopColumnsTest {
 
     /**
      * **Invio sceglie la voce del menu "/"** (l'utente il 12/11/2026, dopo la
-     * v0.153.69.1: "continua a non creare le colonne"): come su Notion,
+     * v1.31.0.1: "continua a non creare le colonne"): come su Notion,
      * "/two" e Invio fanno le colonne, invece di andare a capo nel testo.
      */
     @Test

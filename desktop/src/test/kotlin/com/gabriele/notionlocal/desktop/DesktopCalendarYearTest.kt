@@ -175,7 +175,7 @@ class DesktopCalendarYearTest {
             assertTrue("il ${firstMonday.dayOfMonth} di dicembre più scuro del 15 di gennaio", brightest(firstDay.first().second) < brightest(own) - 60)
         }
 
-        // Oggi col numero blu, come in Google (scelto dall'utente il 23/11/2026; nella v0.155.50 arancione).
+        // Oggi col numero blu, come in Google (scelto dall'utente il 23/11/2026; nella v1.59.1 arancione).
         val monthWidth = shown.at("February").left - january.left
         val title = shown.at(months[today.monthValue - 1])
         val bitmap = shot!!

@@ -93,7 +93,7 @@ import kotlinx.serialization.json.Json
 // col mouse sopra lo riapre finché il mouse resta lì e, cliccata (o toccata
 // sul telefono), lo riapre e basta. Si spostano dalla striscia in alto; col
 // clic destro (o tenendo premuta la striscia) si eliminano. Non nei peek.
-// Dalla v0.159.1 lo stesso menu ne sceglie il colore, e la maniglia
+// Dalla v1.96 lo stesso menu ne sceglie il colore, e la maniglia
 // nell'angolo in basso a destra li allarga o li restringe.
 // ---------------------------------------------------------------------------
 
