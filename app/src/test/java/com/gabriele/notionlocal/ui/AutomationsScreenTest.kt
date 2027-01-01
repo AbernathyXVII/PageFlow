@@ -31,6 +31,7 @@ import com.gabriele.notionlocal.ui.screen.AutomationsSheet
 import com.gabriele.notionlocal.ui.theme.NotionLocalTheme
 import com.gabriele.notionlocal.viewmodel.ViewModelFactory
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -50,8 +51,10 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = Application::class, qualifiers = "w400dp-h900dp-mdpi")
 class AutomationsScreenTest {
 
+    // Le coroutine della finestra riprendono sul thread principale, come nell'app. Con quelle di prova di Compose
+    // riprendevano sul thread di Room, e l'elenco arrivato mentre il foglio si componeva la prima volta non si vedeva più.
     @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    val compose = createAndroidComposeRule<ComponentActivity>(effectContext = StandardTestDispatcher())
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val db get() = AppDatabase.getInstance(context)
 

@@ -288,6 +288,7 @@ object WidgetStrings {
 
     val addClock get() = t("Add clock", "Aggiungi orologio", "Uhr hinzufügen", "Ajouter une horloge", "Añadir reloj", "添加时钟", "시계 추가", "時計を追加")
     val addToList get() = t("Add to the list", "Aggiungi all'elenco", "Zur Liste hinzufügen", "Ajouter à la liste", "Añadir a la lista", "添加到列表", "목록에 추가", "リストに追加")
+    val inTheList get() = t("Already in the list", "Già nell'elenco", "Schon in der Liste", "Déjà dans la liste", "Ya en la lista", "已在列表中", "이미 목록에 있음", "すでにリストにあります")
     val analog get() = t("Analog", "Analogico", "Analog", "Analogique", "Analógico", "指针", "아날로그", "アナログ")
     val digital get() = t("Digital", "Digitale", "Digital", "Numérique", "Digital", "数字", "디지털", "デジタル")
     val changeTimeZone get() = t("Change time zone", "Cambia fuso orario", "Zeitzone ändern", "Changer de fuseau", "Cambiar zona horaria", "更改时区", "시간대 변경", "タイムゾーンを変更")

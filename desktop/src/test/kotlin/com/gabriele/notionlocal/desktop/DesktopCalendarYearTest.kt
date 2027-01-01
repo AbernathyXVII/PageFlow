@@ -158,7 +158,10 @@ class DesktopCalendarYearTest {
             val lastMonday = first.withDayOfMonth(first.lengthOfMonth()).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
             val expected = generateSequence(monday) { it.plusWeeks(1) }.takeWhile { !it.isAfter(lastMonday) }
                 .map { it.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR).toString() }.toList()
-            val weekColumn = shown.filter { (_, r) -> r.center.x in title.left..(title.left + 24f) && r.top > title.bottom + 15f && r.top < title.bottom + 170f }
+            // Fino al nome del mese sotto: se nessun mese della riga ha sei settimane, la riga dopo sale (nel 2027 «May»
+            // finiva fra le settimane di gennaio).
+            val below = months.getOrNull(index + 4)?.let { shown.at(it).top } ?: Float.MAX_VALUE
+            val weekColumn = shown.filter { (_, r) -> r.center.x in title.left..(title.left + 24f) && r.top > title.bottom + 15f && r.top < minOf(title.bottom + 170f, below) }
                 .sortedBy { it.second.top }.map { it.first }
             assertEquals("i numeri delle settimane di $name", expected, weekColumn)
         }

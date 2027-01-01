@@ -1126,6 +1126,36 @@ The entries born in the cloud sessions (those of 24/09/2026, from
 say that **they still have to be verified on the phone**: when they are,
 "(verified on the phone on dd/mm/yyyy)" is added next to the title.
 
+### ✏️ v1.103.1 — 01/01/2027 · 10:05 — Choosing a time zone: beside the widget, a line between the hours, a check on those in the list
+*(Claude Code on the PC; not yet tested by the user; installed on the phone; 1575 tests passed)*
+
+- **[Change]** **[💻 PC]** **The window to choose a time zone opens
+  beside the Time zones widget, not over it**, so you can see which time
+  zones the widget already has. It goes to the right of the
+  widget, or to the left if there is no room there, a little narrower if
+  needed; if there is no room on the sides, below or above it, a little
+  shorter. The same for "Add clock", "Add to the list" and "Change time
+  zone"; the other windows still open at the click
+- **[Change]** **[📱 Mobile · 💻 PC]** **In the same window, a line
+  separates the time zones with a different time**: those
+  with the same time stay together, from west to east as before, also
+  while searching
+- **[Change]** **[📱 Mobile · 💻 PC]** **A ✓ marks the time zones already
+  in the list of the widget**, in the window of "Add to the list"
+- **[Project]** `NoteBottomSheet` and `PcPanel` take `avoid`, the part of
+  the window to leave uncovered (ignored on the phone); `WidgetCard` gives
+  the place of its card to `TimeZonesView`. `panelSizeBeside` and
+  `BesideArea` in `PcPanel.desktop.kt`. Tests: `DesktopTimeZonePickerTest`,
+  `TimeZonesWideTest.thePickerTicksTheZonesAlreadyInTheList`.
+  `DesktopCalendarYearTest` reads the week numbers of a month only down
+  to the name of the month below: in 2027 no month of the first row has
+  six weeks, and "May" ended up among the weeks of January.
+  `AutomationsScreenTest` resumes its coroutines on the main thread, as
+  in the app (`StandardTestDispatcher`): with the default of the Compose
+  tests they resumed on the thread of Room, and a list that arrived
+  while the sheet was composed for the first time was never shown (it
+  failed now and then in the full suite)
+
 ### 🆕 v1.103 — 29/12/2026 · 10:13 — The calendar blocks in the color of a property
 *(Claude Code on the PC; tested by the user on the PC on 29/12/2026 and on the phone on 30/12/2026; installed on the phone; 1572 tests passed)*
 

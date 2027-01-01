@@ -6,9 +6,14 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.gabriele.notionlocal.data.entity.BlockAttrs
@@ -115,5 +120,24 @@ class TimeZonesWideTest {
         val cropped = android.graphics.Bitmap.createBitmap(bitmap, 0, 0, minOf(640, bitmap.width), height)
         val dir = File("build/widget-screenshots").apply { mkdirs() }
         File(dir, "time-zones-wide.png").outputStream().use { cropped.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /**
+     * **La ✓ sui fusi già nell'elenco anche sul telefono** (01/01/2027, chiesta dall'utente sul PC): la scelta del fuso è
+     * la stessa, nel pannello che sale dal basso.
+     */
+    @Test
+    fun thePickerTicksTheZonesAlreadyInTheList() {
+        val widget = WidgetStore.addToPage(WidgetKind.TIME_ZONES)
+        listOf("Pacific/Niue", "Pacific/Honolulu").forEach { WidgetStore.addToZoneList(widget.id, it) }
+        val block = BlockEntity(pageId = "home", type = BlockType.WIDGET, attrsJson = BlockAttrs.encode(BlockAttrs(widget = WidgetRef(widget.id))))
+        compose.setContent {
+            NotionLocalTheme { WidgetBlockContent(block = block, onLongPress = null, modifier = Modifier.width(620.dp)) }
+        }
+        compose.onNodeWithText("Add to the list").performClick()
+        compose.waitForIdle()
+        val ticked = compose.onAllNodes(hasContentDescription("Already in the list") and hasAnyAncestor(isDialog()), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+        assertEquals("una ✓ per Niue e una per Honolulu", 2, ticked.size)
     }
 }

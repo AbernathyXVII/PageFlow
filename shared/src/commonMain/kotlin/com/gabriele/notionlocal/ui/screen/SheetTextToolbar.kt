@@ -64,7 +64,8 @@ import com.gabriele.notionlocal.platform.isPc
  * nella lingua del telefono), in una fascia arrotondata sopra il testo
  * selezionato. Fuori da queste finestrelle resta quella del telefono.
  *
- * Si usa **al posto di `ModalBottomSheet`**, con gli stessi parametri.
+ * Si usa **al posto di `ModalBottomSheet`**, con gli stessi parametri. [avoid], solo sul PC: la parte della finestra
+ * che il riquadro non deve coprire (vedi `PcPanel.desktop.kt`).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,10 +74,11 @@ fun NoteBottomSheet(
     modifier: Modifier = Modifier,
     sheetState: SheetState = rememberModalBottomSheetState(),
     containerColor: Color = BottomSheetDefaults.ContainerColor,
+    avoid: Rect? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     // Sul PC un riquadro accanto al clic (vedi `PcPanel.desktop.kt`).
-    if (isPc) return PcPanel(onDismissRequest, modifier, containerColor, content)
+    if (isPc) return PcPanel(onDismissRequest, modifier, containerColor, avoid, content)
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier,

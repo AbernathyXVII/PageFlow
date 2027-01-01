@@ -27,6 +27,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.runtime.State
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import com.gabriele.notionlocal.ui.theme.AccentBlue
+import com.gabriele.notionlocal.ui.theme.NotionGray700
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -271,10 +279,13 @@ internal fun WidgetCard(
     var stockList by remember(widget.id) { mutableStateOf(false) }
     // Un countdown nuovo, dai tre puntini (dal 27/10/2026).
     var countdownAdding by remember(widget.id) { mutableStateOf(false) }
+    // Dove sta la scheda nella finestra: sul PC la scelta di un fuso orario si apre accanto, senza coprirla (dal 01/01/2027).
+    val area = remember(widget.id) { mutableStateOf<Rect?>(null) }
     Column(
         modifier = Modifier
             .padding(horizontal = if (inPage) 0.dp else 12.dp, vertical = 5.dp)
             .fillMaxWidth()
+            .onGloballyPositioned { area.value = it.boundsInWindow() }
             .clip(RoundedCornerShape(12.dp))
             .background(DarkSurface)
             .padding(start = 12.dp, end = 4.dp, bottom = 10.dp)
@@ -405,7 +416,7 @@ internal fun WidgetCard(
         CompositionLocalProvider(LocalDensity provides Density(density.density * zoom, density.fontScale)) {
         Column(modifier = Modifier.padding(end = 8.dp)) {
             when (widget) {
-                is TimeZonesWidget -> TimeZonesView(widget, now)
+                is TimeZonesWidget -> TimeZonesView(widget, now, area)
                 is LifeProgressWidget -> LifeProgressView(widget, now)
                 is CounterWidget -> CounterView(widget)
                 is PomodoroWidget -> PomodoroView(widget, active)
@@ -547,7 +558,7 @@ private sealed interface ZonePick {
 }
 
 @Composable
-private fun TimeZonesView(widget: TimeZonesWidget, now: Long) {
+private fun TimeZonesView(widget: TimeZonesWidget, now: Long, area: State<Rect?>) {
     var picking by remember(widget.id) { mutableStateOf<ZonePick?>(null) }
     val instant = Instant.ofEpochMilli(now)
 
@@ -615,6 +626,8 @@ private fun TimeZonesView(widget: TimeZonesWidget, now: Long) {
 
     picking?.let { target ->
         ZonePickerSheet(
+            avoid = area.value,
+            added = if (target == ZonePick.List) widget.list.toSet() else emptySet(),
             onDismiss = { picking = null },
             onPick = { zoneId ->
                 picking = null
@@ -820,10 +833,15 @@ private fun ZoneListRow(zoneId: String, instant: Instant, onRemove: () -> Unit) 
  * finestra resta aperta — per scegliere una città sapendo già che ore
  * sono (dal 25/09/2026, chiesta dall'utente prima per "Add to the list",
  * poi anche per "Add clock"; vale anche per "Change time zone").
+ *
+ * Dal 01/01/2027, chiesto dall'utente: una **riga fra i fusi che hanno
+ * un'ora diversa** ("per non confondermi"), e **✓ sui fusi già
+ * nell'elenco** del widget ([added]). Sul PC il riquadro non copre il
+ * widget ([avoid]).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ZonePickerSheet(onDismiss: () -> Unit, onPick: (String) -> Unit) {
+private fun ZonePickerSheet(avoid: Rect?, added: Set<String>, onDismiss: () -> Unit, onPick: (String) -> Unit) {
     var query by remember { mutableStateOf("") }
     val now by rememberNow(true)
     val all = remember {
@@ -833,7 +851,8 @@ private fun ZonePickerSheet(onDismiss: () -> Unit, onPick: (String) -> Unit) {
     NoteBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = DarkSheet
+        containerColor = DarkSheet,
+        avoid = avoid
     ) {
         Column(
             modifier = Modifier
@@ -879,23 +898,38 @@ private fun ZonePickerSheet(onDismiss: () -> Unit, onPick: (String) -> Unit) {
                 id.replace('_', ' ').contains(wanted, ignoreCase = true) || gmt.contains(wanted, ignoreCase = true)
             }
             LazyColumn(modifier = Modifier.weight(1f)) {
-                items(shown, key = { it.first }) { (id, gmt) ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onPick(id) }
-                            .padding(horizontal = 20.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(cityName(id), color = NotionWhite, style = MaterialTheme.typography.bodyLarge)
-                            Text("${regionName(id)} · $gmt", color = NotionGray400, style = MaterialTheme.typography.bodySmall)
+                itemsIndexed(shown, key = { _, zone -> zone.first }) { index, (id, gmt) ->
+                    Column {
+                        // L'elenco va da ovest a est: quelli con la stessa distanza da Greenwich, cioè la stessa ora, stanno vicini.
+                        if (index > 0 && shown[index - 1].second != gmt) {
+                            HorizontalDivider(color = NotionGray700, modifier = Modifier.padding(horizontal = 16.dp))
                         }
-                        Text(
-                            text = ZONE_LIST_TIME.format(Instant.ofEpochMilli(now).atZone(zoneOf(id))),
-                            color = NotionWhite,
-                            style = MaterialTheme.typography.bodyLarge
-                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onPick(id) }
+                                .padding(horizontal = 20.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(cityName(id), color = NotionWhite, style = MaterialTheme.typography.bodyLarge)
+                                Text("${regionName(id)} · $gmt", color = NotionGray400, style = MaterialTheme.typography.bodySmall)
+                            }
+                            if (id in added) {
+                                Icon(
+                                    Icons.Filled.Check,
+                                    contentDescription = WidgetStrings.inTheList,
+                                    tint = AccentBlue,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                            }
+                            Text(
+                                text = ZONE_LIST_TIME.format(Instant.ofEpochMilli(now).atZone(zoneOf(id))),
+                                color = NotionWhite,
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                        }
                     }
                 }
             }
